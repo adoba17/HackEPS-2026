@@ -98,7 +98,7 @@ def test_aplanar_crepes_n2():
     assert all(l["hueco"] is None for l in lineas if l["bloque_id"] != "b4")
 
 
-# --- ejecutar (provisional: només forma) -----------------------------------
+# --- ejecutar: forma de la sortida (SPEC §5.3) -----------------------------
 
 def test_ejecutar_forma_salida():
     out = ejecutar(obtener_receta("crepes_n2"), {"huecos": {"H1": 1}})
@@ -108,3 +108,112 @@ def test_ejecutar_forma_salida():
         assert set(f) == {"i", "bloque_id", "texto", "iteracion", "estado", "olla"}
         assert set(f["estado"]) == {"ing", "vueltas", "temperatura", "servido"}
     assert out["frames"][-1]["olla"] == out["resultado"]
+
+
+# --- ejecutar: casos mínims de la SPEC §7 (P1) -----------------------------
+
+CASOS = [
+    # (id, receta, respuesta, ok, resultado, concepto, linea_error) — None = no es comprova
+    ("n1_orden_correcto", "crepes_n1", {"orden": ["b1", "b2", "b3", "b4", "b5", "b6"]},
+     True, "perfecto", None, None),
+    ("n1_ingredientes_intercambiados", "crepes_n1", {"orden": ["b2", "b1", "b3", "b4", "b5", "b6"]},
+     True, "perfecto", None, None),
+    ("n1_calentar_primero", "crepes_n1", {"orden": ["b5", "b1", "b2", "b3", "b4", "b6"]},
+     False, "crudo", "ORDEN_SECUENCIA", "b5"),
+    ("n1_servir_antes", "crepes_n1", {"orden": ["b1", "b2", "b3", "b4", "b6", "b5"]},
+     False, "crudo", "ORDEN_SECUENCIA", "b6"),
+    ("n2_valor_3", "crepes_n2", {"huecos": {"H1": 3}}, True, "perfecto", None, None),
+    ("n2_valor_1", "crepes_n2", {"huecos": {"H1": 1}}, False, "grumos", "BUCLE_DE_MENOS", "b4"),
+    ("n2_valor_4", "crepes_n2", {"huecos": {"H1": 4}}, False, "aguado", "BUCLE_DE_MAS", "b4"),
+    ("n3_sin_arreglar", "crepes_n3", {"linea": "b4s", "arreglo": "a2"},
+     False, "salado", "BUCLE_DE_MENOS", "b4s"),
+    ("n3_correcto", "crepes_n3", {"linea": "b4s", "arreglo": "a1"}, True, "perfecto", None, None),
+    ("n3_linea_equivocada", "crepes_n3", {"linea": "b1"}, False, None, "DENTRO_FUERA_BUCLE", None),
+    ("batuts_valor_4", "batuts_2b", {"huecos": {"H1": 4}}, True, "perfecto", None, None),
+    ("batuts_valor_5", "batuts_2b", {"huecos": {"H1": 5}}, False, "aguado", "BUCLE_DE_MAS", "b3"),
+]
+
+
+@pytest.mark.parametrize("receta_id,respuesta,ok,resultado,concepto,linea",
+                         [c[1:] for c in CASOS], ids=[c[0] for c in CASOS])
+def test_casos_minimos(receta_id, respuesta, ok, resultado, concepto, linea):
+    receta = obtener_receta(receta_id)
+    out = ejecutar(receta, respuesta)
+    assert out["ok"] is ok
+    if resultado is not None:
+        assert out["resultado"] == resultado
+    if ok:
+        assert out["concepto_erroneo"] is None and out["linea_error"] is None
+        assert out["explicacion_acierto"] == receta["explicacion_acierto"]
+    else:
+        assert out["concepto_erroneo"] == concepto
+        assert out["explicacion_acierto"] is None
+        if linea is not None:
+            assert out["linea_error"] == linea
+    assert out["mensaje"] == receta["mensajes"].get(out["resultado"], "")
+    if out["frames"]:
+        assert out["frames"][-1]["olla"] == out["resultado"]
+
+
+def test_valor_fuera_de_opciones():
+    with pytest.raises(ValueError):
+        ejecutar(obtener_receta("crepes_n2"), {"huecos": {"H1": 7}})
+
+
+# --- ejecutar: frames reals i casos extra ----------------------------------
+
+def test_frames_reales_crepes_n2_perfecto():
+    out = ejecutar(obtener_receta("crepes_n2"), {"huecos": {"H1": 3}})
+    frames = out["frames"]
+    assert [f["bloque_id"] for f in frames] == ["b1", "b2", "b3", "b4a", "b4a", "b4a", "b5", "b6"]
+    assert [f["i"] for f in frames] == list(range(8))
+    assert [f["iteracion"] for f in frames] == [None, None, None, 1, 2, 3, None, None]
+    assert [f["olla"] for f in frames] == ["ingredientes"] * 3 + ["mezclando"] * 3 + ["cocinando", "perfecto"]
+    calentar = frames[6]
+    assert calentar["texto"] == "Escalfar a 180 graus"
+    assert calentar["estado"] == {"ing": {"harina": 1, "huevo": 2, "leche": 1, "sal": 0},
+                                  "vueltas": 3, "temperatura": 180, "servido": False}
+    assert frames[-1]["estado"]["servido"] is True
+    assert frames[0]["estado"]["ing"] == {"harina": 1, "huevo": 0, "leche": 0, "sal": 0}
+
+
+def test_frames_grumos_incluye_calentar():
+    frames = ejecutar(obtener_receta("crepes_n2"), {"huecos": {"H1": 1}})["frames"]
+    assert [f["bloque_id"] for f in frames] == ["b1", "b2", "b3", "b4a", "b5", "b6"]
+    assert frames[4]["olla"] == "cocinando" and frames[-1]["olla"] == "grumos"
+
+
+def test_parada_en_paso_ultimo_frame_es_el_anterior():
+    out = ejecutar(obtener_receta("crepes_n1"), {"orden": ["b1", "b2", "b3", "b4", "b6", "b5"]})
+    assert out["frames"][-1]["bloque_id"] == "b4a"
+    assert out["frames"][-1]["iteracion"] == 3
+    assert out["frames"][-1]["olla"] == "crudo"
+    assert all(f["bloque_id"] not in ("b5", "b6") for f in out["frames"])
+
+
+def test_parada_en_primer_paso_sin_frames():
+    out = ejecutar(obtener_receta("crepes_n1"), {"orden": ["b5", "b1", "b2", "b3", "b4", "b6"]})
+    assert out["frames"] == []
+
+
+def test_n3_sal_se_suma_en_cada_vuelta():
+    frames = ejecutar(obtener_receta("crepes_n3"), {"linea": "b4s", "arreglo": "a2"})["frames"]
+    assert frames[-1]["estado"]["ing"]["sal"] == 3
+
+
+def test_n3_arreglo_a3_es_despiste():
+    out = ejecutar(obtener_receta("crepes_n3"), {"linea": "b4s", "arreglo": "a3"})
+    assert out["ok"] is False and out["concepto_erroneo"] == "DESPISTE"
+
+
+def test_ordenar_ids_invalidos():
+    with pytest.raises(ValueError):
+        ejecutar(obtener_receta("crepes_n1"), {"orden": ["b1", "b1", "b3", "b4", "b5", "b6"]})
+
+
+def test_ejecutar_es_determinista_y_no_muta():
+    receta = obtener_receta("crepes_n2")
+    copia = json.loads(json.dumps(receta))
+    a = ejecutar(receta, {"huecos": {"H1": 4}})
+    b = ejecutar(receta, {"huecos": {"H1": 4}})
+    assert a == b and receta == copia
