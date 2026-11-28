@@ -158,6 +158,101 @@ button:disabled { cursor:not-allowed; opacity:.55 }
 .burbuja { position:relative; border:3px solid var(--gold); border-radius:18px; background:#fff8dd; padding:10px 14px; animation:pop .28s ease }
 .burbuja::before { content:""; position:absolute; left:24px; top:-11px; width:16px; height:16px; background:#fff8dd; border-left:3px solid var(--gold); border-top:3px solid var(--gold); transform:rotate(45deg) }
 
+/* === Prototip de l'alumne (P3): mesma estructura que el HTML lliurat === */
+.app-shell { max-width:1460px; margin:0 auto; padding:14px 18px 24px; display:flex; flex-direction:column; gap:14px; min-height:100vh }
+.app-shell .top-bar { border-radius:18px; border-bottom-width:5px }
+.mode-switch { display:flex; background:#00000047; padding:4px; border-radius:12px; gap:4px }
+.mode-btn { padding:7px 14px; border:0; border-radius:9px; font:700 15px "Baloo 2",sans-serif; display:flex; align-items:center; gap:6px }
+.mode-btn.active { background:var(--gold); color:var(--navy); box-shadow:0 2px 0 var(--gold-dark) }
+.mode-btn.inactive { background:transparent; color:#d7e6f3 }
+.header-controls { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.star-counter { background:#ffffff1f; border:2px solid #f5b82e80; border-radius:999px; padding:5px 14px;
+  display:flex; align-items:center; gap:6px; font:800 16px "Baloo 2",sans-serif; color:#ffe082 }
+.sound-btn { width:38px; height:38px; border-radius:10px; border:2px solid #ffffff40; background:#ffffff1a; color:#fff; font-size:18px; display:grid; place-items:center }
+.roadmap-bar { background:var(--cream); border-radius:14px; padding:8px 14px; box-shadow:0 4px 0 var(--shadow);
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px }
+.roadmap-group { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.roadmap-group--stack { flex-direction:column; align-items:stretch }
+.ex-pill { display:flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; border:2px solid var(--line);
+  background:#fff; color:var(--navy); font-weight:700; font-size:13px; text-decoration:none }
+.ex-pill.current { border-color:var(--navy); background:var(--gold); box-shadow:0 3px 0 var(--navy) }
+.ex-pill.done { border-color:var(--green); background:#e1f5ea; color:var(--green-dark) }
+.ex-pill.done.current { background:var(--gold); color:var(--navy); border-color:var(--navy) }
+.ex-pill--special { border-color:var(--gold); background:#fff9e6 }
+.workspace-grid { flex:1; display:grid; grid-template-columns:minmax(340px,1.08fr) minmax(290px,.92fr) minmax(410px,1.35fr);
+  gap:14px; align-items:stretch }
+.workspace-grid > #formulario-cuina { display:contents }
+.workspace-grid--comandes { grid-template-columns:minmax(340px,1.2fr) minmax(260px,.8fr) minmax(260px,.8fr) }
+@media(max-width:1120px){ .workspace-grid{ grid-template-columns:1fr 1fr } .workspace-grid .col-program{ grid-column:span 2 } }
+@media(max-width:760px){ .workspace-grid{ grid-template-columns:1fr } .workspace-grid .col-program{ grid-column:span 1 } }
+.panel-card { background:var(--cream); border-radius:18px; padding:14px; box-shadow:0 6px 0 var(--shadow);
+  display:flex; flex-direction:column; gap:12px; position:relative; overflow:hidden }
+.chalk-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px }
+.chalk-title { font:400 22px "Patrick Hand",cursive }
+.kind-badge { font:800 13px "Baloo 2",sans-serif; padding:2px 10px; border-radius:999px; color:var(--navy); background:var(--gold) }
+.chalk-steps { display:flex; gap:4px; margin:4px 0 6px }
+.chalk-step { flex:1; text-align:center; background:#ffffff0d; border-radius:8px; padding:3px 2px; font-size:14px }
+.chalk-goal { font-size:18px; line-height:1.22; text-align:center; border-top:2px dashed #f6f3ea4d; padding-top:6px }
+.speech-bubble { position:relative; border:3px solid var(--line); border-radius:20px; background:#fff; padding:12px 15px; min-height:88px }
+.speech-bubble.speech--bad { background:var(--red-light); border-color:var(--red) }
+.speech-bubble.speech--ok { background:#e1f5ea; border-color:var(--green) }
+.speech-title { font:800 18px "Baloo 2",sans-serif; margin-bottom:3px; display:flex; align-items:center; gap:6px }
+.speech-text { font-size:14px; font-weight:700; line-height:1.4 }
+#resultado .speech { border-radius:20px }
+#resultado .result-list { max-height:150px }
+.panel-card .kitchen-stage { flex:1; display:flex; align-items:flex-end; justify-content:space-between; gap:6px;
+  padding-top:8px; position:relative; min-height:215px; background:linear-gradient(#f7fbfd,#dcebf1); border:2px solid var(--line); border-radius:14px }
+.chef-figure { width:38%; max-width:145px; z-index:1 }
+.counter-surface { position:absolute; bottom:0; left:-14px; right:-14px; height:22px;
+  background:linear-gradient(#d7e5ec,#b8cdd8); border-top:3px solid #9ab4c2; z-index:0 }
+.hint-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:2px }
+.hint-bar__group { display:flex; align-items:center; gap:10px }
+.hint-bar__title { font-weight:800; font-size:14px }
+.hint-btn { width:48px; height:48px; border-radius:50%; border:3px solid var(--navy); background:var(--gold); color:var(--navy);
+  font:800 22px "Baloo 2",sans-serif; box-shadow:0 3px 0 var(--navy) }
+.hint-btn:disabled { background:#cbd5e1 }
+.ver-python { min-height:42px; padding:6px 12px; border:2px solid var(--line); border-radius:10px; background:#eef5f9; color:var(--navy); font-weight:800; font-size:12.5px }
+.notepad-card { background:var(--paper); border-radius:8px 22px 10px 20px; padding:16px; box-shadow:0 6px 0 #d6c087;
+  display:flex; flex-direction:column; gap:10px; position:relative }
+.notepad-holes { display:flex; justify-content:space-around; padding:0 18px 4px }
+.notepad-holes span { width:12px; height:12px; border-radius:50%; background:var(--tile-1); box-shadow:inset 0 2px 3px #0004 }
+.notepad-head { text-align:center; border-bottom:3px dashed #b89a52; padding-bottom:8px; display:flex; flex-direction:column; gap:2px }
+.notepad-head h2 { font:800 24px/1.1 "Baloo 2",sans-serif }
+.recipe-paper { flex:1; display:flex; flex-direction:column; gap:4px; font:400 21px "Patrick Hand",cursive;
+  background-image:repeating-linear-gradient(transparent,transparent 33px,#b89a5240 34px); padding-top:4px }
+.recipe-line { display:flex; align-items:flex-start; gap:8px; padding:3px 8px; border-radius:8px; margin-left:calc(var(--sangria,0) * 18px) }
+.recipe-line .linea__num { min-width:22px; height:auto; background:none; font-size:inherit }
+.col-program { display:flex; flex-direction:column; gap:12px }
+.program-card { flex:1 }
+.program-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+.program-head h2 { flex:1; font-size:21px }
+.speed-pill { min-height:44px; padding:0 10px; border-radius:10px; border:2px solid var(--navy); background:#fff; color:var(--navy); font-weight:800; font-size:13px }
+.cook-btn { min-height:44px; padding:0 22px; border-radius:12px; border:0; color:#fff; background:var(--green);
+  font:800 18px "Baloo 2",sans-serif; box-shadow:0 4px 0 var(--navy); display:flex; align-items:center; gap:6px }
+.debug-steps { display:flex; gap:6px }
+.debug-steps div { flex:1; text-align:center; padding:5px 8px; border-radius:9px; border:2px solid var(--navy); font-size:13px; font-weight:800; background:#fff }
+.programa { display:flex; flex-direction:column; gap:8px; flex:1; min-height:150px; border:3px dashed var(--line); border-radius:14px; padding:8px; background:#f8fcfe }
+.palette-box { background:var(--navy); border-radius:18px; padding:12px; display:flex; flex-direction:column; gap:10px; box-shadow:0 6px 0 #0c1b2b }
+.palette-tabs { display:flex; flex-wrap:wrap; gap:6px }
+.tab-btn { flex:1 1 auto; min-height:40px; padding:4px 12px; border:0; border-radius:10px; font:700 15px "Baloo 2",sans-serif; background:var(--navy-2); color:#fff }
+.tab-btn.is-on { background:var(--gold); color:var(--navy) }
+.palette-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); gap:8px }
+.palette-item { min-height:52px; padding:6px 12px; border-radius:12px; text-align:left; color:#fff; display:flex; flex-direction:column; justify-content:center;
+  border:2px solid #ffffffdb; box-shadow:0 3px 0 #0005; background:var(--c-act) }
+.palette-item[data-categoria="ingredients"] { background:var(--c-ing) }
+.palette-item[data-categoria="loops"] { background:var(--c-loop) }
+.palette-item__label { font-weight:800; font-size:14.5px; display:flex; align-items:center; gap:6px }
+.palette-item__hint { font-size:11.5px; opacity:.9; margin-top:2px }
+.lesson-status { border:3px solid var(--gold); border-radius:14px; background:#fff8dd; padding:10px 14px; font-weight:800 }
+.comandes-live .muted { color:#607d8b }
+.comandes-live #comandas { display:flex; flex-wrap:wrap; gap:6px }
+.comandes-live .comanda { min-height:auto; padding:5px 10px; border-radius:999px; box-shadow:none; display:inline-flex; align-items:center; gap:6px }
+.comandes-live .comanda__head,.comandes-live .comanda__meta,.comandes-live .comanda__go { display:none }
+.comandes-card .comandas { margin-top:8px }
+@keyframes confettiFall{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(420px) rotate(720deg);opacity:0}}
+.anim-float { animation:float 3s ease-in-out infinite }
+@keyframes float{50%{transform:translateY(-4px)}}
+
 /* === Dashboard (P4) === */
 /* Tauler fosc i càlid, com una pissarra de control de cuina. */
 body[data-role="profesor"] { --tile-1:#1d140c; --tile-2:#2a1d12; --navy:#2b1e13; --navy-2:#6b4423;

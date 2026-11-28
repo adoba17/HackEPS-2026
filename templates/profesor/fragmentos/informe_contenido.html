@@ -27,6 +27,19 @@
 
     <p><b>Necessiten suport:</b> {{ informe.necesitan_apoyo|join(', ') or 'ningú' }}<br>
        <b>Poden avançar:</b> {{ informe.pueden_avanzar|join(', ') or 'ningú' }}</p>
+
+    <h3>Què ha de millorar cada alumne</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Alumne</th><th>Intents</th><th>Encerts</th><th>Pistes</th><th>Què ha de millorar</th></tr></thead>
+        <tbody>
+          {% for a in informe_alumnos %}
+            <tr><td><b>{{ a.nombre }}</b></td><td>{{ a.intentos }}</td><td>{{ a.aciertos }}</td>
+                <td>{{ a.pistas }}</td><td>{{ a.mejora }}</td></tr>
+          {% else %}<tr><td colspan="5" class="muted">No hi ha alumnes a aquesta classe.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 
   {% set prop = informe.propuesta_refuerzo %}

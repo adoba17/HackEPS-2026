@@ -27,6 +27,9 @@ reescrit amb JS vainilla a `static/app.js` només per a la interacció dels bloc
   per evitar niar `#informe`), `backend/routes_profesor.py`, `PROCESO.md`.
 - Integració: `backend/main.py` munta els 4 routers; `tests/test_app_funcional.py`
   i `tests/test_integracion_p1p2.py` proven el flux amb motor i plantilles reals.
+- En aquesta sessió s'han reescrit `alumno/cocina.html`, `alumno/inicio.html`,
+  `static/style.css` i `static/app.js` amb autorització explícita de l'usuari
+  per replicar la interfície del prototip lliurat.
 
 ## Criteri pedagògic aplicat
 
@@ -49,19 +52,39 @@ reescrit amb JS vainilla a `static/app.js` només per a la interacció dels bloc
   (Comandes)`, `★ 0/8` i perfil; barra de lliçons; enunciat/xef/pista,
   `La teva recepta` (full pautat) i `El teu programa` amb paleta de blocs,
   `1x`, `Reinicia`, `Buida` i `Cuinar`.
-- El cronòmetre, `Pausa`, `Acabar lliçó`, `Vist ✓` i les estrelles són controls
-  locals del navegador: no s'han inventat endpoints nous. SSE i `POLLING=1`
-  continuen refrescant `#panel` i `#comandas`.
+- El cronòmetre, `Vist ✓` i les estrelles són controls locals del navegador.
+  `Pausa` i `Acabar lliçó` ja **no** ho són: criden `POST /api/profesor/llicio`
+  amb `accion=pausa|reanudar|acabar`, i l'estat arriba a l'alumne per SSE.
+- `Acabar lliçó` obre la pestanya d'informe i torna el fragment real generat
+  des de la BD, amb el desglossament «Què ha de millorar cada alumne».
 - `Veure Python` resta desactivat fins que el motor respon `ok`; llavors només
   desplaça la vista al codi que ja ha arribat a `resultado.html`.
 
+## Extensió acordada de §5.7 (aquesta sessió)
+
+L'equip ha aprovat ampliar el contracte amb tres noms nous, perquè §5.7 només
+preveia `nuevo_intento` i `nueva_asignacion` i no permetia dir a l'alumne que
+la lliçó s'ha pausat o acabat:
+
+| Afegitó | Forma | Ús |
+| :--- | :--- | :--- |
+| `POST /api/profesor/llicio` | camp `accion` = `pausa` / `reanudar` / `acabar` | publica l'estat i, en acabar, retorna el fragment `#informe` |
+| Event SSE `estado_licion` | `{"estado": "pausada"\|"en_curs"\|"acabada", "mensaje": str}` | `app.js` mostra `#estat-llicio` a l'alumne |
+| Variable `informe_alumnos` | `[{"id", "nombre", "intentos", "aciertos", "pistas", "temas", "mejora"}]` | taula de millores per alumne a `informe_contenido.html` |
+
+És additiu: no es canvia cap nom ni forma dels elements existents de §5.7.
+**Pendent de l'equip:** reflectir aquestes tres línies a `SPEC_UNIFICAT.md` §5.5,
+§5.7 (variables i events SSE) perquè backend i vistes hi treballin amb el
+mateix contracte; aquí només s'ha documentat la decisió.
+
 ## Verificació
 
-- `pytest -q`: **105 passed**.
+- `pytest -q`: **106 passed**.
 - `compileall -q backend core tests` i `node --check static/app.js`: nets.
 - Smoke amb `uvicorn` real: login, static (CSS/JS/HTMX), seed, dashboard,
-  panels, informe, inici/cuina de l'alumne, intent fallit amb missatge i SSE
-  `: connectat`. Cap 500.
+  panels, informe, inici/cuina de l'alumne, intent fallit amb missatge, SSE
+  `: connectat` i recepció de `estado_licion` amb `estado=acabada` després de
+  `POST /api/profesor/llicio`. Cap 500.
 
 ## Pendent de l'equip (no inventat aquí)
 

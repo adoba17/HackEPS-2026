@@ -34,7 +34,22 @@
         const data = JSON.parse(event.data);
         if ((data.alumno_ids || []).map(String).includes(body.dataset.userId)) {
           htmx.trigger(body, "refrescar-comandas");
+          toast("Nova comanda del professor: " + (data.titulo || "recepta de reforç"));
         }
+      } catch (e) { /* event ignorat */ }
+    });
+    // Estat de la lliçó (pausa, represa i final) envoyat pel professor.
+    source.addEventListener("estado_licion", (event) => {
+      if (!alumno) return;
+      try {
+        const data = JSON.parse(event.data);
+        const banner = document.getElementById("estat-llicio");
+        if (banner) {
+          banner.textContent = data.mensaje || "Canvi d'estat de la lliçó.";
+          banner.hidden = false;
+        }
+        body.dataset.llicio = data.estado || "";
+        toast(data.mensaje || "La lliçó ha canviat d'estat.");
       } catch (e) { /* event ignorat */ }
     });
   }
@@ -42,6 +57,26 @@
   function avisar(form, text) {
     const aviso = form.querySelector(".aviso-js");
     if (aviso) { aviso.textContent = text; aviso.hidden = false; }
+  }
+
+  // So local (Web Audio), sense fitxers ni xarxa; es pot silenciar.
+  function playSound(tipo) {
+    if (body.dataset.sonido === "silenciat") return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const ahora = ctx.currentTime;
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.type = tipo === "fail" ? "sawtooth" : "sine";
+      osc.frequency.setValueAtTime(tipo === "fail" ? 220 : 520, ahora);
+      if (tipo === "win") osc.frequency.exponentialRampToValueAtTime(880, ahora + 0.22);
+      gain.gain.setValueAtTime(0.08, ahora);
+      gain.gain.exponentialRampToValueAtTime(0.001, ahora + 0.24);
+      osc.start(ahora); osc.stop(ahora + 0.25);
+    } catch (e) { /* so opcional */ }
   }
 
   function marcar(boton, grupo) {
@@ -134,6 +169,7 @@
       return;
     }
     programa.appendChild(nuevoBloque(tile));
+    playSound("add");
     const aviso = form.querySelector(".aviso-js");
     if (aviso) aviso.hidden = true;
   }
@@ -225,10 +261,49 @@
     const aviso = boton.closest(".aviso");
     const form = boton.closest("form");
 
+    if (accion === "modo") {
+      if (boton.dataset.href) window.location.href = boton.dataset.href;
+      return;
+    }
+    if (accion === "sonido") {
+      const silenciado = body.dataset.sonido === "silenciat";
+      body.dataset.sonido = silenciado ? "actiu" : "silenciat";
+      boton.textContent = silenciado ? "🔊" : "🔇";
+      boton.setAttribute("title", silenciado ? "Silencia el so" : "Activa el so");
+      return;
+    }
+    if (accion === "pista") {
+      const destino = boton.getAttribute("hx-post");
+      if (destino && window.htmx) htmx.trigger(boton, "click");
+      else toast("Cuina primer per demanar una pista.");
+      return;
+    }
+
     if (accion === "pausa" || accion === "acabar") {
       body.dispatchEvent(new CustomEvent("accio-professor", { detail: accion }));
       const icono = accion === "pausa" ? (body.dataset.relotge === "pausat" ? "▶ Continuar" : "⏸ Pausa") : "⏹ Acabar lliçó";
       boton.textContent = icono;
+
+      const formLlicio = document.getElementById("form-llicio");
+      const accionInput = document.getElementById("accion-llicio");
+      if (formLlicio && accionInput && window.htmx) {
+        accionInput.value = accion === "acabar"
+          ? "acabar"
+          : (body.dataset.relotge === "pausat" ? "pausa" : "reanudar");
+        if (accion === "acabar") {
+          const panel = document.getElementById("panel");
+          document.querySelectorAll("[data-tab]").forEach((b) => {
+            b.classList.toggle("is-on", b.dataset.tab === "informe");
+          });
+          body.dataset.tabActiva = "informe";
+          if (panel) panel.setAttribute("hx-get", "/profesor/fragmento/informe");
+          formLlicio.setAttribute("hx-target", "#panel");
+          toast("Acabant la lliçó…");
+        } else {
+          formLlicio.setAttribute("hx-target", "#estat-professor");
+        }
+        htmx.trigger(formLlicio, "submit");
+      }
       return;
     }
     if (accion === "vist" && aviso) {
@@ -366,6 +441,22 @@
       verPython.disabled = !acierto;
       verPython.title = acierto ? "Mostra el codi Python de la recepta" : "Disponible quan acabis la recepta";
     }
+    document.querySelectorAll(".python-box").forEach((caja) => { caja.hidden = true; });
+    const botonPista = document.getElementById("btn-pista");
+    const accionPista = event.target.querySelector('[hx-post$="/pista"]');
+    if (botonPista) {
+      if (accionPista) {
+        botonPista.setAttribute("hx-post", accionPista.getAttribute("hx-post"));
+        botonPista.setAttribute("hx-target", "#pista");
+        botonPista.setAttribute("hx-swap", "innerHTML");
+        botonPista.disabled = false;
+        if (window.htmx) htmx.process(botonPista);
+      } else {
+        botonPista.removeAttribute("hx-post");
+        botonPista.disabled = true;
+      }
+    }
+    if (acierto) playSound("win");
     const restants = document.querySelector("[data-pistes-restants]");
     if (restants) restants.textContent = "3";
     if (temporitzador) clearInterval(temporitzador);
@@ -407,8 +498,11 @@
   document.addEventListener("click", (event) => {
     const boton = event.target.closest("[data-ver-python]");
     if (!boton || boton.disabled) return;
-    const codigo = document.querySelector(".python-box");
-    if (codigo) codigo.scrollIntoView({ block: "center", behavior: "smooth" });
+    const cajas = document.querySelectorAll(".python-box");
+    if (!cajas.length) return;
+    const visible = Array.from(cajas).some((caja) => !caja.hidden);
+    cajas.forEach((caja) => { caja.hidden = visible; });
+    if (!visible) cajas[0].scrollIntoView({ block: "center", behavior: "smooth" });
   });
 
   function iniciar(form) {
@@ -420,6 +514,12 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    const pestanyaInicial = document.querySelector(".tab-btn.is-on[data-palette-tab]");
+    if (pestanyaInicial) {
+      document.querySelectorAll(".palette-tile").forEach((tile) => {
+        tile.hidden = tile.dataset.categoria !== pestanyaInicial.dataset.paletteTab;
+      });
+    }
     iniciar(document.getElementById("formulario-cuina"));
     if (profesor && !body.dataset.tabActiva) body.dataset.tabActiva = "clase";
     if (profesor) { iniciarRelotge(); actualizarContadorAvisos(); filtrarAvisos(); }

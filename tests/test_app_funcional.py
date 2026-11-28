@@ -89,10 +89,21 @@ def test_cuina_publica_no_revela_la_solucio_i_el_flux_cuina(http):
     assert 'id="resultado"' in pagina.body
     assert 'name="respuesta_json"' in pagina.body
     assert 'data-action="cuinar"' in pagina.body
+    # Estructura del prototip lliurat, traduïda a Jinja2 sense React ni CDN.
+    for clase in ("app-shell", "top-bar", "mode-switch", "roadmap-bar", "workspace-grid",
+                  "panel-card", "chalkboard", "speech-bubble", "kitchen-stage",
+                  "notepad-card", "col-program", "palette-box"):
+        assert 'class="' + clase in pagina.body, clase
+    assert "react" not in pagina.body.lower()
+    assert "babel" not in pagina.body.lower()
+    assert "fonts.googleapis.com" not in pagina.body
     # Espai de treball nou: enunciat, recepta pautada, programa i paleta.
     assert "La teva recepta" in pagina.body
     assert "El teu programa" in pagina.body
     assert "data-palette-tab=\"ingredients\"" in pagina.body
+    assert "data-palette-bloque=" in pagina.body
+    assert "data-action=\"velocidad\"" in pagina.body
+    assert "data-action=\"buidar\"" in pagina.body
     assert "data-action=\"reiniciar\"" in pagina.body
     assert "data-ver-python disabled" in pagina.body  # només s'habilita en encertar
     assert 'name="segundos" value="0"' in pagina.body
@@ -181,6 +192,33 @@ def test_dashboard_professor_dades_reals_i_informe(http):
     assert "Acceptar" in generado.body and "Canviar" in generado.body
     assert "Descartar" in generado.body
     assert 'id="informe"' not in generado.body  # no niem #informe dins #informe
+
+
+def test_acabar_llicio_informa_de_tots_els_alumnes_i_avisa_sse(http, monkeypatch):
+    seed.seed_clase("3RB")
+    profesor = entrar(http, "Professor", "profesor")
+    eventos = []
+    monkeypatch.setattr(
+        "backend.routes_profesor.bus.publicar",
+        lambda clase, evento, datos: eventos.append((clase, evento, datos)),
+    )
+
+    pausa = http.post("/api/profesor/llicio", {"accion": "pausa"}, cookies=profesor)
+    assert pausa.status == 200
+    assert "Lliçó en pausa" in pausa.body
+    assert eventos[-1][1] == "estado_licion"
+    assert eventos[-1][2]["estado"] == "pausada"
+
+    final = http.post("/api/profesor/llicio", {"accion": "acabar"}, cookies=profesor)
+    assert final.status == 200
+    assert "Informe i pla de demà" in final.body
+    assert "Què ha de millorar cada alumne" in final.body
+    assert "Proposta per a demà" in final.body
+    for nombre in ("Marc", "Júlia", "Sara", "Laia", "Pau"):
+        assert nombre in final.body
+    assert eventos[-1][1] == "estado_licion"
+    assert eventos[-1][2]["estado"] == "acabada"
+    assert "informe" in eventos[-1][2]["mensaje"].lower()
 
 
 def test_professor_assigna_i_alumne_ho_veu_en_recarregar(http):

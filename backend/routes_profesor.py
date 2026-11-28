@@ -8,12 +8,13 @@ professor decidirà sempre amb Acceptar / Canviar / Descartar.
 from __future__ import annotations
 
 import os
+from collections import Counter
 from pathlib import Path
 
 import core.motor as motor
 from backend import ai, bus, db, estadisticas
 from backend.routes_auth import usuario_desde_cookies
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
@@ -63,6 +64,38 @@ def _alumnos_clase(class_code: str) -> list[dict]:
             (db.normalizar_class_code(class_code),),
         ).fetchall()
     return [{"id": fila["id"], "nombre": fila["nombre"]} for fila in filas]
+
+
+def _mejoras_clase(clase: str) -> list[dict]:
+    """Informe alumne per alumne: què ha de millorar, amb dades de la BD.
+
+    Extension additive del fragment d'informe (§5.7): cap variable del
+    contracte es canvia; només s'hi afegeix `informe_alumnos`.
+    """
+    catalogo = ai.cargar_catalogo()
+    mejoras = []
+    for alumno in _alumnos_clase(clase):
+        historial = estadisticas.historial_alumno(alumno["id"], limite=20)
+        fallos = [fila for fila in historial if not fila["correcto"]]
+        conceptos = Counter(
+            fila["concepto_erroneo"] for fila in fallos
+            if fila.get("concepto_erroneo")
+        )
+        temas = [
+            catalogo.get(concepto, {}).get("nombre", concepto)
+            for concepto, _ in conceptos.most_common()
+        ]
+        aciertos = sum(1 for fila in historial if fila["correcto"])
+        mejoras.append({
+            "id": alumno["id"],
+            "nombre": alumno["nombre"],
+            "intentos": len(historial),
+            "aciertos": aciertos,
+            "pistas": sum(fila.get("pistas_usadas", 0) for fila in historial),
+            "temas": temas,
+            "mejora": temas[0] if temas else "Cap error destacat: pot avançar.",
+        })
+    return mejoras
 
 
 def _datos_clase(clase: str, resumen: dict, conceptos: list[dict], atascados: list[dict]) -> dict:
@@ -217,6 +250,7 @@ def _contexto(tab: str, class_code: str, **extra) -> dict:
             origen="fallback",
             alumnos_clase=_alumnos_clase(class_code),
             recetas_refuerzo=_recetas_disponibles(),
+            informe_alumnos=_mejoras_clase(class_code),
             mensaje_ok=None,
         )
     context.update(extra)
@@ -293,6 +327,47 @@ def generar_informe(request: Request) -> Response:
         request,
         _contexto("informe", clase, informe=informe, origen=origen),
     )
+
+
+@router.post("/api/profesor/llicio")
+def controlar_llicio(request: Request, accion: str = Form(...)) -> Response:
+    """Botons de control de la lliçó: pausa, represa i final amb informe.
+
+    L'estat es difon a tota la classe amb l'SSE existent (`/api/stream`), sense
+    endpoints nous al costat de l'alumne. En acabar, es genera l'informe real
+    des de la BD i es torna el panell d'informe per a HTMX.
+    """
+    usuario = _profesor(request)
+    if usuario is None:
+        return RedirectResponse("/", status_code=303)
+    clase = db.normalizar_class_code(usuario["class_code"])
+
+    if accion in ("pausa", "reanudar"):
+        estado = "pausada" if accion == "pausa" else "en_curs"
+        mensaje = "Lliçó en pausa" if accion == "pausa" else "Lliçó represa"
+        bus.publicar(clase, "estado_licion", {"estado": estado, "mensaje": mensaje})
+        return Response(
+            f'<div class="al al--ok" role="status">{mensaje}</div>',
+            media_type="text/html",
+        )
+
+    if accion == "acabar":
+        informe, origen = _informe(clase)
+        bus.publicar(
+            clase,
+            "estado_licion",
+            {
+                "estado": "acabada",
+                "mensaje": "La lliçó ha acabat. El professor ha penjat l'informe.",
+            },
+        )
+        return _fragmento(
+            request,
+            "informe",
+            _contexto("informe", clase, informe=informe, origen=origen),
+        )
+
+    raise HTTPException(status_code=422, detail="Acció de lliçó desconeguda.")
 
 
 @router.post("/api/profesor/asignaciones")
