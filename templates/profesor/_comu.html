@@ -1,0 +1,38 @@
+{# Propietari: P4 — peces compartides del dashboard. #}
+
+{# Barra de pestanyes. Cada fragment GET la torna amb hx-swap-oob per marcar l'activa. #}
+{% macro pestanyes(actiu="clase", oob=False) -%}
+<nav id="pestanyes" class="pestanyes" role="tablist"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% for id, text in [("clase", "🍳 La classe ara"), ("alumnos", "👥 Alumnes"), ("informe", "📋 Informe i pla de demà"), ("resum", "🧾 Resum i classes adaptades")] %}
+  <button type="button" role="tab" class="pestanya{% if id == actiu %} pestanya--activa{% endif %}"
+          aria-selected="{{ 'true' if id == actiu else 'false' }}"
+          hx-get="/profesor/fragmento/{{ id }}" hx-target="#panel" hx-swap="outerHTML">{{ text }}</button>
+  {% endfor %}
+</nav>
+{%- endmacro %}
+
+{# Botó que obre l'historial d'un alumne a la pestanya Alumnes. #}
+{% macro obrir_alumne(alumno_id, text="Obrir alumne", classe="btn btn--s btn--l") -%}
+<button type="button" class="{{ classe }}"
+        hx-get="/profesor/fragmento/alumnos?alumno_id={{ alumno_id }}" hx-target="#panel" hx-swap="outerHTML">{{ text }}</button>
+{%- endmacro %}
+
+{% macro avatar(id, nombre) -%}
+<span class="av" style="--h: {{ (id * 47) % 360 }}" aria-hidden="true">{{ nombre[:1] }}</span>
+{%- endmacro %}
+
+
+{# Caselles de lliçons (crear classe i canviar les lliçons del dia). #}
+{% macro caselles_llicons(lecciones, escollides) -%}
+<div class="llicons">
+  {% for l in lecciones %}
+  <label class="llico">
+    <input type="checkbox" name="lecciones" value="{{ l.id }}"{% if l.id in escollides %} checked{% endif %}>
+    <span class="llico__cos">
+      <b><span aria-hidden="true">{{ l.icona }}</span> {{ l.titulo }}</b>
+      <small>{{ l.descripcion }} · {{ l.recetas | length }} nivells</small>
+    </span>
+  </label>
+  {% endfor %}
+</div>
+{%- endmacro %}

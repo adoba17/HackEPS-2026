@@ -1,0 +1,14 @@
+{# Propietari: P4 — comptes d'alumne creats en bloc. Variables: creats [{nombre, usuario, password}], error, clase. #}
+{% if error %}<p class="avis avis--error" role="alert">{{ error }}</p>{% endif %}
+{% if creats %}
+<div class="comptes">
+  <p class="avis-ok">✅ {{ creats | length }} {{ "compte creat" if creats | length == 1 else "comptes creats" }} i units a la classe {{ clase }}.
+    <b>Apunta o imprimeix les contrasenyes ara: no es tornaran a mostrar.</b></p>
+  <table class="comptes__taula">
+    <thead><tr><th>Nom</th><th>Usuari</th><th>Contrasenya</th></tr></thead>
+    <tbody>
+      {% for c in creats %}<tr><td>{{ c.nombre }}</td><td><code>{{ c.usuario }}</code></td><td><code>{{ c.password }}</code></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}

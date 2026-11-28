@@ -1,0 +1,23 @@
+{# Propietari: P3 — comptador de pistes (el cercle amb les que queden). Destinació OOB: #comptador. #}
+{% macro comptador(estat="inicial", intento_id=None, quedan=3, oob=False) -%}
+<div id="comptador" class="pistes pistes--{{ estat }}"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% if estat == "actiu" and quedan > 0 %}
+  <button type="button" class="pistes__cercle"
+          hx-post="/api/intentos/{{ intento_id }}/pista" hx-target="#pista" hx-swap="innerHTML"
+          title="Necessito una pista">{{ quedan }}</button>
+  {% else %}
+  <span class="pistes__cercle pistes__cercle--off" aria-hidden="true">{{ "✓" if estat == "fet" else quedan }}</span>
+  {% endif %}
+  <span class="pistes__text">
+    {% if estat == "inicial" %}
+      <strong>Pistes del xef</strong><small>Cuina primer; si t'encalles, en podràs demanar.</small>
+    {% elif estat == "fet" %}
+      <strong>Plat aconseguit!</strong><small>Aquest cop no calen més pistes.</small>
+    {% elif quedan > 0 %}
+      <strong>Necessito una pista</strong><small>{{ "Et queda 1 pista" if quedan == 1 else "Et queden " ~ quedan ~ " pistes" }} per a aquest intent</small>
+    {% else %}
+      <strong>Totes les pistes fetes servir</strong><small>Torna a llegir la recepta amb calma.</small>
+    {% endif %}
+  </span>
+</div>
+{%- endmacro %}

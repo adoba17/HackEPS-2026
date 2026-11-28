@@ -1,0 +1,88 @@
+{# Propietari: P3 — SVG del xef i de l'olla/plat, adaptats de la maqueta.
+   L'olla és un sol SVG amb capes; el CSS mostra les capes segons olla--<estat>. #}
+
+{% macro olla(estado, etiqueta=None) -%}
+<svg class="olla olla--{{ estado }}" viewBox="0 0 220 160" role="img" aria-label="{{ etiqueta or estado }}">
+  <g class="capa capa--bol">
+    <path d="M45 78h130q-6 66-65 66T45 78z" fill="#8ba3b5" stroke="#142b42" stroke-width="4"/>
+    <ellipse class="bol__liquid" cx="110" cy="78" rx="65" ry="16" stroke="#142b42" stroke-width="4"/>
+  </g>
+  <g class="capa capa--ingredientes">
+    <path d="M70 80q14-20 30 0z" fill="#fff"/>
+    <ellipse cx="122" cy="78" rx="14" ry="7" fill="#fff"/><circle cx="122" cy="77" r="4" fill="#f5b82e"/>
+    <ellipse cx="148" cy="82" rx="12" ry="6" fill="#fff"/><circle cx="148" cy="81" r="3.5" fill="#f5b82e"/>
+  </g>
+  <g class="capa capa--cullera">
+    <path d="M76 78c8-13 66-13 70 0s-44 12-44 1c0-6 20-7 23-1" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M140 22l-30 52" stroke="#142b42" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <g class="capa capa--paella">
+    <path class="flama" d="M70 154q-14-16 4-26 2 12 12 12-2-18 14-26 0 18 14 22 6-2 8-10 18 16 2 30z" fill="#f2792b"/>
+    <ellipse cx="102" cy="100" rx="70" ry="24" fill="#4a5c6a" stroke="#142b42" stroke-width="4"/>
+    <ellipse cx="102" cy="97" rx="54" ry="16" fill="#e8ab45"/>
+    <path d="M170 98h44" stroke="#142b42" stroke-width="11" stroke-linecap="round"/>
+    <path class="vapor vapor--1" d="M76 66c-12-14 10-20-2-36" fill="none" stroke="#7d93a3" stroke-width="5" stroke-linecap="round"/>
+    <path class="vapor vapor--2" d="M106 62c-12-14 10-22-2-38" fill="none" stroke="#7d93a3" stroke-width="5" stroke-linecap="round"/>
+    <path class="vapor vapor--3" d="M136 66c-12-14 10-20-2-36" fill="none" stroke="#7d93a3" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g class="capa capa--plat">
+    <ellipse cx="110" cy="122" rx="100" ry="30" fill="#fff" stroke="#142b42" stroke-width="4"/>
+    <ellipse cx="110" cy="119" rx="74" ry="19" fill="none" stroke="#c6dbe4" stroke-width="3"/>
+  </g>
+  <g class="capa capa--pila" stroke="#8a5a1c" stroke-width="3">
+    <ellipse class="crep" cx="110" cy="116" rx="60" ry="15"/>
+    <ellipse class="crep" cx="106" cy="104" rx="56" ry="14"/>
+    <ellipse class="crep" cx="113" cy="92" rx="52" ry="13"/>
+  </g>
+  <path class="capa capa--estrelles" d="M30 40l6 15 15 6-15 6-6 15-6-15-15-6 15-6zM180 20l6 15 15 6-15 6-6 15-6-15-15-6 15-6z" fill="#f5b82e" stroke="#8a5a00" stroke-width="2"/>
+  <g class="capa capa--grums" fill="#fff3cf" stroke="#8a5a1c" stroke-width="3">
+    <circle cx="82" cy="87" r="13"/><circle cx="124" cy="82" r="17"/><circle cx="150" cy="103" r="10"/><circle cx="98" cy="108" r="9"/>
+  </g>
+  <path class="capa capa--sal" d="M72 64l11 11-11 11-11-11zM112 48l14 14-14 14-14-14zM150 66l11 11-11 11-11-11zM132 92l8 8-8 8-8-8zM88 90l8 8-8 8-8-8z" fill="#fff" stroke="#142b42" stroke-width="2.5"/>
+  <g class="capa capa--aigua">
+    <path d="M40 122q4-18 32-14 12-16 40-8 30-12 44 6 32 0 28 18-8 16-36 10-20 14-46 4-28 10-40-4-26 0-22-12z" fill="#f3dc92" stroke="#8a5a1c" stroke-width="3"/>
+    <path d="M70 120q9-7 18 0t18 0 18 0 18 0" fill="none" stroke="#fff" stroke-width="3"/>
+  </g>
+  <g class="capa capa--cru">
+    <path d="M58 116q-4-24 26-22 10-20 36-8 30-4 32 18 14 20-24 22-30 10-48 0-24 2-22-10z" fill="#f6e8bd" stroke="#b39a55" stroke-width="3"/>
+    <ellipse cx="112" cy="104" rx="17" ry="9" fill="#f5b82e"/>
+  </g>
+  <g class="capa capa--creu">
+    <circle cx="180" cy="40" r="24" fill="#d63a2f"/>
+    <path d="M169 29l22 22M191 29l-22 22" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <text class="capa capa--interrogant" x="110" y="132" text-anchor="middle" font-size="56" font-weight="800" fill="#7d93a3">?</text>
+</svg>
+{%- endmacro %}
+
+{% macro xef(humor="neutre") -%}
+<svg class="xef xef--{{ humor }}" viewBox="0 0 150 230" role="img" aria-label="El xef">
+  <path d="M40 66q-26-4-20-30 6-20 30-14 6-20 28-18t26 20q28-6 30 18t-24 24v16H40z" fill="#fff" stroke="#142b42" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M58 52v28M76 48v32M94 52v28" stroke="#c6dbe4" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="75" cy="112" r="38" fill="#f3c59b" stroke="#142b42" stroke-width="4"/>
+  <ellipse cx="52" cy="118" rx="6" ry="3.5" fill="#ea907a" opacity="0.7"/>
+  <ellipse cx="98" cy="118" rx="6" ry="3.5" fill="#ea907a" opacity="0.7"/>
+  <circle cx="61" cy="104" r="4.5" fill="#142b42"/><circle cx="89" cy="104" r="4.5" fill="#142b42"/>
+  <circle cx="62.5" cy="102.5" r="1.5" fill="#fff"/><circle cx="90.5" cy="102.5" r="1.5" fill="#fff"/>
+  <path class="xef__boca xef__boca--content" d="M60 123q15 17 30 0" fill="none" stroke="#142b42" stroke-width="4" stroke-linecap="round"/>
+  <g class="xef__boca xef__boca--preocupat" fill="none" stroke="#142b42" stroke-width="4" stroke-linecap="round"><path d="M62 133q13-13 26 0"/><path d="M52 91l15 4M98 91l-15 4"/></g>
+  <path d="M22 228q2-70 33-79l20 12 20-12q31 9 33 79z" fill="#fff" stroke="#142b42" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M55 149l20 28 20-28-20 12z" fill="#d63a2f" stroke="#142b42" stroke-width="3" stroke-linejoin="round"/>
+  <g fill="#142b42"><circle cx="62" cy="190" r="3.5"/><circle cx="62" cy="208" r="3.5"/><circle cx="88" cy="190" r="3.5"/><circle cx="88" cy="208" r="3.5"/></g>
+</svg>
+{%- endmacro %}
+
+{# Dibuixos de guix de la pissarra (BoardIcon de la maqueta). #}
+{% macro icona_pissarra(tipus) -%}
+<svg class="guix" viewBox="0 0 70 62" aria-hidden="true">
+  <g fill="none" stroke="#f6f3ea" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+  {% if tipus == "ingr" %}<path d="M8 24h24l3 30H5zM13 24l-3-9h20l-3 9"/><ellipse cx="48" cy="45" rx="7" ry="10"/><path d="M57 24h10v30H57z"/>
+  {% elif tipus == "bowl" %}<path d="M10 30h48q-3 24-24 24T10 30zM48 10L34 38"/><path d="M12 18q10-12 22-6M30 7l5 5-7 3"/>
+  {% elif tipus == "salt" %}<path d="M24 22h22v32H24zM28 22q0-12 7-12t7 12"/><circle cx="31" cy="15" r="1"/><circle cx="39" cy="15" r="1"/><path d="M56 12l2 2M60 22h2"/>
+  {% elif tipus == "pan" %}<ellipse cx="28" cy="40" rx="22" ry="9"/><path d="M50 40h18M20 22q7-7 0-14M36 22q7-7 0-14"/>
+  {% elif tipus == "glass" %}<path d="M20 10h30l-5 44H25zM40 10l8-8"/><path d="M23 28h24"/>
+  {% else %}<ellipse cx="35" cy="46" rx="28" ry="9"/><path d="M16 38q19-18 38 0M21 31q14-14 28 0"/>
+  {% endif %}
+  </g>
+</svg>
+{%- endmacro %}

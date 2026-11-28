@@ -1,0 +1,136 @@
+{# Propietari: P4 — pestanya "Resum i classes adaptades" (v2.1, Secció 5.9).
+   Variables: clase, resum (dict o null), origen ("ia"/"fallback"), creado_en, lecciones {id: lliçó},
+   adaptadas (llista), alumnos_clase {id: nom}, encallats (ids), obert (id d'adaptada a obrir), pestanya. #}
+{% from "profesor/_comu.html" import pestanyes, avatar %}
+{% if pestanya %}{{ pestanyes("resum", oob=True) }}{% endif %}
+{% set tipus = {"ordenar": "Ordenar", "completar": "Completar", "depurar": "Depurar", "encaixar": "Arrossegar"} %}
+{% set estats_ad = {"propuesta": "⏳ Pendent de revisar", "aceptada": "✅ Acceptada", "descartada": "🗑️ Descartada"} %}
+
+<div id="panel" class="panel panel--resum">
+  <section class="col col--w">
+    <div class="col__cap">
+      <h2>🧾 Resum de la classe</h2>
+      <button type="button" class="btn" hx-post="/api/profesor/resum" hx-target="#panel" hx-swap="outerHTML">
+        {{ "🔄 Tornar a generar" if resum else "✨ Generar el resum" }}
+      </button>
+    </div>
+    {% if resum is none %}
+      {% if clase and clase.estado == "cerrada" %}
+      <div hx-post="/api/profesor/resum" hx-trigger="load" hx-target="#panel" hx-swap="outerHTML">
+        <p class="mut">⏳ Preparant el resum de la classe…</p>
+      </div>
+      {% else %}
+      <p class="mut">El resum surt sol quan acabes la classe. També el pots generar ara per veure com va.</p>
+      {% endif %}
+    {% else %}
+      <p class="origen origen--{{ origen }}">
+        {% if origen == "ia" %}🤖 Redactat per la IA amb les dades de la classe.{% else %}📘 Pla B: fet amb les estadístiques i el catàleg de conceptes (sense IA).{% endif %}
+        <span>Generat a les {{ creado_en | hora }}. Són suggeriments: tu decideixes.</span>
+      </p>
+      <p class="resum__text">{{ resum.general.resum }}</p>
+    {% endif %}
+  </section>
+
+  {% if resum %}
+  <div class="informe">
+    <section class="col ai">
+      <h3>📉 On s'ha fallat més</h3>
+      {% for f in resum.general.on_falla %}
+      <div class="bar">
+        <b>{{ f.nombre }}</b> <small>{{ f.n_alumnos }} {{ "alumne" if f.n_alumnos == 1 else "alumnes" }}</small>
+        <div class="tr"><div class="fl" style="width: {{ ((f.n_alumnos / (alumnos_clase | length)) * 100) | round(1) if alumnos_clase else 0 }}%"></div></div>
+        <p class="mut">{{ f.explicacio }}</p>
+        {% if f.idea_pizarra %}<div class="idea">💡 <b>Idea per a la pissarra:</b> {{ f.idea_pizarra }}</div>{% endif %}
+      </div>
+      {% else %}
+      <p class="mut">Gairebé no hi ha hagut errors.</p>
+      {% endfor %}
+      {% if resum.general.receptes_dificils %}
+      <h3>🍳 Receptes que han costat més</h3>
+      <ul class="tl">
+        {% for r in resum.general.receptes_dificils %}<li>{{ r.titol }} · {{ (r.taxa_error * 100) | round | int }}% d'errors ({{ r.errors }} de {{ r.intents }})</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+
+    <section class="col">
+      <h3>✅ Què faria a la classe següent</h3>
+      <ul class="recomanacions">{% for r in resum.general.recomanacions %}<li>{{ r }}</li>{% endfor %}</ul>
+      {% set seguents = resum.general["lliçons_seguents"] | select("in", lecciones) | list %}
+      {% if seguents %}
+      <p><b>Lliçons recomanades:</b></p>
+      <ul class="noms">{% for l in seguents %}<li class="nom nom--avanca">{{ lecciones[l].icona }} {{ lecciones[l].titulo }}</li>{% endfor %}</ul>
+      <form method="post" action="/profesor/clases" class="resum__seguent">
+        <input type="hidden" name="nombre" value="{{ (clase.nombre if clase else 'Classe') ~ ' · següent' }}">
+        {% for l in seguents %}<input type="hidden" name="lecciones" value="{{ l }}">{% endfor %}
+        <button type="submit" class="btn btn--ok">📚 Crear la classe següent amb aquestes lliçons</button>
+      </form>
+      <p class="mut">Es crea una classe nova en sala d'espera; abans d'iniciar-la encara pots canviar les lliçons.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="col col--w">
+    <h3>👥 Alumne per alumne</h3>
+    <div class="resum-alumnes">
+      {% for a in resum.alumnos %}
+      <article class="resum-alumne{% if a.encallat %} resum-alumne--encallat{% elif a.avancat %} resum-alumne--avancat{% endif %}">
+        <header class="resum-alumne__cap">
+          {{ avatar(a.id, a.nombre) }}<b>{{ a.nombre }}</b>
+          {% if a.encallat %}<span class="chip chip--vermell">encallat/da</span>{% elif a.avancat %}<span class="chip chip--verd">va molt bé</span>{% endif %}
+        </header>
+        <p>{{ a.resum }}</p>
+        <p><b>Punts forts:</b> {{ a.punts_forts }}</p>
+        <p><b>Dificultats:</b> {{ a.dificultats }}</p>
+        <p class="resum-alumne__rec">➡️ {{ a.recomanacio }}</p>
+        {% if a.concepto_top %}
+        <form hx-post="/api/profesor/adaptada" hx-target="#panel" hx-swap="outerHTML">
+          <input type="hidden" name="alumno_id" value="{{ a.id }}">
+          <button type="submit" class="btn btn--s{% if not a.encallat %} btn--l{% endif %}">🎯 Proposar una classe adaptada</button>
+        </form>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="col col--w">
+    <h3>🎯 Classes adaptades</h3>
+    <p class="mut">La IA tria receptes de reforç per a un alumne a partir de plantilles; cada recepta es comprova amb el motor (la solució surt bé i els errors fallen). L'alumne només la rep si l'acceptes.</p>
+    {% for ad in adaptadas %}
+    <details class="adaptada adaptada--{{ ad.estado }}"{% if obert == ad.id %} open{% endif %} id="adaptada-{{ ad.id }}">
+      <summary>
+        <b>{{ ad.datos.titol or "Classe adaptada" }}</b>
+        <span class="mut">· per a {{ alumnos_clase.get(ad.alumno_id, "?") }} · {{ estats_ad.get(ad.estado, ad.estado) }} · {{ "🤖 IA" if ad.origen == "ia" else "📘 Pla B" }}</span>
+      </summary>
+      <p class="adaptada__motiu">{{ ad.datos.motiu }}</p>
+      <ol class="adaptada__receptes">
+        {% for r in ad.datos.receptes %}
+        <li class="adaptada__recepta">
+          <p><b>{{ r.titulo }}</b> · {{ tipus.get(r.tipo, r.tipo) }} · nivell {{ r.nivel }}</p>
+          <p class="mut">{{ r.enunciado }}</p>
+          <pre class="adaptada__programa">{% for l in aplanar(r.programa) %}{{ "    " * l.sangria }}{{ l.texto }}
+{% endfor %}</pre>
+          <p><b>Solució:</b> {{ describir_respuesta(r.id, r._solucion) if ad.estado != "descartada" else "—" }}</p>
+          <details class="adaptada__pistes"><summary>Pistes de l'alumne</summary>
+            <ol>{% for p in r.pistas_fallback %}<li>{{ p }}</li>{% endfor %}</ol>
+          </details>
+        </li>
+        {% endfor %}
+      </ol>
+      {% if ad.estado == "propuesta" %}
+      <div class="row">
+        <button type="button" class="btn btn--ok" hx-post="/api/profesor/adaptada/{{ ad.id }}/acceptar" hx-target="#panel" hx-swap="outerHTML">✅ Acceptar i enviar-la</button>
+        <button type="button" class="btn" hx-post="/api/profesor/adaptada/{{ ad.id }}/regenerar" hx-target="#panel" hx-swap="outerHTML">🔄 Canviar (proposar-ne una altra)</button>
+        <button type="button" class="btn btn--l" hx-post="/api/profesor/adaptada/{{ ad.id }}/descartar" hx-target="#panel" hx-swap="outerHTML">🗑️ Descartar</button>
+      </div>
+      {% elif ad.estado == "aceptada" %}
+      <p class="avis-ok">✅ Acceptada: {{ alumnos_clase.get(ad.alumno_id, "l'alumne") }} la veurà com a «Comanda especial del xef», en aquesta classe o en la propera on entri.</p>
+      {% endif %}
+    </details>
+    {% else %}
+    <p class="mut">Encara no has proposat cap classe adaptada. Fes-ho des del resum de cada alumne o des de l'avís d'un alumne encallat.</p>
+    {% endfor %}
+  </section>
+</div>

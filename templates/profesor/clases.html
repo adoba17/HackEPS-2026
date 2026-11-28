@@ -1,0 +1,76 @@
+{# Propietari: P4 — "Les meves classes" (v2.1, Secció 5.8).
+   Variables: usuario, clases (db.clases_de_profesor), actual (codi obert o null), error. #}
+{% extends "base.html" %}
+{% from "profesor/_comu.html" import caselles_llicons %}
+{% from "_tutorial.html" import tutorial as tutorial_macro %}
+{% block titulo %}Les meves classes · Cuina de Codi{% if tutorial %}
+{{ tutorial_macro("profesor_clases", [
+  {"icona": "📚", "titol": "Les teves classes", "text": "Crea una classe per a cada grup o sessió. Tria les lliçons del dia: les donaràs a tots els alumnes alhora."},
+  {"icona": "🔢", "titol": "El codi de la classe", "text": "Cada classe té un codi curt. Projecta'l a la pissarra: els alumnes l'escriuen en entrar i apareixen a la sala d'espera."},
+  {"icona": "▶️", "titol": "Tu tens el control", "text": "Quan hi siguin tots, prem «Iniciar la classe». En acabar, la IA et prepara un resum per decidir què fer a la classe següent."},
+]) }}
+{% endif %}
+{% endblock %}
+{% block contenido %}
+{% set estats = {"preparada": "⏳ Sala d'espera", "activa": "🟢 En marxa", "cerrada": "⏹ Acabada"} %}
+<div class="dash">
+  <div class="dash__cap">
+    <div>
+      <h1 class="dash__titol">Les meves classes <span class="dash__rol">Professor</span></h1>
+      <p class="dash__sub">Crea una classe, projecta'n el codi perquè els alumnes s'hi uneixin i inicia-la quan hi siguin tots.</p>
+    </div>
+    {% if actual %}<a class="btn btn--l" href="/profesor">← Tornar a la classe {{ actual }}</a>{% endif %}
+  </div>
+
+  <div class="classes">
+    <section class="col classes__nova">
+      <h2>➕ Nova classe</h2>
+      {% if error %}<p class="avis avis--error" role="alert">{{ error }}</p>{% endif %}
+      <form method="post" action="/profesor/clases" class="classes__form">
+        <label class="camp">
+          <span>Nom de la classe</span>
+          <input name="nombre" required maxlength="40" placeholder="3r ESO B · dimarts">
+        </label>
+        <fieldset class="camp">
+          <legend><b>Lliçons del dia</b> <small class="mut">(les podràs canviar a la sala d'espera)</small></legend>
+          {{ caselles_llicons(lecciones, ["bucles_crepes"]) }}
+        </fieldset>
+        <button type="submit" class="btn btn--ok">Crear i obrir</button>
+      </form>
+      <p class="mut">El codi es genera sol (4 lletres i xifres). La classe comença en <b>sala d'espera</b>: els alumnes s'hi poden unir, però no cuinen fins que la inicies.</p>
+    </section>
+
+    <section class="col classes__llista">
+      <h2>📚 Classes creades</h2>
+      {% if clases %}
+      <ul class="classes__items">
+        {% for c in clases %}
+        <li class="classe classe--{{ c.estado }}{% if c.codigo == actual %} classe--actual{% endif %}">
+          <div class="classe__info">
+            <span class="classe__codi">{{ c.codigo }}</span>
+            <span>
+              <b>{{ c.nombre }}</b>
+              <small class="mut">{{ estats.get(c.estado, c.estado) }} · {{ c.n_alumnos }} {{ "alumne" if c.n_alumnos == 1 else "alumnes" }}{% if c.codigo == actual %} · oberta ara{% endif %}</small>
+              <small class="mut">{% for l in c.lecciones %}{{ l.icona }} {{ l.titulo }}{{ " · " if not loop.last }}{% endfor %}</small>
+            </span>
+          </div>
+          <form method="post" action="/profesor/clases/{{ c.codigo }}/obrir">
+            <button type="submit" class="btn{% if c.codigo != actual %} btn--l{% endif %}">{{ "Anar-hi" if c.codigo == actual else "Obrir" }}</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="mut">Encara no has creat cap classe. Comença per la de l'esquerra!</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% if tutorial %}
+{{ tutorial_macro("profesor_clases", [
+  {"icona": "📚", "titol": "Les teves classes", "text": "Crea una classe per a cada grup o sessió. Tria les lliçons del dia: les donaràs a tots els alumnes alhora."},
+  {"icona": "🔢", "titol": "El codi de la classe", "text": "Cada classe té un codi curt. Projecta'l a la pissarra: els alumnes l'escriuen en entrar i apareixen a la sala d'espera."},
+  {"icona": "▶️", "titol": "Tu tens el control", "text": "Quan hi siguin tots, prem «Iniciar la classe». En acabar, la IA et prepara un resum per decidir què fer a la classe següent."},
+]) }}
+{% endif %}
+{% endblock %}

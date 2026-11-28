@@ -1,0 +1,39 @@
+{# Propietari: P3 — sala d'espera (classe 'preparada') i classe acabada ('cerrada'). v2.1, Secció 5.8.
+   Variables: usuario, clase, estado, companys (noms dels alumnes units), acertadas (nivells superats).
+   Surt de la sala per SSE (clase_iniciada, app.js); com a pla B, la pàgina es recarrega cada 8 s. #}
+{% extends "base.html" %}
+{% from "alumno/_dibujos.html" import xef %}
+{% block titulo %}{{ "Sala d'espera" if estado == "preparada" else "Classe acabada" }} · Cuina de Codi{% endblock %}
+{% block cap %}{% if estado == "preparada" %}<meta http-equiv="refresh" content="8">{% endif %}{% endblock %}
+{% block contenido %}
+<section class="espera espera--{{ estado }}">
+  <div class="espera__pissarra pissarra">
+    <div class="espera__xef">{{ xef() }}</div>
+    <div>
+      {% if estado == "preparada" %}
+      <h1 class="pissarra__titol">Ja ets a la cuina, {{ usuario.nombre }}!</h1>
+      <p class="pissarra__text">Classe <b>{{ clase.nombre }}</b> · codi {{ clase.codigo }}</p>
+      <p class="pissarra__text espera__estat"><span class="espera__punts" aria-hidden="true"><i></i><i></i><i></i></span> Esperant que el professor comenci la classe…</p>
+      {% else %}
+      <h1 class="pissarra__titol">La classe s'ha acabat. Bona feina, {{ usuario.nombre }}!</h1>
+      <p class="pissarra__text">Avui has superat {{ acertadas }} de 3 nivells de Crepes. El professor ja té el resum de la classe.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if estado == "preparada" %}
+  <div class="targeta">
+    <h2 class="targeta__titol">👩‍🍳 A la cuina ja hi sou {{ companys | length }}</h2>
+    <ul class="espera__companys">
+      {% for nom in companys %}<li class="xip{% if nom == usuario.nombre %} xip--tu{% endif %}">{{ nom }}{% if nom == usuario.nombre %} (tu){% endif %}</li>{% endfor %}
+    </ul>
+    <p class="mut">Quan el professor premi «Iniciar», les comandes s'obriran soles.</p>
+  </div>
+  {% else %}
+  <div class="targeta">
+    <p>Si el professor obre una classe nova, entra amb el codi nou.</p>
+    <a class="boto boto--verd" href="/logout">🚪 Sortir</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
