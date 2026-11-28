@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cuina-de-codi"
+version = "0.1.0"
+description = "Cuina de Codi — HackEPS 2026 · Repte JetBrains"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "jinja2",
+    "python-multipart",
+    "openai",
+    "pydantic",
+    "python-dotenv",
+    "pytest",
+]
+
+[tool.setuptools]
+packages = ["core", "backend"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
