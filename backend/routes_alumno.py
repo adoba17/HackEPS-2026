@@ -119,17 +119,21 @@ def cocina(receta_id: str, request: Request):
     if not _accesible(receta_id, usuario["id"]):
         return RedirectResponse("/alumno", status_code=303)
 
-    programa = receta["programa"]
+    publica = motor.receta_publica(receta)
     if receta["tipo"] == "ordenar" and receta.get("orden_inicial"):
-        por_id = {b["id"]: b for b in programa}
-        programa = [por_id[i] for i in receta["orden_inicial"] if i in por_id]
+        # A ordenar, l'ordre del programa és la solució: la plantilla només el
+        # rep barrejat (orden_inicial), tant als blocs com a les línies.
+        por_id = {b["id"]: b for b in publica["programa"]}
+        publica["programa"] = [por_id[i] for i in receta["orden_inicial"] if i in por_id]
 
     return templates.TemplateResponse(
         request=request,
         name="alumno/cocina.html",
         context={
             "usuario": usuario,
-            "receta": motor.receta_publica(receta),
-            "lineas": motor.aplanar(programa),
+            "receta": publica,
+            "lineas": motor.aplanar(publica["programa"]),
+            # Mateixa forma que a inicio.html (§5.7), per a la barra de nivells.
+            "comandas": _comandas(usuario["id"]),
         },
     )

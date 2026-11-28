@@ -1,81 +1,129 @@
-{# Propietari: P3 — fragment de POST /api/intentos.
+{# Propietari: P3 — fragment de POST /api/intentos (destinació #resultado).
    Variables: intento_id, resultado (sortida de ejecutar), linea_error_num, siguiente_receta_id.
-   L'animació és només CSS: cada frame porta --i i apareix amb un retard de --i * 0.6s. #}
-{% from "alumno/_dibujos.html" import olla, xef %}
+   L'animació és només CSS amb els frames del servidor: el frame i apareix a i * --pas
+   (--pas = 0.6s; 0.3s amb la velocitat 2x). A més de #resultado, actualitza amb
+   hx-swap-oob: #olla (l'olla pas a pas), #pista (el xef explica cada pas),
+   #comptador (botó de pistes) i #python-real (Python en encertar). #}
+{% from "alumno/_dibujos.html" import olla %}
+{% from "alumno/_pistes.html" import comptador %}
 {% set frames = resultado.frames %}
 {% set n = frames | length %}
-{% set fin = (n * 0.6) | round(2) %}
 {% set k = intento_id %}
-{% set noms = {"perfecto": "Perfecte!", "grumos": "Amb grums", "aguado": "Aigualit", "salado": "Salat", "crudo": "Cru", "incompleto": "Incomplet"} %}
+{% set fi = "calc(" ~ n ~ " * var(--pas))" %}
+{% set noms = {"perfecto": "Plat perfecte!", "grumos": "Amb grums", "aguado": "Aigualit", "salado": "Massa salat", "crudo": "Encara cru", "incompleto": "Incomplet"} %}
+
+{% macro frase(f) -%}
+{%- set t = f.texto -%}
+{%- if t.startswith("Afegir ") -%}Hi afegeixo {{ t[7:] }}
+{%- elif t == "Remenar la massa" -%}Remeno la massa
+{%- elif t == "Batre" -%}Bato a la batedora
+{%- elif t.startswith("Escalfar") -%}Escalfo la paella{{ t[8:] }}
+{%- elif t == "Servir" -%}Serveixo el plat
+{%- else -%}{{ t }}{%- endif -%}
+{%- if f.iteracion %} (volta {{ f.iteracion }}){% endif -%}
+{%- endmacro %}
+
+{# Animació del bloc actiu: una entrada per cada frame d'aquell bloc. #}
+{% set anims = {} %}
+{% for grup in frames | groupby("bloque_id") %}
+  {% set ns = namespace(a="") %}
+  {% for f in grup.list %}{% set ns.a = ns.a ~ ("" if loop.first else ", ") ~ "activa" ~ k ~ " var(--pas) linear calc(" ~ f.i ~ " * var(--pas))" %}{% endfor %}
+  {% set _ = anims.update({grup.grouper: ns.a}) %}
+{% endfor %}
 
 <style>
-  @keyframes activa{{ k }} { 0%, 100% { background: transparent; box-shadow: none; } 8%, 92% { background: #fff3c4; box-shadow: 0 0 0 3px var(--gold); } }
-  @keyframes error{{ k }} { 0% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } 100% { transform: translateX(0); background: var(--red-light); box-shadow: 0 0 0 3px var(--red); } }
-  {% for grup in frames | groupby("bloque_id") %}
-  #receta .linea[data-bloque-id="{{ grup.grouper }}"] { animation: {% for f in grup.list %}activa{{ k }} 0.6s linear {{ (f.i * 0.6) | round(2) }}s{{ ", " if not loop.last }}{% endfor %}; }
+  @keyframes activa{{ k }} { 0%, 100% { background-color: transparent; box-shadow: none; } 6%, 94% { background-color: #ffe082; box-shadow: 0 0 0 4px var(--gold), 0 0 16px 4px rgba(245, 184, 46, 0.75); } }
+  @keyframes error{{ k }} { 0% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } 100% { transform: translateX(0); background-color: var(--red-light); box-shadow: 0 0 0 4px var(--red), 0 0 14px 4px rgba(214, 58, 47, 0.6); } }
+  @keyframes mostra{{ k }} { to { opacity: 1; } }
+  @keyframes amaga{{ k }} { to { opacity: 0; } }
+  {% for id, a in anims.items() %}
+  .cocina [data-bloque-id="{{ id }}"] > .pas { animation: {{ a }}; }
   {% endfor %}
   {% if resultado.linea_error %}
-  .cocina:not(.cocina--depurar) #receta .linea[data-bloque-id="{{ resultado.linea_error }}"] > .linea__cos { animation: error{{ k }} 0.5s ease-in-out {{ fin }}s forwards; }
+  .cocina:not(.cocina--depurar) [data-bloque-id="{{ resultado.linea_error }}"] > .pas { animation: {% if resultado.linea_error in anims %}{{ anims[resultado.linea_error] }}, {% endif %}error{{ k }} 0.5s ease-in-out {{ fi }} forwards; }
+  .cocina:not(.cocina--depurar) #llibreta [data-bloque-id="{{ resultado.linea_error }}"] > .pas::after { content: " ✗"; color: var(--red); font-weight: 800; opacity: 0; animation: mostra{{ k }} 0.2s {{ fi }} forwards; }
+  {% endif %}
+  {% if not resultado.ok %}
+  .cocina .xef__boca--content { animation: amaga{{ k }} 0.1s {{ fi }} forwards; }
+  .cocina .xef__boca--preocupat { animation: mostra{{ k }} 0.1s {{ fi }} forwards; }
   {% endif %}
 </style>
 
-<div id="olla" class="taulell__olla" hx-swap-oob="true" hidden></div>
-
-<div class="escena escena--{{ resultado.resultado }}" style="--fi: {{ fin }}s">
-  <ol class="escena__frames">
-    {% for f in frames %}
-    <li class="frame olla--{{ f.olla }}" style="--i: {{ loop.index0 }}">
-      {{ olla(f.olla, noms.get(f.olla, f.olla)) }}
-      <p class="frame__pas">
-        <span class="frame__num">Pas {{ loop.index }}</span> {{ f.texto }}
-        {% if f.iteracion %}<span class="frame__volta">volta {{ f.iteracion }}</span>{% endif %}
-      </p>
-    </li>
-    {% else %}
-    <li class="frame olla--{{ resultado.resultado }}" style="--i: 0">
-      {{ olla(resultado.resultado, noms.get(resultado.resultado)) }}
-      <p class="frame__pas">La cuina s'ha aturat abans de començar.</p>
-    </li>
-    {% endfor %}
-  </ol>
-
-  <div class="escena__final resultat resultat--{{ 'be' if resultado.ok else 'malament' }}">
+{# #resultado: el plat final i què fer ara (apareix en acabar l'animació) #}
+<div class="escena escena--{{ resultado.resultado }}" style="--fi: {{ fi }}">
+  <div class="resultat resultat--{{ 'be' if resultado.ok else 'malament' }}">
     <p class="resultat__plat">{{ noms.get(resultado.resultado, resultado.resultado) }}</p>
-    <p class="resultat__missatge">{{ resultado.mensaje }}</p>
-
     {% if resultado.ok %}
       {% if resultado.explicacion_acierto %}
-      <div class="explicacio">
-        <p class="explicacio__titol">💡 Què has après</p>
-        <p>{{ resultado.explicacion_acierto.concepto }}</p>
-        <div class="python">
-          <p class="python__titol">Així s'escriu en Python:</p>
-          <pre class="python__codi"><code>{{ resultado.explicacion_acierto.python }}</code></pre>
-        </div>
-      </div>
+      <p class="resultat__concepte">💡 {{ resultado.explicacion_acierto.concepto }}</p>
       {% endif %}
       {% if siguiente_receta_id %}
-      <a class="boto boto--verd boto--gran" href="/alumno/cocina/{{ siguiente_receta_id }}">Següent nivell →</a>
+      <a class="boto boto--verd" href="/alumno/cocina/{{ siguiente_receta_id }}">Següent nivell →</a>
       {% else %}
-      <a class="boto boto--verd boto--gran" href="/alumno">Tornar a les comandes</a>
+      <a class="boto boto--verd" href="/alumno">Tornar a les comandes</a>
       {% endif %}
     {% else %}
       {% if resultado.linea_error %}
-      <p class="llegenda"><span class="linea--error llegenda__mostra" aria-hidden="true"></span> Mira la línia marcada: és on la cuina s'ha queixat.</p>
+      <p class="llegenda"><span class="linea--error llegenda__mostra" aria-hidden="true"></span> El bloc marcat en vermell és on la cuina s'ha queixat.</p>
       {% endif %}
-      <p class="resultat__ajuda">Canvia la recepta i torna-ho a provar quan vulguis.</p>
-      <button type="button" class="boto boto--daurat"
-              hx-post="/api/intentos/{{ intento_id }}/pista" hx-target="#pista" hx-swap="innerHTML">
-        🧑‍🍳 Necessito una pista
-      </button>
+      <p class="resultat__ajuda">Canvia el programa i torna-ho a provar quan vulguis.</p>
     {% endif %}
   </div>
 </div>
 
-<div id="pista" class="bombolla bombolla--{{ 'contenta' if resultado.ok else 'pensa' }}" hx-swap-oob="true" aria-live="polite">
-  <p class="bombolla__titol">El xef diu:</p>
-  <p class="bombolla__text">
-    {% if resultado.ok %}Molt bé! Mira l'explicació: ara ja saps per què ha funcionat.
-    {% else %}Fixa't en què ha passat a la cuina pas a pas. Si t'encalles, demana'm una pista.{% endif %}
-  </p>
+{# #olla: l'olla canvia d'estat a cada frame #}
+<div id="olla" class="estacio__olla" hx-swap-oob="true" style="--fi: {{ fi }}">
+  <ol class="frames">
+    {% for f in frames %}
+    <li class="frame olla--{{ f.olla }}" style="--i: {{ loop.index0 }}">
+      {{ olla(f.olla, noms.get(f.olla, f.olla)) }}
+      <p class="estacio__etiqueta">{% if loop.last %}{{ noms.get(resultado.resultado, resultado.resultado) }}{% else %}Pas {{ loop.index }}{% if f.iteracion %} · volta {{ f.iteracion }}{% endif %}{% endif %}</p>
+    </li>
+    {% else %}
+    <li class="frame olla--{{ resultado.resultado }}" style="--i: 0">
+      {{ olla(resultado.resultado, noms.get(resultado.resultado)) }}
+      <p class="estacio__etiqueta">La cuina s'ha aturat abans de començar</p>
+    </li>
+    {% endfor %}
+  </ol>
+  {% if resultado.ok %}
+  <div class="confeti" aria-hidden="true">
+    {% set colors = ["#f5b82e", "#1e824c", "#d63a2f", "#1b6ca8", "#6a3fa0", "#ff7043"] %}
+    {% for i in range(28) %}<span style="left: {{ (i * 3.7) % 100 }}%; --d: {{ (i % 7) * 0.08 }}s; background: {{ colors[i % 6] }}; width: {{ 9 if i % 2 == 0 else 12 }}px; height: {{ 9 if i % 2 == 0 else 12 }}px"></span>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{# #pista: el xef diu què fa a cada pas i, al final, què ha passat #}
+<div id="pista" class="bombolla" hx-swap-oob="true" aria-live="polite" style="--fi: {{ fi }}">
+  <p class="bombolla__titol">👨‍🍳 El xef diu:</p>
+  <div class="narracio">
+    {% for f in frames %}
+    <p class="narracio__pas" style="--i: {{ loop.index0 }}">{{ frase(f) }}…</p>
+    {% endfor %}
+    <div class="narracio__final narracio__final--{{ 'be' if resultado.ok else 'malament' }}">
+      <p class="bombolla__text"><strong>{{ resultado.mensaje }}</strong></p>
+      <p class="bombolla__text">
+        {% if resultado.ok %}Mira el Python al costat de la recepta: és el mateix programa escrit com ho fan els programadors.
+        {% else %}Fixa't en què ha passat a la cuina. Si t'encalles, demana'm una pista.{% endif %}
+      </p>
+    </div>
+  </div>
+</div>
+
+{# #comptador: pistes disponibles per a aquest intent #}
+{% if resultado.ok %}
+{{ comptador("fet", intento_id, 0, oob=True) }}
+{% else %}
+{{ comptador("actiu", intento_id, 3, oob=True) }}
+{% endif %}
+
+{# #python-real: en encertar, el Python real al costat de la recepta #}
+<div id="python-real" hx-swap-oob="true" style="--fi: {{ fi }}">
+  {% if resultado.ok and resultado.explicacion_acierto %}
+  <div class="python python--real">
+    <p class="python__titol"><span>🐍 Així s'escriu en Python real</span><span>{{ resultado.explicacion_acierto.python.split("\n") | length }} línies</span></p>
+    <pre class="python__codi"><code>{{ resultado.explicacion_acierto.python }}</code></pre>
+  </div>
+  {% endif %}
 </div>

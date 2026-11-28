@@ -13,6 +13,7 @@ from backend.db import crear_tablas
 from backend.routes_alumno import router as router_alumno
 from backend.routes_api import router as router_api
 from backend.routes_auth import router as router_auth
+from backend.routes_profesor import router as router_profesor
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
@@ -39,3 +40,4 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.include_router(router_auth)
 app.include_router(router_api)
 app.include_router(router_alumno)  # P3
+app.include_router(router_profesor)  # P4

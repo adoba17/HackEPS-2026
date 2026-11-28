@@ -1,15 +1,11 @@
-{# Propietari: P3 — fragment de POST /api/intentos/{id}/pista.
-   Variables: intento_id, texto, nivel_pista (1-3), quedan (0-2). Es pinta dins #pista. #}
+{# Propietari: P3 — fragment de POST /api/intentos/{id}/pista (es pinta dins #pista).
+   Variables: intento_id, texto, nivel_pista (1-3), quedan (0-2).
+   També actualitza el cercle del comptador (#comptador) amb hx-swap-oob. #}
+{% from "alumno/_pistes.html" import comptador %}
 <p class="bombolla__titol">💡 Pista {{ nivel_pista }} de 3</p>
 <p class="bombolla__text bombolla__text--pista">{{ texto }}</p>
 <p class="bombolla__peu">
-  {% if quedan > 0 %}
-  {{ "Et queda" if quedan == 1 else "Et queden" }} {{ quedan }} {{ "pista" if quedan == 1 else "pistes" }}.
-  <button type="button" class="boto boto--petit boto--daurat"
-          hx-post="/api/intentos/{{ intento_id }}/pista" hx-target="#pista" hx-swap="innerHTML">
-    Una altra pista
-  </button>
-  {% else %}
-  Ja no queden més pistes per a aquest intent. Tu pots!
-  {% endif %}
+  {% if quedan > 0 %}{{ "Et queda 1 pista" if quedan == 1 else "Et queden " ~ quedan ~ " pistes" }}: toca el cercle groc si en vols una altra.
+  {% else %}Ja no queden més pistes per a aquest intent. Tu pots!{% endif %}
 </p>
+{{ comptador("actiu", intento_id, quedan, oob=True) }}

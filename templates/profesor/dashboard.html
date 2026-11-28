@@ -1,1 +1,24 @@
-{# Propietari: P4 #}
+{# Propietari: P4 — dashboard del professor. Variables: usuario, tab ("clase"), polling. #}
+{% extends "base.html" %}
+{% from "profesor/_comu.html" import pestanyes %}
+{% block titulo %}Professor · {{ usuario.class_code }} · Cuina de Codi{% endblock %}
+{% block contenido %}
+<div class="dash">
+  <div class="dash__cap">
+    <div>
+      <h1 class="dash__titol">Classe {{ usuario.class_code }} <span class="dash__rol">Professor</span></h1>
+      <p class="dash__sub">Dia 2 · Bucles · Crepes i Batuts. La IA suggereix; tu decideixes.</p>
+    </div>
+    <span class="dash__directe{% if polling %} dash__directe--polling{% endif %}">
+      <i class="dot" aria-hidden="true"></i>
+      {% if polling %}Actualització cada 5 s{% else %}EN DIRECTE{% endif %}
+    </span>
+  </div>
+
+  {{ pestanyes(tab) }}
+
+  <div id="panel" class="panel" hx-get="/profesor/fragmento/{{ tab }}" hx-trigger="load" hx-swap="outerHTML">
+    <p class="dash__carregant">Carregant la classe…</p>
+  </div>
+</div>
+{% endblock %}

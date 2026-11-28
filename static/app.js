@@ -1,5 +1,6 @@
 // Propietari: P3 — escolta SSE i dispara events HTMX; serialitza la resposta de la cuina.
-// Cap resultat es calcula aquí: només s'envia el que ha triat l'alumne.
+// Cap resultat es calcula aquí: només es mou el que l'alumne ordena i s'envia el que ha triat.
+// L'animació dels frames és tota CSS (fragment resultado.html).
 (function () {
   "use strict";
   var body = document.body;
@@ -21,50 +22,60 @@
     });
   }
 
-  // 2. Ordenar: cada pas de primer nivell es mou amb els seus fills.
-  function grup(linea) {
-    var nodes = [linea], seg = linea.nextElementSibling;
-    while (seg && seg.dataset.sangria !== "0") { nodes.push(seg); seg = seg.nextElementSibling; }
-    return nodes;
+  // 2. Ordenar: ▲/▼ mouen el bloc (amb els de dins) i la recepta i el Python el segueixen.
+  function ordreBlocs() {
+    return Array.prototype.map.call(
+      document.querySelectorAll("#receta > .bloc--arrel"),
+      function (b) { return b.dataset.bloqueId; });
   }
-  function anterior(linea) {
-    var prev = linea.previousElementSibling;
-    while (prev && prev.dataset.sangria !== "0") prev = prev.previousElementSibling;
-    return prev;
+  function sincronitza(contenidor) {
+    if (!contenidor) return;
+    ordreBlocs().forEach(function (id) {
+      contenidor.querySelectorAll('[data-grup="' + id + '"]').forEach(function (n) {
+        contenidor.appendChild(n);
+      });
+    });
   }
   document.addEventListener("click", function (e) {
     var boto = e.target.closest("[data-moure]");
     if (!boto) return;
-    var linea = boto.closest(".linea"), llista = linea.parentNode, meu = grup(linea);
-    if (boto.dataset.moure === "amunt") {
-      var prev = anterior(linea);
-      if (prev) meu.forEach(function (n) { llista.insertBefore(n, prev); });
+    var bloc = boto.closest(".bloc--arrel");
+    if (boto.dataset.moure === "amunt" && bloc.previousElementSibling) {
+      bloc.parentNode.insertBefore(bloc, bloc.previousElementSibling);
+    } else if (boto.dataset.moure === "avall" && bloc.nextElementSibling) {
+      bloc.parentNode.insertBefore(bloc.nextElementSibling, bloc);
     } else {
-      var seguent = meu[meu.length - 1].nextElementSibling;
-      if (!seguent) return;
-      var altre = grup(seguent), despres = altre[altre.length - 1].nextElementSibling;
-      meu.forEach(function (n) { llista.insertBefore(n, despres); });
+      return;
     }
+    sincronitza(document.getElementById("llibreta"));
+    sincronitza(document.getElementById("python-programa"));
     boto.focus();
   });
 
-  // 3. Abans d'enviar el formulari de cuina: respuesta_json i segundos (Secció 5.4).
+  // 3. Velocitat 1x/2x: el CSS llegeix --pas; aquí només es recorda la preferència.
+  var velocitat = document.getElementById("velocitat");
+  if (velocitat) {
+    try { velocitat.checked = localStorage.getItem("cuina-velocitat") === "2x"; } catch (err) {}
+    velocitat.addEventListener("change", function () {
+      try { localStorage.setItem("cuina-velocitat", velocitat.checked ? "2x" : "1x"); } catch (err) {}
+    });
+  }
+
+  // 4. Abans d'enviar: respuesta_json i segundos (Secció 5.4).
   var inici = Date.now();
   document.addEventListener("htmx:configRequest", function (e) {
     var form = e.detail.elt;
     if (!form || form.id !== "form-cuinar") return;
     var tipus = form.dataset.tipo, resposta = {};
     if (tipus === "ordenar") {
-      resposta.orden = Array.prototype.map.call(
-        document.querySelectorAll('#receta .linea[data-sangria="0"]'),
-        function (l) { return l.dataset.bloqueId; });
+      resposta.orden = ordreBlocs();
     } else if (tipus === "completar") {
       resposta.huecos = {};
-      document.querySelectorAll('input[name^="hueco-"]:checked').forEach(function (inp) {
+      form.querySelectorAll('input[name^="hueco-"]:checked').forEach(function (inp) {
         resposta.huecos[inp.name.slice(6)] = parseInt(inp.value, 10);
       });
     } else if (tipus === "depurar") {
-      var linea = document.querySelector('input[name="linea"]:checked');
+      var linea = form.querySelector('input[name="linea"]:checked');
       var arreglo = form.querySelector('input[name="arreglo"]:checked');
       resposta.linea = linea ? linea.value : null;
       resposta.arreglo = arreglo ? arreglo.value : null;
