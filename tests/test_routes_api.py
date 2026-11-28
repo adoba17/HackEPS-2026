@@ -1,7 +1,7 @@
-"""Tests de POST /api/intentos (P2, SPEC §5.5 i §5.7).
+"""Tests de POST /api/intentos i les seves rutes (P2, SPEC §5.5 i §5.7).
 
-core.motor és de P1 i encara no té funcions: se substitueixen pels mocks del
-contracte (§5.6). La BD temporal i el bus també estan aïllats.
+Aquests tests aïllen P2 amb mocks del contracte de core.motor (§5.6). El flux
+amb el motor real de P1 es prova a `tests/test_integracion_p1p2.py`.
 """
 
 from __future__ import annotations

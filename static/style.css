@@ -1,1 +1,321 @@
 /* Propietari: P3 (base) · P4 afegeix les seves seccions al final */
+:root {
+  --tile-1:#e4f1f6; --tile-2:#d2e6ee; --navy:#142b42; --navy-2:#234466;
+  --cream:#fffef9; --paper:#fff6dc; --paper-dark:#eed9a3; --chalk:#223038;
+  --wood:#8a5627; --wood-dark:#5e3816; --gold:#f5b82e; --gold-dark:#d1930c;
+  --green:#1e824c; --green-dark:#135933; --red:#d63a2f; --red-light:#fde8e6;
+  --c-ing:#b85600; --c-act:#1b6ca8; --c-loop:#6a3fa0; --c-cond:#197a4b; --c-rec:#a82860;
+  --shadow:#c2d9e3; --ink:var(--navy); --card:var(--cream); --line:#c6dbe4;
+}
+* { box-sizing:border-box }
+body {
+  margin:0; min-height:100vh; color:var(--ink); font:600 15px/1.45 "Nunito",system-ui,-apple-system,sans-serif;
+  background-color:var(--tile-1);
+  background-image:linear-gradient(90deg,var(--tile-2) 2px,transparent 2px),linear-gradient(var(--tile-2) 2px,transparent 2px);
+  background-size:48px 48px; overflow-x:hidden;
+}
+h1,h2,h3 { font-family:"Baloo 2","Nunito",sans-serif; font-weight:800; line-height:1.15; margin:0 }
+h1 { font-size:26px } h2 { font-size:20px } h3 { font-size:17px }
+p { margin:0 0 8px }
+a { color:var(--navy-2) }
+button,input,select { font:inherit }
+button { cursor:pointer; transition:transform .12s cubic-bezier(.34,1.56,.64,1),filter .12s,background-color .12s }
+button:not(:disabled):hover { transform:translateY(-2px); filter:brightness(1.05) }
+button:disabled { cursor:not-allowed; opacity:.55 }
+:focus-visible { outline:3px solid var(--gold); outline-offset:2px }
+
+.top-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;
+  background:linear-gradient(135deg,var(--navy),var(--navy-2)); color:var(--cream); padding:10px 20px;
+  border-bottom:5px solid var(--gold); border-radius:0 0 18px 18px; box-shadow:0 6px 16px #142b4229 }
+.brand-group { display:flex; align-items:center; gap:12px }
+.brand-badge { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; font-size:24px;
+  background:var(--gold); color:var(--navy); box-shadow:0 3px 0 var(--gold-dark) }
+.brand-title { font:800 24px/1.05 "Baloo 2",sans-serif; letter-spacing:-.3px }
+.brand-sub { font-size:13px; font-weight:700; color:#b7d2e8 }
+.top-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.pill { border-radius:999px; padding:5px 14px; font:800 15px "Baloo 2",sans-serif; background:#ffffff1f;
+  border:2px solid #f5b82e80; color:#ffe082 }
+.wrap { max-width:1240px; margin:0 auto; padding:16px 18px 28px; display:flex; flex-direction:column; gap:14px }
+.card { background:var(--card); border-radius:18px; padding:16px; box-shadow:0 6px 0 var(--shadow) }
+.card--paper { background:var(--paper); box-shadow:0 6px 0 #d6c087; border-radius:8px 22px 10px 20px }
+.grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px }
+.muted { color:#607d8b; font-size:13px }
+.error { background:var(--red-light); border:2px solid var(--red); color:#8e1c14; border-radius:10px; padding:8px 12px; font-weight:800 }
+.btn { border:0; border-radius:12px; min-height:42px; padding:8px 16px; font-weight:800; color:var(--navy);
+  background:#e8f2f7; box-shadow:0 3px 0 #c6dbe4; text-decoration:none; display:inline-flex; align-items:center; gap:6px }
+.btn--gold { background:var(--gold); box-shadow:0 4px 0 var(--navy); color:var(--navy) }
+.btn--green { background:var(--green); box-shadow:0 4px 0 var(--green-dark); color:#fff }
+.btn--ghost { background:#fff; border:2px solid var(--navy); color:var(--navy); box-shadow:0 3px 0 var(--navy) }
+.btn--small { min-height:32px; padding:4px 10px; font-size:13px; border-radius:9px }
+.tag { font:800 12px "Baloo 2",sans-serif; border-radius:99px; padding:2px 10px; background:#e8f2f7 }
+.tag--gold { background:var(--gold); color:var(--navy) } .tag--green { background:#e1f5ea; color:var(--green-dark) }
+.tag--red { background:var(--red-light); color:#8e1c14 }
+
+/* --- Login --- */
+.login-card { max-width:880px; margin:6vh auto; display:grid; grid-template-columns:1.15fr .85fr; gap:0; overflow:hidden }
+.login-card__main { padding:26px }
+.login-card__side { background:radial-gradient(circle at 30% 20%,#2c3e47,var(--chalk)); color:#f6f3ea; padding:26px;
+  font-family:"Patrick Hand","Baloo 2",sans-serif; font-size:20px }
+.login-card__side .chalk-title { font-family:"Baloo 2",sans-serif; font-size:26px }
+.field { display:flex; flex-direction:column; gap:4px; margin:12px 0 }
+.field label { font-weight:800; font-size:13px; text-transform:uppercase; letter-spacing:.4px }
+.field input,.field select { border:2px solid var(--line); border-radius:10px; padding:10px 12px; background:#fff; color:var(--navy); min-height:44px }
+.field input:focus,.field select:focus { border-color:var(--gold); outline:none }
+.role-pick { display:flex; gap:8px; flex-wrap:wrap }
+.role-pick label { flex:1; text-align:center; border:2px solid var(--line); border-radius:10px; padding:8px; cursor:pointer; font-weight:800 }
+.role-pick input { margin-right:6px }
+
+/* --- Inici de l'alumne --- */
+.roadmap { display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:var(--card); border-radius:14px;
+  padding:8px 14px; box-shadow:0 4px 0 var(--shadow) }
+.lesson-tag { background:#e8f2f7; border-radius:8px; padding:3px 10px; font:800 14px "Baloo 2",sans-serif }
+.comandas { display:grid; grid-template-columns:repeat(auto-fill,minmax(235px,1fr)); gap:12px }
+.comanda { position:relative; text-align:left; border:2px solid var(--line); border-radius:16px; padding:12px;
+  background:#fff; box-shadow:0 4px 0 var(--shadow); display:flex; flex-direction:column; gap:6px; min-height:150px; color:var(--navy) }
+.comanda--done { border-color:var(--green); background:#e1f5ea }
+.comanda--locked { opacity:.65; cursor:not-allowed; background:#f1f5f7 }
+.comanda--special { border-color:var(--gold); background:linear-gradient(160deg,#fff9e6,#fff3c4); box-shadow:0 4px 0 var(--gold-dark) }
+.comanda__head { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.comanda__emoji { font-size:26px }
+.comanda__meta { font-size:13px; color:#5b7484; font-weight:700 }
+.comanda__go { margin-top:auto; font-weight:800; color:var(--navy-2) }
+.days { display:flex; gap:8px; flex-wrap:wrap }
+.day { border:2px dashed var(--line); border-radius:12px; padding:8px 12px; opacity:.75 }
+
+/* --- Cuina --- */
+.cocina-grid { display:grid; grid-template-columns:minmax(300px,.9fr) minmax(290px,1fr) minmax(330px,1.1fr); gap:14px; align-items:start }
+@media(max-width:1120px){ .cocina-grid{ grid-template-columns:1fr 1fr } .col-resultado{ grid-column:span 2 } }
+@media(max-width:760px){ .cocina-grid{ grid-template-columns:1fr } .col-resultado{ grid-column:span 1 } }
+.chalkboard { background:radial-gradient(circle at top left,#2c3e47,var(--chalk)); border:8px solid var(--wood);
+  box-shadow:inset 0 2px 10px #0007,0 4px 0 var(--wood-dark); border-radius:14px; padding:10px 12px;
+  color:#f6f3ea; font-family:"Patrick Hand",cursive }
+.chalk-header { display:flex; justify-content:space-between; align-items:center; gap:8px }
+.chalk-title { font:400 22px "Patrick Hand",cursive }
+.kind-badge { font:800 13px "Baloo 2",sans-serif; border-radius:99px; padding:2px 10px; color:var(--navy); background:var(--gold) }
+.chalk-steps { display:flex; gap:4px; margin:6px 0 }
+.chalk-step { flex:1; text-align:center; background:#ffffff0d; border-radius:8px; padding:3px 2px; font-size:14px }
+.chalk-goal { border-top:2px dashed #f6f3ea4d; padding-top:6px; font-size:18px; line-height:1.22 }
+.recipe-lines { display:flex; flex-direction:column; gap:6px; margin-top:10px }
+.linea { display:flex; align-items:center; gap:8px; border-radius:10px; padding:7px 9px; background:#fff;
+  border:2px solid var(--line); font-weight:700; transition:background-color .2s,border-color .2s,box-shadow .2s }
+.linea__num { min-width:24px; height:24px; border-radius:7px; background:#e8f2f7; display:grid; place-items:center; font:800 12px "Fira Code",monospace }
+.linea__texto { flex:1 }
+.linea--hueco { border-color:var(--c-loop) }
+.linea--activa { border-color:var(--gold); box-shadow:0 0 0 4px #f5b82e7a; animation:pulse 1s infinite }
+.linea--error { border-color:var(--red); background:var(--red-light); animation:shake .4s }
+.linea__actions { display:flex; gap:4px }
+.icon-btn { width:28px; height:28px; border:0; border-radius:8px; background:#e8f2f7; color:var(--navy); font-weight:800 }
+.hueco-opts,.depurar-opts { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 4px }
+.opt { border:2px solid var(--navy); border-radius:10px; background:#fff; color:var(--navy); padding:6px 14px; font-weight:800 }
+.opt[aria-pressed="true"],.opt.is-on { background:var(--gold); box-shadow:0 3px 0 var(--navy) }
+.opts-label { font-size:13px; font-weight:800; margin-top:10px }
+.note { background:#fff8dd; border-left:4px solid var(--gold); border-radius:8px; padding:8px 10px; font-size:13px }
+
+/* Olla i animacions */
+.kitchen-stage { position:relative; min-height:250px; border-radius:14px; padding:12px;
+  background:linear-gradient(#f7fbfd,#dcebf1); border:2px solid var(--line); overflow:hidden }
+.kitchen-stage::after { content:""; position:absolute; left:0; right:0; bottom:0; height:20px; background:linear-gradient(#d7e5ec,#b8cdd8); border-top:3px solid #9ab4c2 }
+.olla { position:relative; z-index:1; text-align:center }
+.olla svg { width:100%; max-width:260px; height:170px }
+.olla__label { display:inline-block; border:2px solid var(--line); border-radius:99px; background:#fff; padding:2px 14px; font:800 15px "Baloo 2",sans-serif }
+.olla .s-bowl,.olla .s-pan,.olla .s-plate,.olla .s-glass { display:none }
+.olla--vacia .s-bowl,.olla--ingredientes .s-bowl,.olla--mezclando .s-bowl { display:block }
+.olla--cocinando .s-pan { display:block }
+.olla--perfecto .s-plate,.olla--grumos .s-plate,.olla--aguado .s-plate,.olla--salado .s-plate,
+.olla--crudo .s-plate,.olla--incompleto .s-plate { display:block }
+.olla--batut .s-glass { display:block }
+.olla--mezclando .s-spoon { transform-origin:110px 78px; animation:stir .55s ease-in-out infinite }
+.olla--cocinando .s-flame { transform-origin:105px 150px; animation:flame .45s ease-in-out infinite }
+.olla--cocinando .s-steam { animation:steam 1.6s ease-out infinite }
+.olla--cocinando .s-steam:nth-of-type(2) { animation-delay:.5s }
+@keyframes stir{0%,100%{transform:rotate(-10deg) translateX(-4px)}50%{transform:rotate(10deg) translateX(6px)}}
+@keyframes flame{0%,100%{transform:scaleY(1)}33%{transform:scaleY(1.12) scaleX(.95)}66%{transform:scaleY(.92) scaleX(1.06)}}
+@keyframes steam{0%{transform:translateY(4px);opacity:.3}50%{opacity:.85}100%{transform:translateY(-14px);opacity:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px #f5b82e66}50%{box-shadow:0 0 0 6px #f5b82eaa}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes pop{from{transform:scale(.85);opacity:0}70%{transform:scale(1.04);opacity:1}to{transform:scale(1);opacity:1}}
+@keyframes frameIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.speech { border:3px solid var(--line); border-radius:20px; background:#fff; padding:12px 15px; min-height:86px;
+  animation:pop .28s cubic-bezier(.34,1.56,.64,1) }
+.speech--bad { background:var(--red-light); border-color:var(--red) }
+.speech--ok { background:#e1f5ea; border-color:var(--green) }
+.speech--pista { background:#fff8dd; border-color:var(--gold) }
+.speech__title { font:800 18px "Baloo 2",sans-serif; display:flex; align-items:center; gap:6px }
+.speech__text { font-size:14px; font-weight:700 }
+.result-list { list-style:none; padding:0; margin:10px 0; display:flex; flex-direction:column; gap:4px; max-height:160px; overflow:auto }
+.frame { opacity:0; animation:frameIn .35s ease forwards; animation-delay:calc(var(--i) * .6s);
+  border-left:5px solid var(--line); border-radius:8px; background:#f5f9fb; padding:4px 8px; font-size:12px; display:flex; gap:8px }
+.frame__step { font:800 11px "Fira Code",monospace; min-width:20px }
+.frame.olla--perfecto { border-color:var(--green) }
+.frame.olla--grumos,.frame.olla--aguado,.frame.olla--salado,.frame.olla--crudo,.frame.olla--incompleto { border-color:var(--red) }
+.frame.olla--cocinando { border-color:var(--c-act) }
+.acierto { border:2px solid var(--green); border-radius:12px; background:#e1f5ea; padding:10px 12px; margin-top:10px }
+.python-box { background:#13263a; color:#f8fafc; border-radius:12px; padding:10px 12px; margin-top:8px; border:2px solid #2b4c6f }
+.python-pre { font:500 12.5px/1.45 "Fira Code",monospace; color:#a5f3fc; overflow-x:auto; white-space:pre-wrap; margin:4px 0 0 }
+.result-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
+.pistas { display:flex; flex-direction:column; gap:6px; margin-top:8px }
+.burbuja { position:relative; border:3px solid var(--gold); border-radius:18px; background:#fff8dd; padding:10px 14px; animation:pop .28s ease }
+.burbuja::before { content:""; position:absolute; left:24px; top:-11px; width:16px; height:16px; background:#fff8dd; border-left:3px solid var(--gold); border-top:3px solid var(--gold); transform:rotate(45deg) }
+
+/* === Dashboard (P4) === */
+/* Tauler fosc i càlid, com una pissarra de control de cuina. */
+body[data-role="profesor"] { --tile-1:#1d140c; --tile-2:#2a1d12; --navy:#2b1e13; --navy-2:#6b4423;
+  --cream:#2b1e13; --card:#2b1e13; --line:#4a3622; --ink:#f6ead2; --mut:#c2a97f; --shadow:#120b05;
+  --okl:#1f3322; --redl:#40211c; --ambl:#3d2c10; --green:#5fc98a; --red:#ff8070; --viol:#d9a05b }
+body[data-role="profesor"] .muted { color:var(--mut) }
+body[data-role="profesor"] .top-bar,body[data-role="profesor"] .prof-header {
+  background:linear-gradient(135deg,#24170e,#4a2814); border-bottom-color:var(--gold) }
+body[data-role="profesor"] .tag { background:#ffffff1c; color:#ffe8b5 }
+body[data-role="profesor"] .tag--gold { background:var(--gold); color:#4a2814 }
+body[data-role="profesor"] .tag--green { background:#1f3322; color:var(--green) }
+body[data-role="profesor"] .tag--red { background:#40211c; color:var(--red) }
+body[data-role="profesor"] .card { border:1px solid #4a3622 }
+body[data-role="profesor"] .idea { background:#2a1d12; color:#f6ead2 }
+.tabs { display:flex; gap:6px; align-items:center; flex-wrap:wrap }
+.tab { border:0; border-radius:10px; padding:8px 14px; font-weight:800; background:rgba(255,255,255,.14); color:inherit }
+.tab.is-on { background:var(--gold); color:#4a2814; box-shadow:0 3px 0 var(--gold-dark) }
+.live-dot { width:10px; height:10px; border-radius:50%; background:#ff5a4d; display:inline-block; animation:bl 1.4s infinite }
+@keyframes bl{50%{opacity:.25}}
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin-bottom:12px }
+.kpi { background:var(--tile-1); border-radius:10px; padding:8px 10px }
+.kpi b { display:block; font:800 24px "Baloo 2",sans-serif }
+.kpi span { font-size:12px; color:var(--mut) }
+.bars { display:flex; flex-direction:column; gap:9px }
+.bar__head { display:flex; justify-content:space-between; gap:8px; font-size:13px }
+.track { height:14px; background:var(--tile-1); border-radius:7px; overflow:hidden; margin-top:3px }
+.fill { height:100%; border-radius:7px; background:var(--gold); min-width:2px }
+.fill--red { background:var(--red) } .fill--green { background:var(--green) }
+.avisos { display:flex; flex-direction:column; gap:8px }
+.al { border-left:5px solid var(--gold); border-radius:8px; background:var(--ambl); padding:10px 12px; animation:alertIn .4s }
+.al--crit { border-color:var(--red); background:var(--redl) } .al--ok { border-color:var(--green); background:var(--okl) }
+@keyframes alertIn{from{transform:translateX(-14px);opacity:0}}
+.al time { font:500 12px "Fira Code",monospace; color:var(--mut) }
+.idea { background:var(--card); border:1px dashed var(--line); border-radius:8px; padding:8px 10px; margin-top:6px; font-size:13px }
+.idea b { color:var(--viol) }
+.table-wrap { overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:14px }
+th,td { padding:6px 8px; text-align:left; border-bottom:1px solid var(--line) }
+.historial { list-style:none; padding:0; margin:0; font-size:12px; color:var(--mut) }
+.problemas { display:flex; flex-direction:column; gap:10px }
+.propuesta { border:2px solid var(--viol); border-radius:12px; padding:12px 14px; background:var(--card) }
+.checks { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 }
+.checks label { background:var(--tile-1); border-radius:99px; padding:3px 10px; font-weight:700 }
+#toast:not(:empty) { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%);
+  background:var(--navy); color:#fff6dc; padding:10px 18px; border-radius:8px; z-index:9; box-shadow:0 4px 12px #0004 }
+/* === Interfície actual (P4) ============================================== */
+
+/* Professor: capçalera de directe i tauler de tres columnes. */
+.prof-header { padding:12px 22px }
+.prof-header .brand-sub { color:var(--mut) }
+.pill--live { display:inline-flex; align-items:center; gap:8px }
+.live-clock { font:500 13px "Fira Code",monospace; color:#fff }
+.pill--count { min-width:26px; text-align:center; padding:2px 8px; font-size:13px }
+.wrap--prof { max-width:1500px }
+.tabs--prof .tab { font-size:15px }
+.prof-grid { display:grid; grid-template-columns:minmax(260px,.85fr) minmax(420px,1.5fr) minmax(280px,.95fr);
+  gap:14px; align-items:start }
+@media(max-width:1180px){ .prof-grid{ grid-template-columns:1fr 1fr } .card--classe{ grid-column:span 2 } }
+@media(max-width:760px){ .prof-grid{ grid-template-columns:1fr } .card--classe{ grid-column:span 1 } }
+.zone-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px }
+.tabs--avisos { margin-bottom:10px }
+.tabs--avisos .tab { padding:5px 12px; font-size:13px }
+.aviso { border:1px solid var(--line); border-left:5px solid var(--gold); border-radius:10px;
+  background:var(--tile-2); padding:9px 11px }
+.aviso--crit { border-left-color:var(--red) }
+.aviso--ok { border-left-color:var(--green) }
+.aviso[data-visto="1"] { opacity:.42 }
+.aviso__head { display:flex; justify-content:space-between; align-items:center; gap:8px }
+.aviso p { margin:5px 0 0; font-size:13px }
+.avisos--compact { gap:6px }
+.avisos--compact .al--crit { font-size:13px }
+.kpis--prof { grid-template-columns:repeat(4,1fr) }
+.alumnos-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(165px,1fr)); gap:8px }
+.ficha { display:flex; gap:8px; padding:8px; border:1px solid var(--line); border-left:5px solid var(--gold);
+  border-radius:10px; background:var(--tile-1); transition:transform .15s,box-shadow .15s }
+.ficha:hover { transform:translateY(-2px); box-shadow:0 4px 10px #0003 }
+.ficha--acabat { border-left-color:var(--green) }
+.ficha--encallat { border-left-color:var(--red) }
+.ficha__avatar { flex:0 0 30px; height:30px; border-radius:50%; display:grid; place-items:center;
+  background:var(--gold); color:#3a2412; font:800 16px "Baloo 2",sans-serif }
+.ficha__body { display:flex; flex-direction:column; gap:2px; min-width:0; font-size:12px }
+.ficha__body > .tag { align-self:flex-start; font-size:10px; padding:1px 7px }
+.ficha__ejercicio,.ficha__meta { color:var(--mut) }
+.ficha__concepto { font-size:11px; line-height:1.2 }
+.card--classe h2 { margin-top:12px }
+.card--classe h2:first-of-type,.card--fallos h2:first-of-type { margin-top:0 }
+
+
+/* Alumne: capçalera clara, barra de lliçons i espai de treball en 3 columnes. */
+.top-bar--alum { border-radius:0 0 22px 22px }
+.header-nav { display:flex; gap:6px; flex-wrap:wrap }
+.header-nav__link { color:var(--cream); text-decoration:none; border-radius:99px; padding:7px 14px;
+  font-weight:800; font-size:14px; background:#ffffff1c; border:2px solid transparent }
+.header-nav__link.is-on { background:var(--gold); color:var(--navy); border-color:var(--gold-dark) }
+.stars { font:800 18px "Baloo 2",sans-serif; color:var(--gold-dark);
+  background:#fff8dd; border:2px solid var(--gold); border-radius:99px; padding:4px 12px }
+.profile { width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
+  font:800 18px "Baloo 2",sans-serif; background:#fff; color:var(--navy-2); border:3px solid var(--gold) }
+.lesson-nav { display:flex; gap:12px; flex-wrap:wrap; padding:10px 20px; background:#fffef9cc;
+  border-bottom:2px solid var(--line) }
+.lesson-group { display:flex; flex-direction:column; gap:5px; min-width:230px }
+.lesson-group > b { font:800 14px "Baloo 2",sans-serif; color:var(--navy-2) }
+.lesson-group--locked { opacity:.65 }
+.lesson-group__items { display:flex; gap:5px; flex-wrap:wrap }
+.exercise-btn { border:2px solid var(--line); border-radius:9px; background:#fff; color:var(--navy);
+  padding:5px 9px; font-size:12px; font-weight:800; text-decoration:none }
+.exercise-btn.is-on { background:var(--navy); color:#fff; border-color:var(--navy) }
+.exercise-btn--special { border-color:var(--gold); background:#fff9e6 }
+.tri-grid { display:grid; grid-template-columns:minmax(280px,.9fr) minmax(270px,1fr) minmax(320px,1.15fr);
+  gap:14px; align-items:start }
+@media(max-width:1180px){ .tri-grid{ grid-template-columns:1fr 1fr } .col-resultado-box{ grid-column:span 2 } }
+@media(max-width:760px){ .tri-grid{ grid-template-columns:1fr } .col-resultado-box{ grid-column:span 1 } }
+.col-enunciat { display:flex; flex-direction:column; gap:10px }
+.chalk-goal { font-size:16px }
+.personatge { display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap }
+.chef-char { flex:0 0 92px; text-align:center; font-size:12px; color:var(--mut) }
+.chef-char svg { width:92px; height:105px; display:block }
+.kitchen-stage--mini { flex:1 1 180px; min-height:150px; padding:6px }
+.kitchen-stage--mini .olla svg { max-width:190px; height:120px }
+.olla__label { font-size:12px; padding:1px 10px }
+.hint-box { border:2px dashed var(--gold); border-radius:12px; background:#fffdf2; padding:9px 11px; font-size:13px }
+.notebook-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:8px }
+.notebook { display:flex; flex-direction:column; gap:5px; background:repeating-linear-gradient(#fff,#fff 27px,#b9d3e0 28px),#fff;
+  border:2px solid var(--line); border-radius:12px; padding:9px 10px }
+.notebook .linea { background:#ffffffdd; margin-left:calc(var(--sangria,0) * 16px); padding:4px 7px; font-size:13px }
+.notebook .linea--hueco { border-color:var(--c-loop) }
+.program-head { display:flex; flex-direction:column; gap:8px; margin-bottom:8px }
+.program-controls { display:flex; gap:6px; flex-wrap:wrap; align-items:center }
+.chip { border:2px solid var(--line); border-radius:99px; background:#fff; color:var(--navy);
+  padding:5px 12px; font:800 13px "Fira Code",monospace }
+.programa { display:flex; flex-direction:column; gap:6px; min-height:110px; border:2px dashed var(--line);
+  border-radius:12px; padding:8px; background:#f8fcfe }
+.bloque { display:flex; align-items:center; gap:7px; width:100%; min-height:38px; text-align:left;
+  border:2px solid var(--line); border-left:8px solid var(--c-act); border-radius:10px; background:#fff;
+  color:var(--navy); font:700 13px/1.2 "Nunito",sans-serif; padding:5px 8px; appearance:none }
+.bloque--anadir { border-left-color:var(--c-ing) }
+.bloque--repetir { border-left-color:var(--c-loop) }
+.bloque--servir,.bloque--calentar { border-left-color:var(--c-rec) }
+.bloque--hijo,.bloque--inside { margin-left:20px; border-left-color:var(--c-loop) }
+.bloque--select[aria-pressed="true"] { background:#fff8dd; box-shadow:0 0 0 3px #f5b82e88 }
+.bloque--hueco { background:#f6f1ff }
+.bloque__icono { font-size:17px }
+.bloque__texto { flex:1 }
+.bloque__actions { display:flex; gap:3px }
+.arreglos { display:flex; flex-direction:column; gap:5px; margin-top:5px }
+.arreglos .opt { text-align:left; font-size:13px; background:#fff }
+.palette { margin-top:10px; border-top:2px dashed var(--line); padding-top:8px }
+.palette-tabs { display:flex; flex-wrap:wrap; gap:4px }
+.palette-tab { border:2px solid var(--line); border-radius:99px; background:#e8f2f7; color:var(--navy);
+  padding:4px 10px; font-size:12px; font-weight:800 }
+.palette-tab.is-on { background:var(--navy); color:#fff }
+.palette-items { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px }
+.palette-tile { border:2px solid var(--line); border-left-width:6px; border-radius:9px; background:#fff;
+  color:var(--navy); padding:5px 9px; font-size:12px; font-weight:800 }
+.palette-tile--anadir { border-left-color:var(--c-ing) }
+.palette-tile--remover,.palette-tile--calentar { border-left-color:var(--c-act) }
+.palette-tile--repetir { border-left-color:var(--c-loop) }
+.palette-tile--servir { border-left-color:var(--c-rec) }
+.col-resultado-box { margin-top:12px }
+[data-ver-python]:not(:disabled) { background:var(--green); color:#fff; border-color:var(--green-dark) }
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

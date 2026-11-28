@@ -1,1 +1,261 @@
-{# Propietari: P3 #}
+{% extends "base.html" %}
+{% block title %}{{ receta.titulo }} · Cuina de Codi{% endblock %}
+{% block content %}
+{% macro tile(b) %}
+  {% set cat = 'ingredients' if b.accion == 'anadir' else ('loops' if b.accion == 'repetir' else 'actions') %}
+  <button type="button" class="palette-tile palette-tile--{{ b.accion }}" draggable="true"
+          data-categoria="{{ cat }}" data-palette-bloque="{{ b.id }}" data-texto="{{ b.texto }}"
+          data-accion="{{ b.accion }}">{{ b.texto }}</button>
+{% endmacro %}
+{% set actual = nav_ejercicios|selectattr('receta_id', 'equalto', receta.id)|first %}
+{% set modo = {'ordenar': 'Ordena', 'completar': 'Completa', 'depurar': 'Corregeix'}[receta.tipo] %}
+{% set guia = {'ordenar': 'Llegeix els passos i posa\'ls en l\'ordre que tingui sentit a la cuina.',
+               'completar': 'La recepta demana un nombre de voltes. Fixa\'t en què passa a cada volta.',
+               'depurar': 'Alguna cosa no quadra. Observa què es repeteix abans de decidir què canviar.'}[receta.tipo] %}
+{% set bloques = [] %}
+{% if receta.tipo == 'ordenar' and receta.orden_inicial %}
+  {% for id in receta.orden_inicial %}
+    {% set b = receta.programa|selectattr('id', 'equalto', id)|first %}
+    {% if b %}{% set _ = bloques.append(b) %}{% endif %}
+  {% endfor %}
+{% else %}
+  {% set bloques = receta.programa %}
+{% endif %}
+
+<header class="top-bar top-bar--alum">
+  <div class="brand-group">
+    <span class="brand-badge" aria-hidden="true">👨‍🍳</span>
+    <div>
+      <div class="brand-title">Cuina de Codi</div>
+      <div class="brand-sub">Aprèn pensament computacional cuinant receptes</div>
+    </div>
+  </div>
+  <nav class="header-nav" aria-label="Mode de joc">
+    <a class="header-nav__link is-on" href="/alumno/cocina/{{ receta.id }}">📚 Lliçons i Exercicis</a>
+    <a class="header-nav__link" href="/alumno">🍽️ Cuina Lliure (Comandes)</a>
+  </nav>
+  <div class="top-actions">
+    <span class="stars" aria-label="Estrelles">★ {{ estrellas.actual }}/{{ estrellas.total }}</span>
+    <span class="profile" title="Hola, {{ usuario.nombre }}">{{ usuario.nombre[:1] }}</span>
+  </div>
+</header>
+
+<nav class="lesson-nav" aria-label="Lliçons i exercicis">
+  <div class="lesson-group">
+    <b>Lliçó 1: Bucles</b>
+    <div class="lesson-group__items">
+      {% for e in nav_ejercicios %}
+        {% if e.estado == 'bloqueada' %}
+          <button type="button" class="exercise-btn" disabled title="Encara no disponible">🔒 {{ e.numero }} {{ e.titulo }}</button>
+        {% else %}
+          <a class="exercise-btn{% if e.activa %} is-on{% endif %}{% if e.especial %} exercise-btn--special{% endif %}"
+             href="/alumno/cocina/{{ e.receta_id }}">{{ e.numero }} {{ e.titulo }}</a>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  <div class="lesson-group lesson-group--locked">
+    <b>Lliçó 2: Condicions i Funcions</b>
+    <div class="lesson-group__items"><button type="button" class="exercise-btn" disabled>2.1 · Properament</button>
+      <button type="button" class="exercise-btn" disabled>2.2 · Properament</button></div>
+  </div>
+  <div class="lesson-group lesson-group--locked">
+    <b>Lliçó 3: Repte del Xef</b>
+    <div class="lesson-group__items"><button type="button" class="exercise-btn" disabled>3.1 · Properament</button></div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <form id="formulario-cuina" hx-post="/api/intentos" hx-target="#resultado" hx-swap="innerHTML"
+        data-tipo="{{ receta.tipo }}" data-receta-id="{{ receta.id }}" data-num-bloques="{{ bloques|length }}"
+        data-velocidad="1"
+        {% if receta.tipo == 'completar' %}data-hueco-id="{{ receta.huecos.keys()|first }}"{% endif %}>
+    <input type="hidden" name="receta_id" value="{{ receta.id }}">
+    <input type="hidden" name="respuesta_json" value="">
+    <input type="hidden" name="segundos" value="0">
+
+    <div class="tri-grid">
+      <!-- 1. Enunciat, xef i personatge -->
+      <section class="card col-enunciat" aria-label="Enunciat">
+        <div class="card--paper">
+          <div class="chalk-header"><span class="chalk-title">Exercici {{ actual.numero if actual else '' }}: {{ receta.titulo }}</span>
+            <span class="kind-badge">{{ modo }}</span></div>
+          <div class="chalk-steps" aria-hidden="true">
+            <span class="chalk-step">🥣 Ingredients</span><span class="chalk-step">🥄 Remenar</span>
+            <span class="chalk-step">🔥 Escalfar</span><span class="chalk-step">🍽️ Servir</span>
+          </div>
+          <div class="chalk-goal">{{ receta.enunciado }}</div>
+        </div>
+
+        <div class="speech speech--pista">
+          <div class="speech__title">👨‍🍳 El Xef</div>
+          <div class="speech__text">{{ guia }}</div>
+        </div>
+
+        <div class="personatge">
+          <div class="chef-char" aria-hidden="true">
+            <svg viewBox="0 0 120 140">
+              <ellipse cx="60" cy="132" rx="42" ry="7" fill="#d2e6ee"/>
+              <path d="M30 128q0-46 30-46t30 46z" fill="#fff" stroke="#142b42" stroke-width="3"/>
+              <path d="M28 46q-8-22 12-24 4-14 20-14t20 14q20 2 12 24z" fill="#fff" stroke="#142b42" stroke-width="3"/>
+              <rect x="30" y="44" width="60" height="12" rx="6" fill="#e8f2f7" stroke="#142b42" stroke-width="3"/>
+              <circle cx="60" cy="72" r="24" fill="#f6c9a0" stroke="#142b42" stroke-width="3"/>
+              <circle cx="51" cy="70" r="2.6" fill="#142b42"/><circle cx="69" cy="70" r="2.6" fill="#142b42"/>
+              <path d="M52 82q8 7 16 0" fill="none" stroke="#142b42" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="42" cy="78" r="4" fill="#ef9a8a" opacity=".6"/><circle cx="78" cy="78" r="4" fill="#ef9a8a" opacity=".6"/>
+            </svg>
+            <span>El xef</span>
+          </div>
+          <div class="kitchen-stage kitchen-stage--mini">
+            <div id="olla" class="olla olla--vacia" role="img" aria-label="L'olla està a punt">
+              <svg viewBox="0 0 220 180" aria-hidden="true">
+                <g class="s-bowl">
+                  <path d="M45 78h130q-6 66-65 66T45 78z" fill="#8ba3b5" stroke="#142b42" stroke-width="4"/>
+                  <ellipse cx="110" cy="78" rx="65" ry="16" fill="#f3d27a" stroke="#142b42" stroke-width="4"/>
+                  <g class="s-spoon"><path d="M76 78c8-13 66-13 70 0s-44 12-44 1c0-6 20-7 23-1" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M140 22l-30 52" stroke="#142b42" stroke-width="7" stroke-linecap="round"/></g>
+                </g>
+                <g class="s-pan">
+                  <path class="s-flame" d="M70 164q-14-16 4-26 2 12 12 12-2-18 14-26 0 18 14 22 6-2 8-10 18 16 2 30z" fill="#f2792b"/>
+                  <ellipse cx="102" cy="100" rx="70" ry="24" fill="#4a5c6a" stroke="#142b42" stroke-width="4"/>
+                  <ellipse cx="102" cy="97" rx="54" ry="16" fill="#e8ab45"/>
+                  <path d="M170 98h44" stroke="#142b42" stroke-width="11" stroke-linecap="round"/>
+                  <path class="s-steam" d="M76 66c-12-14 10-20-2-36" fill="none" stroke="#7d93a3" stroke-width="5" stroke-linecap="round"/>
+                  <path class="s-steam" d="M136 66c-12-14 10-20-2-36" fill="none" stroke="#7d93a3" stroke-width="5" stroke-linecap="round"/>
+                </g>
+                <g class="s-plate">
+                  <ellipse cx="110" cy="122" rx="100" ry="30" fill="#fff" stroke="#142b42" stroke-width="4"/>
+                  <ellipse cx="110" cy="119" rx="74" ry="19" fill="none" stroke="#c6dbe4" stroke-width="3"/>
+                  <g fill="#e8ab45" stroke="#8a5a1c" stroke-width="3">
+                    <ellipse cx="110" cy="116" rx="60" ry="15"/><ellipse cx="106" cy="104" rx="56" ry="14"/>
+                  </g>
+                </g>
+              </svg>
+              <span class="olla__label">A punt per cuinar</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hint-box">
+          <div><b>Necessites una pista?</b> <span class="muted">En queden <b data-pistes-restants>3</b>.</span></div>
+          <div id="pista" class="pistas" aria-live="polite"></div>
+          <button type="button" class="btn btn--small" data-ver-python disabled
+                  title="Disponible quan acabis la recepta">🐍 Veure Python</button>
+        </div>
+      </section>
+
+      <!-- 2. La teva recepta (full pautat) -->
+      <section class="card card--notebook" aria-label="La teva recepta">
+        <div class="notebook-head">
+          <h2>La teva recepta</h2>
+          <span class="muted">Lectura pas a pas, de dalt a baix</span>
+        </div>
+        <div id="receta" class="notebook">
+          {% for linea in lineas %}
+            <div class="linea{% if linea.hueco %} linea--hueco{% endif %}" data-bloque="{{ linea.bloque_id }}"
+                 style="--sangria:{{ linea.sangria }}">
+              <span class="linea__num">{{ '%02d'|format(linea.numero) }}</span>
+              <span class="linea__texto">{{ linea.texto }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- 3. El teu programa i la paleta de blocs -->
+      <section class="card col-programa" aria-label="El teu programa">
+        <div class="program-head">
+          <h2>El teu programa</h2>
+          <div class="program-controls">
+            <button type="button" class="chip" data-action="velocidad" title="Velocitat de l'animació">1x</button>
+            <button type="button" class="btn btn--small" data-action="reiniciar">↺ Reinicia</button>
+            <button type="button" class="btn btn--small" data-action="buidar">🗑 Buida</button>
+            <button type="button" class="btn btn--green" data-action="cuinar">🍳 Cuinar</button>
+          </div>
+        </div>
+
+        <div id="programa" class="programa" aria-label="Blocs del programa">
+          {% if receta.tipo == 'ordenar' %}
+            {% for b in bloques %}
+              <div class="bloque bloque--{{ b.accion }}" data-bloque="{{ b.id }}"
+                   data-texto="{{ b.texto }}" data-accion="{{ b.accion }}">
+                <span class="bloque__icono" aria-hidden="true">{{ '🥣' if b.accion == 'anadir' else ('🔥' if b.accion == 'calentar' else ('🍽️' if b.accion == 'servir' else '🔁')) }}</span>
+                <span class="bloque__texto">{{ b.texto }}</span>
+                <span class="bloque__actions">
+                  <button type="button" class="icon-btn" data-action="mover" data-dir="up" aria-label="Pujar">↑</button>
+                  <button type="button" class="icon-btn" data-action="mover" data-dir="down" aria-label="Baixar">↓</button>
+                  <button type="button" class="icon-btn" data-action="quitar" aria-label="Treure">✕</button>
+                </span>
+              </div>
+            {% endfor %}
+          {% elif receta.tipo == 'completar' %}
+            {% for linea in lineas %}
+              {% if linea.hueco and receta.huecos[linea.hueco] %}
+                {% set vals = receta.huecos[linea.hueco].opciones|map(attribute='valor')|list %}
+                <div class="bloque bloque--repetir bloque--hueco" data-bloque="{{ linea.bloque_id }}"
+                     data-hueco="{{ linea.hueco }}" data-valor="{{ vals[0] }}" data-opciones='{{ vals|tojson }}'>
+                  <span class="bloque__icono" aria-hidden="true">🔁</span>
+                  <span class="bloque__texto">Repetir [
+                    <button type="button" class="icon-btn" data-action="valor" data-dir="down" aria-label="Menys">−</button>
+                    <b data-valor-texto>{{ vals[0] }}</b>
+                    <button type="button" class="icon-btn" data-action="valor" data-dir="up" aria-label="Més">+</button>
+                    ] vegades</span>
+                </div>
+              {% else %}
+                <div class="bloque bloque--hijo{% if linea.sangria %} bloque--inside{% endif %}"
+                     data-bloque="{{ linea.bloque_id }}" data-texto="{{ linea.texto }}">
+                  <span class="bloque__icono" aria-hidden="true">🧩</span>
+                  <span class="bloque__texto">{{ linea.texto }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          {% else %}
+            {% for linea in lineas %}
+              <button type="button" class="bloque bloque--select{% if linea.sangria %} bloque--inside{% endif %}"
+                      data-action="elegir" data-grupo="linea" data-linea="{{ linea.bloque_id }}" aria-pressed="false">
+                <span class="bloque__icono" aria-hidden="true">🧩</span>
+                <span class="bloque__texto">{{ linea.texto }}</span>
+              </button>
+            {% endfor %}
+          {% endif %}
+        </div>
+
+        {% if receta.tipo == 'depurar' and receta.depurar %}
+          <p class="opts-label">Com vols arreglar-ho?</p>
+          <div class="arreglos" role="group" aria-label="Tria com arreglar la recepta">
+            {% for arreglo in receta.depurar.arreglos %}
+              <button type="button" class="opt" data-action="elegir" data-grupo="arreglo"
+                      data-arreglo="{{ arreglo.id }}" aria-pressed="false">{{ arreglo.texto }}</button>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <p class="aviso-js error" hidden></p>
+
+        <div class="palette">
+          <div class="palette-tabs" role="tablist" aria-label="Categories de blocs">
+            <button type="button" class="palette-tab is-on" data-palette-tab="ingredients">Ingredients</button>
+            <button type="button" class="palette-tab" data-palette-tab="actions">Accions</button>
+            <button type="button" class="palette-tab" data-palette-tab="loops">Bucles</button>
+            <button type="button" class="palette-tab" disabled title="Lliçó 2">Condicions</button>
+          </div>
+          <div class="palette-items">
+            {% if receta.tipo == 'ordenar' %}
+              {% for b in bloques %}{{ tile(b) }}{% endfor %}
+            {% else %}
+              {% for b in receta.programa %}
+                {{ tile(b) }}
+                {% for h in b.hijos %}{{ tile(h) }}{% endfor %}
+              {% endfor %}
+            {% endif %}
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="resultado" class="col-resultado-box" aria-live="polite">
+      <div class="speech"><div class="speech__title">👨‍🍳 El xef</div>
+        <div class="speech__text">Muntat els passos i prem «Cuar» per veure què passa a l'olla.</div></div>
+    </div>
+  </form>
+</main>
+{% endblock %}

@@ -1,1 +1,28 @@
-{# Propietari: P4 #}
+{% extends "base.html" %}
+{% block title %}La classe · Cuina de Codi{% endblock %}
+{% block content %}
+<header class="prof-header">
+  <div class="brand-group">
+    <span class="brand-badge" aria-hidden="true">🍳</span>
+    <div>
+      <div class="brand-title">Cuina de Codi <span class="tag tag--gold">Professor</span></div>
+      <div class="brand-sub">{{ usuario.class_code }} · Lliçó 1: Bucles · dades reals de la classe</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="pill pill--live"><span class="live-dot" aria-hidden="true"></span> EN DIRECTE
+      <span class="live-clock" data-cronometre>00:00</span></span>
+    <button type="button" class="btn btn--small" data-action="pausa">⏸ Pausa</button>
+    <button type="button" class="btn btn--small" data-action="acabar">⏹ Acabar lliçó</button>
+  </div>
+</header>
+<main class="wrap wrap--prof">
+  <nav class="tabs tabs--prof" aria-label="Pestanyes del dashboard">
+    <button type="button" class="tab is-on" data-tab="clase">🍽️ La classe</button>
+    <button type="button" class="tab" data-tab="alumnos">🧑‍🎓 Alumnes</button>
+    <button type="button" class="tab" data-tab="informe">🤖 Informe i pla de demà</button>
+  </nav>
+  <div id="panel" hx-get="/profesor/fragmento/clase" hx-target="#panel" hx-swap="innerHTML"
+       hx-trigger="load, refrescar-panel"></div>
+</main>
+{% endblock %}

@@ -1,1 +1,10 @@
-{# Propietari: P3 #}
+<div class="burbuja" role="status" data-quedan="{{ quedan }}">
+  <div class="speech__title">💡 Pista {{ nivel_pista }} de 3</div>
+  <p class="speech__text">{{ texto }}</p>
+  {% if quedan > 0 %}
+    <button type="button" class="btn btn--small" hx-post="/api/intentos/{{ intento_id }}/pista"
+            hx-target="#pista" hx-swap="innerHTML">Una altra pista (en queden {{ quedan }})</button>
+  {% else %}
+    <p class="muted">Ja has fet servir les 3 pistes. Prova-ho un altre cop!</p>
+  {% endif %}
+</div>

@@ -10,8 +10,10 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from backend.db import crear_tablas
+from backend.routes_alumno import router as router_alumno
 from backend.routes_api import router as router_api
 from backend.routes_auth import router as router_auth
+from backend.routes_profesor import router as router_profesor
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
@@ -30,10 +32,8 @@ app = FastAPI(title="Cuina de Codi", lifespan=lifespan)
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-# Routers disponibles ara. Quan P3/P4 entreguin els seus, afegir aquí:
-#   from backend.routes_alumno import router as router_alumno
-#   from backend.routes_profesor import router as router_profesor
-#   app.include_router(router_alumno)
-#   app.include_router(router_profesor)
+# Tots els routers muntats: P2 (auth/API), P3 (alumne) i P4 (professor).
 app.include_router(router_auth)
 app.include_router(router_api)
+app.include_router(router_alumno)
+app.include_router(router_profesor)

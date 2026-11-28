@@ -1,1 +1,37 @@
-{# Propietari: P4 #}
+<section class="card">
+  <h2>Alumne per alumne</h2>
+  <p class="muted">Intents, pistes i l'últim concepte que ha fallat. Desplega cada fila per veure'n l'historial real.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Alumne</th><th>Intents</th><th>Encerts</th><th>Pistes</th><th>Falla més en</th><th>Historial</th></tr></thead>
+      <tbody>
+        {% for a in alumnos %}
+          {% set historial = historiales.get(a.id, []) %}
+          <tr data-alumno-id="{{ a.id }}">
+            <td><b>{{ a.nombre }}</b></td>
+            <td>{{ a.intentos }}</td>
+            <td>{{ a.aciertos }}</td>
+            <td>{{ a.pistas }}</td>
+            <td>{{ catalogo.get(a.concepto_top, {}).get('nombre', '—') if a.concepto_top else '—' }}</td>
+            <td>
+              <details>
+                <summary>{{ historial|length }} intents</summary>
+                <ul class="historial">
+                  {% for h in historial %}
+                    <li>{{ h.creado_en }} · {{ h.receta_id }} ·
+                      {{ '✅' if h.correcto else '❌ ' ~ (catalogo.get(h.concepto_erroneo, {}).get('nombre', h.resultado)) }}
+                      {% if h.pistas_usadas %}· 💡 {{ h.pistas_usadas }}{% endif %}</li>
+                  {% else %}<li>Sense intents encara.</li>{% endfor %}
+                </ul>
+              </details>
+            </td>
+          </tr>
+        {% else %}<tr><td colspan="6" class="muted">No hi ha alumnes a aquesta classe.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="result-actions">
+    <button type="button" class="tab" data-tab="clase">← Veure la classe</button>
+    <button type="button" class="tab" data-tab="informe">Informe →</button>
+  </div>
+</section>

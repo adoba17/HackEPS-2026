@@ -1,1 +1,44 @@
-{# Propietari: P3 #}
+{% set ok = resultado.ok %}
+<div class="speech{% if ok %} speech--ok{% else %} speech--bad{% endif %}"
+     data-tipo="{{ tipo }}"
+     data-linea-error="{{ '' if tipo == 'depurar' else (resultado.linea_error or '') }}">
+  <div class="speech__title">{{ '🎉 Plat perfecte!' if ok else '🍽️ Resultat' }}</div>
+  <div class="speech__text">{{ resultado.mensaje }}</div>
+  {% if not ok and linea_error_num and tipo != 'depurar' %}
+    <p class="muted">Fixa't en la línia {{ linea_error_num }}: hi ha alguna cosa que no acaba de quadra.</p>
+  {% endif %}
+</div>
+
+{% if resultado.frames %}
+  <ol class="result-list" aria-label="Passos que ha fet la recepta">
+    {% for frame in resultado.frames %}
+      <li class="frame olla--{{ frame.olla }}" data-olla="{{ frame.olla }}"
+          data-bloque="{{ frame.bloque_id }}" style="--i: {{ loop.index0 }}">
+        <span class="frame__step">{{ '%02d'|format(loop.index0 + 1) }}</span>
+        <span>{{ frame.texto }}</span>
+        {% if frame.iteracion %}<span class="tag">volta {{ frame.iteracion }}</span>{% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+{% endif %}
+
+{% if ok and resultado.explicacion_acierto %}
+  <div class="acierto">
+    <h3>Què has après</h3>
+    <p>{{ resultado.explicacion_acierto.concepto }}</p>
+    {% if resultado.explicacion_acierto.python %}
+      <div class="python-box"><b>En Python real:</b><pre class="python-pre">{{ resultado.explicacion_acierto.python }}</pre></div>
+    {% endif %}
+  </div>
+{% endif %}
+
+<div class="result-actions">
+  {% if not ok %}
+    <button type="button" class="btn btn--gold" hx-post="/api/intentos/{{ intento_id }}/pista"
+            hx-target="#pista" hx-swap="innerHTML">💡 Necessito una pista</button>
+  {% endif %}
+  {% if siguiente_receta_id %}
+    <a class="btn btn--green" href="/alumno/cocina/{{ siguiente_receta_id }}">Següent nivell →</a>
+  {% endif %}
+  <a class="btn btn--small" href="/alumno">Torna a les comandes</a>
+</div>

@@ -1,0 +1,84 @@
+{% if mensaje_ok %}<div class="al al--ok" role="status">{{ mensaje_ok }}</div>{% endif %}
+
+{% if not informe %}
+  <div class="speech">
+    <div class="speech__title">🤖 Comentari de la IA</div>
+    <p class="speech__text">Genera un informe amb els errors reals de la classe. La IA proposa; tu decideixes.</p>
+  </div>
+  <div class="result-actions">
+    <button type="button" class="btn btn--gold" hx-post="/api/profesor/informe"
+            hx-target="#informe" hx-swap="innerHTML">Generar informe</button>
+  </div>
+{% else %}
+  <div class="problemas">
+    <div class="speech speech--pista">
+      <div class="speech__title">Com ha anat <span class="tag">{{ 'IA' if origen == 'ia' else 'fallback' }}</span></div>
+      <div class="speech__text">{{ informe.problemas|length }} conceptes amb patró detectat. {{ informe.necesitan_apoyo|length }} alumnes necessiten suport i {{ informe.pueden_avanzar|length }} poden avançar.</div>
+    </div>
+
+    {% for problema in informe.problemas %}
+      <div class="idea">
+        <h3>{{ catalogo.get(problema.concepto_erroneo, {}).get('nombre', problema.concepto_erroneo) }}</h3>
+        <p><b>Alumnes:</b> {{ problema.alumnos|join(', ') or 'cap' }}</p>
+        <p>{{ problema.explicacion_probable }}</p>
+        <p><b>Idea per a la pissarra:</b> {{ problema.idea_pizarra }}</p>
+      </div>
+    {% endfor %}
+
+    <p><b>Necessiten suport:</b> {{ informe.necesitan_apoyo|join(', ') or 'ningú' }}<br>
+       <b>Poden avançar:</b> {{ informe.pueden_avanzar|join(', ') or 'ningú' }}</p>
+  </div>
+
+  {% set prop = informe.propuesta_refuerzo %}
+  {% if prop %}
+    {% set titulo = (recetas_refuerzo|selectattr('id', 'equalto', prop.receta_id)|first).titulo if recetas_refuerzo|selectattr('id', 'equalto', prop.receta_id)|list else prop.receta_id %}
+    <div class="propuesta">
+      <h3>Proposta per a demà</h3>
+      <p>Reforç <b>{{ titulo }}</b> per a: <b>{{ prop.grupo|join(', ') or 'cap alumne' }}</b>.</p>
+      <p class="muted">{{ prop.motivo }}</p>
+
+      <div class="result-actions">
+        <form hx-post="/api/profesor/asignaciones" hx-target="#informe" hx-swap="innerHTML">
+          {% for nombre in prop.grupo %}
+            {% set encontrado = alumnos_clase|selectattr('nombre', 'equalto', nombre)|list %}
+            {% if encontrado %}<input type="hidden" name="alumno_ids" value="{{ encontrado[0].id }}">{% endif %}
+          {% endfor %}
+          <input type="hidden" name="receta_id" value="{{ prop.receta_id }}">
+          <input type="hidden" name="origen" value="ia_aceptada">
+          <button type="submit" class="btn btn--green">✅ Acceptar</button>
+        </form>
+
+        <details>
+          <summary class="btn">✏️ Canviar</summary>
+          <form hx-post="/api/profesor/asignaciones" hx-target="#informe" hx-swap="innerHTML">
+            <div class="checks">
+              {% for a in alumnos_clase %}
+                <label><input type="checkbox" name="alumno_ids" value="{{ a.id }}"
+                  {% if a.nombre in prop.grupo %}checked{% endif %}> {{ a.nombre }}</label>
+              {% endfor %}
+            </div>
+            <div class="field">
+              <label for="receta_cambio">Reforç</label>
+              <select id="receta_cambio" name="receta_id">
+                {% for r in recetas_refuerzo %}
+                  <option value="{{ r.id }}"{% if r.id == prop.receta_id %} selected{% endif %}>{{ r.titulo }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <input type="hidden" name="origen" value="profesor">
+            <button type="submit" class="btn btn--gold">Guardar els canvis</button>
+          </form>
+        </details>
+
+        <button type="button" class="btn" data-action="descartar">❌ Descartar</button>
+      </div>
+    </div>
+  {% else %}
+    <p class="muted">Cap proposta de reforç: no hi ha errors destacats.</p>
+  {% endif %}
+
+  <div class="result-actions">
+    <button type="button" class="btn btn--small" hx-post="/api/profesor/informe"
+            hx-target="#informe" hx-swap="innerHTML">Refrescar informe</button>
+  </div>
+{% endif %}

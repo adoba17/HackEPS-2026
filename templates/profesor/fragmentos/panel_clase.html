@@ -1,1 +1,102 @@
-{# Propietari: P4 #}
+{% set total = resumen.values()|sum %}
+{% set max_alumnos = [conceptos[0].n_alumnos if conceptos else 0, 1]|max %}
+<div class="prof-grid">
+  <!-- Columna esquerra: avisos -->
+  <section class="card card--avisos" aria-label="Avisos">
+    <div class="zone-head">
+      <h2>Avisos</h2>
+      <span class="pill pill--count" data-avisos-pendents>{{ avisos|length }}</span>
+    </div>
+    <nav class="tabs tabs--avisos" aria-label="Filtre d'avisos">
+      <button type="button" class="tab is-on" data-aviso-tab="pendents">Pendents</button>
+      <button type="button" class="tab" data-aviso-tab="tots">Tots</button>
+    </nav>
+    <div class="avisos" id="avisos">
+      {% for av in avisos %}
+        <article class="aviso aviso--{{ av.tipo }}" data-visto="0">
+          <div class="aviso__head"><time>{{ av.hora or 'ara' }}</time>
+            <span class="tag">{{ 'Encallat' if av.tipo == 'crit' else ('Patró grupal' if av.tipo == 'aviso' else 'Èxit') }}</span></div>
+          <p>{{ av.mensaje }}</p>
+          {% if av.idea %}<div class="idea" hidden><b>Idea per a la pissarra:</b> {{ av.idea }}</div>{% endif %}
+          <div class="result-actions">
+            {% if av.alumno_id %}
+              <button type="button" class="btn btn--small" data-tab="alumnos"
+                      data-obrir-alumne="{{ av.alumno_id }}">Obrir alumne →</button>
+            {% endif %}
+            {% if av.idea %}
+              <button type="button" class="btn btn--small" data-action="idea-pizarra">💡 Idea per a la pissarra</button>
+            {% endif %}
+            <button type="button" class="btn btn--small" data-action="vist">Vist ✓</button>
+          </div>
+        </article>
+      {% else %}
+        <p class="muted">No hi ha avisos. La classe va bé!</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Columna central: resum i quadrícula d'alumnes -->
+  <section class="card card--classe" aria-label="La classe">
+    <h2>La classe</h2>
+    <div class="kpis kpis--prof">
+      <div class="kpi"><b>{{ metricas.trabajando }}</b><span>alumnes treballant</span></div>
+      <div class="kpi"><b style="color:var(--green)">{{ metricas.acabados }}</b><span>han acabat</span></div>
+      <div class="kpi"><b style="color:var(--red)">{{ metricas.encallados }}</b><span>encallats</span></div>
+      <div class="kpi"><b>{{ metricas.acierto }}%</b><span>percentatge d'encert</span></div>
+    </div>
+
+    <h3>Quadrícula d'alumnes</h3>
+    <div class="alumnos-grid">
+      {% for t in tiles %}
+        <article class="ficha ficha--{{ t.estado|replace(' ', '-') }}" data-alumno-id="{{ t.id }}">
+          <span class="ficha__avatar" aria-hidden="true">{{ t.inicial }}</span>
+          <div class="ficha__body">
+            <b>{{ t.nombre }}</b>
+            <span class="tag {% if t.estado == 'acabat' %}tag--green{% elif t.estado == 'encallat' %}tag--red{% endif %}">{{ t.estado }}</span>
+            <span class="ficha__ejercicio">{{ t.ejercicio }}</span>
+            <span class="ficha__meta">×{{ t.intentos }} intents · 💡{{ t.pistes }}</span>
+            <span class="ficha__concepto">{{ t.concepto }}</span>
+          </div>
+        </article>
+      {% else %}<p class="muted">No hi ha alumnes a aquesta classe.</p>{% endfor %}
+    </div>
+
+    <h2>Alumnes encallats</h2>
+    {% if atascados %}
+      <div class="avisos avisos--compact">
+        {% for a in atascados %}
+          <div class="al al--crit"><b>{{ a.nombre }}</b> · {{ a.fallos_seguidos }} fallades seguides a {{ a.receta_id }}</div>
+        {% endfor %}
+      </div>
+    {% else %}<p class="muted">Cap alumne amb 3 fallades seguides. Bona feina!</p>{% endif %}
+    <div class="result-actions">
+      <button type="button" class="tab" data-tab="alumnos">Veure alumnes →</button>
+      <button type="button" class="tab" data-tab="informe">Generar informe →</button>
+    </div>
+  </section>
+
+  <!-- Columna dreta: malentesos i desglossament -->
+  <section class="card card--fallos" aria-label="Què falla ara">
+    <h2>Què falla ara</h2>
+    <p class="muted">Malentesos detectats, amb noms que entén la classe.</p>
+    <div class="bars">
+      {% for grupo in conceptos %}
+        <div>
+          <div class="bar__head"><b>{{ grupo.nombre }}</b><span>{{ grupo.n_alumnos }}</span></div>
+          <div class="track"><div class="fill" style="width:{{ grupo.n_alumnos / max_alumnos * 100 }}%"></div></div>
+        </div>
+      {% else %}<p class="muted">Encara no s'ha detectat cap patró d'error.</p>{% endfor %}
+    </div>
+
+    <h2>Per exercici</h2>
+    <div class="bars">
+      {% for e in por_ejercicio %}
+        <div>
+          <div class="bar__head"><b>{{ e.nombre }}</b><span>{{ e.superados }}/{{ e.intentos }}</span></div>
+          <div class="track"><div class="fill fill--red" style="width:{{ e.error_pct }}%"></div></div>
+          <span class="muted">{{ e.error_pct }}% d'errors · {{ e.superados }} l'han superat</span>
+        </div>
+      {% else %}<p class="muted">Encara no hi ha intents per exercici.</p>{% endfor %}
+    </div>
+  </section>
+</div>

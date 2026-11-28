@@ -1,9 +1,9 @@
 # Propietari: P2 — rutes de routes_api (SPEC §5.5, §5.7).
 """Endpoints JSON/SSE i fragment HTML per als intents de l'alumne.
 
-`core.motor` encara és responsabilitat de P1: les funcions es busquen en cridar
-l'endpoint (no a l'import) i, si encara no existeixen, es respon 503 amb un
-missatge explícit. Així el muntatge de rutes no bloqueja l'equip.
+`core.motor` és responsabilitat de P1: les funcions es busquen en cridar
+l'endpoint (no a l'import). Si encara no existeixen, es respon 503 amb un
+missatge explícit per no inventar codi d'una altra part.
 """
 
 from __future__ import annotations
@@ -54,6 +54,18 @@ def _respuesta(respuesta_json: str) -> dict:
     return respuesta
 
 
+def _receta_o_404(receta_id: str) -> dict:
+    """P1 llança KeyError si no existeix; l'API ha de respondre 404."""
+    obtener_receta = _funcion_motor("obtener_receta")
+    try:
+        receta = obtener_receta(receta_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Recepta no trobada.") from exc
+    if receta is None:
+        raise HTTPException(status_code=404, detail="Recepta no trobada.")
+    return receta
+
+
 def _numero_linea(receta: dict, bloque_id: str | None) -> int | None:
     """Tradueix l'id de bloc a número de línia amb l'ajudant de P1 (§5.7)."""
     if not bloque_id:
@@ -76,10 +88,7 @@ def crear_intento(
     alumno = _alumno(request)
     respuesta = _respuesta(respuesta_json)
 
-    obtener_receta = _funcion_motor("obtener_receta")
-    receta = obtener_receta(receta_id)
-    if receta is None:
-        raise HTTPException(status_code=404, detail="Recepta no trobada.")
+    receta = _receta_o_404(receta_id)
 
     try:
         resultado = _funcion_motor("ejecutar")(receta, respuesta)
@@ -119,6 +128,7 @@ def crear_intento(
         name="alumno/fragmentos/resultado.html",
         context={
             "intento_id": intento_id,
+            "tipo": receta.get("tipo"),
             "resultado": resultado,
             "linea_error_num": _numero_linea(receta, resultado.get("linea_error")),
             "siguiente_receta_id": (
@@ -142,9 +152,7 @@ def nueva_pista(intento_id: int, request: Request) -> Response:
     if nivel > 3:
         raise HTTPException(status_code=409, detail="Màxim 3 pistes per intent.")
 
-    receta = _funcion_motor("obtener_receta")(intento["receta_id"])
-    if receta is None:
-        raise HTTPException(status_code=404, detail="Recepta no trobada.")
+    receta = _receta_o_404(intento["receta_id"])
     try:
         respuesta = json.loads(intento["respuesta_json"])
     except (TypeError, ValueError):

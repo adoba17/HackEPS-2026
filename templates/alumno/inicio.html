@@ -1,1 +1,95 @@
-{# Propietari: P3 #}
+{% extends "base.html" %}
+{% block title %}Comandes · Cuina de Codi{% endblock %}
+{% block content %}
+<header class="top-bar top-bar--alum">
+  <div class="brand-group">
+    <span class="brand-badge" aria-hidden="true">👨‍🍳</span>
+    <div>
+      <div class="brand-title">Cuina de Codi</div>
+      <div class="brand-sub">Aprèn pensament computacional cuinant receptes</div>
+    </div>
+  </div>
+  <nav class="header-nav" aria-label="Mode de joc">
+    {% set primera = comandas|selectattr('estado', 'ne', 'bloqueada')|first %}
+    <a class="header-nav__link" href="{{ '/alumno/cocina/' ~ primera.receta_id if primera else '/alumno' }}">📚 Lliçons i Exercicis</a>
+    <a class="header-nav__link is-on" href="/alumno">🍽️ Cuina Lliure (Comandes)</a>
+  </nav>
+  <div class="top-actions">
+    <span class="stars" aria-label="Estrelles">★ {{ estrellas.actual }}/{{ estrellas.total }}</span>
+    <span class="profile" title="Hola, {{ usuario.nombre }}">{{ usuario.nombre[:1] }}</span>
+  </div>
+</header>
+
+<nav class="lesson-nav" aria-label="Lliçons i exercicis">
+  <div class="lesson-group">
+    <b>Lliçó 1: Bucles</b>
+    <div class="lesson-group__items">
+      {% for e in nav_ejercicios %}
+        {% if e.estado == 'bloqueada' %}
+          <button type="button" class="exercise-btn" disabled title="Encara no disponible">🔒 {{ e.numero }} {{ e.titulo }}</button>
+        {% else %}
+          <a class="exercise-btn{% if e.especial %} exercise-btn--special{% endif %}" href="/alumno/cocina/{{ e.receta_id }}">{{ e.numero }} {{ e.titulo }}</a>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  <div class="lesson-group lesson-group--locked">
+    <b>Lliçó 2: Condicions i Funcions</b>
+    <div class="lesson-group__items"><button type="button" class="exercise-btn" disabled>2.1 · Properament</button>
+      <button type="button" class="exercise-btn" disabled>2.2 · Properament</button></div>
+  </div>
+  <div class="lesson-group lesson-group--locked">
+    <b>Lliçó 3: Repte del Xef</b>
+    <div class="lesson-group__items"><button type="button" class="exercise-btn" disabled>3.1 · Properament</button></div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section class="roadmap" aria-label="Seguiment de la lliçó">
+    <span class="lesson-tag">Lliçó 1 · Bucles</span>
+    <span class="muted">Hola, {{ usuario.nombre }} · Classe {{ usuario.class_code }} · Tria una comanda i cuina-la.</span>
+  </section>
+
+  <section class="card">
+    <h2>🍽️ Les comandes</h2>
+    <p class="muted">Cada plat desbloqueja el següent quan surt perfecte.</p>
+    <div id="comandas" class="comandas" hx-get="/alumno" hx-select="#comandas" hx-target="#comandas"
+         hx-swap="innerHTML" hx-trigger="refrescar-comandas from:body" data-poll>
+      {% for c in comandas %}
+        {% set classes = 'comanda' ~ (' comanda--special' if c.especial else '') ~ (' comanda--done' if c.estado == 'completada' else '') ~ (' comanda--locked' if c.estado == 'bloqueada' else '') %}
+        {% if c.estado == 'bloqueada' %}
+          <div class="{{ classes }}" aria-disabled="true">
+            <div class="comanda__head"><span class="comanda__emoji" aria-hidden="true">🔒</span><span class="tag">Nivell {{ c.nivel }}</span></div>
+            <b>{{ c.titulo }}</b>
+            <span class="comanda__meta">Es desbloqueja en acabar la comanda anterior.</span>
+            <span class="comanda__go">Encara no disponible</span>
+          </div>
+        {% else %}
+          <a class="{{ classes }}" href="/alumno/cocina/{{ c.receta_id }}">
+            <div class="comanda__head">
+              <span class="comanda__emoji" aria-hidden="true">{{ '🥤' if c.receta_id.startswith('batuts') else '🥞' }}</span>
+              {% if c.especial %}<span class="tag tag--gold">⭐ Comanda especial del xef</span>
+              {% elif c.estado == 'completada' %}<span class="tag tag--green">✅ Feta</span>
+              {% else %}<span class="tag">Nivell {{ c.nivel }}</span>{% endif %}
+            </div>
+            <b>{{ c.titulo }}</b>
+            <span class="comanda__meta">{{ 'Depura la recepta' if c.tipo == 'depurar' else ('Posa els passos en ordre' if c.tipo == 'ordenar' else 'Completa el bucle') }}</span>
+            <span class="comanda__go">{{ 'Tornar a cuinar →' if c.estado == 'completada' else 'Obre la cuina →' }}</span>
+          </a>
+        {% endif %}
+      {% else %}
+        <p class="muted">Encara no hi ha comandes. Demana al professor que prepari la classe.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>📖 Llibre de receptes</h2>
+    <div class="days">
+      {% for dia in proximos_dias %}
+        <div class="day"><b>Dia {{ dia.dia }} · {{ dia.titulo }}</b><br><span class="muted">{{ dia.concepto }} · Properament</span></div>
+      {% else %}<span class="muted">Properament més receptes.</span>{% endfor %}
+    </div>
+  </section>
+</main>
+{% endblock %}

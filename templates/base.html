@@ -1,1 +1,16 @@
-{# Propietari: P3 #}
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}Cuina de Codi{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body{% if usuario %} data-user-id="{{ usuario.id }}" data-role="{{ usuario.role }}" data-class-code="{{ usuario.class_code }}"{% endif %} data-polling="{{ polling|default('0') }}">
+  {% block content %}{% endblock %}
+  <div id="toast" aria-live="polite"></div>
+</body>
+</html>
