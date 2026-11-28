@@ -1,21 +1,68 @@
-{# Propietari: P4 — dashboard del professor. Variables: usuario, tab ("clase"), polling. #}
+{# Propietari: P4 — dashboard del professor. Variables: usuario, tab ("clase"), polling, clase (v2.1). #}
 {% extends "base.html" %}
 {% from "profesor/_comu.html" import pestanyes %}
-{% block titulo %}Professor · {{ usuario.class_code }} · Cuina de Codi{% endblock %}
+{% block titulo %}Professor · {{ clase.nombre }} · Cuina de Codi{% endblock %}
 {% block contenido %}
+{% set estats = {"preparada": "⏳ Sala d'espera", "activa": "🟢 En marxa", "cerrada": "⏹ Acabada"} %}
 <div class="dash">
   <div class="dash__cap">
     <div>
-      <h1 class="dash__titol">Classe {{ usuario.class_code }} <span class="dash__rol">Professor</span></h1>
-      <p class="dash__sub">Dia 2 · Bucles · Crepes i Batuts. La IA suggereix; tu decideixes.</p>
+      <h1 class="dash__titol">{{ clase.nombre }} <span class="dash__rol">Professor</span></h1>
+      <p class="dash__sub">
+        Codi <b class="dash__codi">{{ clase.codigo }}</b> · <span class="estat estat--{{ clase.estado }}">{{ estats.get(clase.estado, clase.estado) }}</span>
+        · Dia 2 · Bucles. La IA suggereix; tu decideixes.
+      </p>
     </div>
-    <span class="dash__directe{% if polling %} dash__directe--polling{% endif %}">
-      <i class="dot" aria-hidden="true"></i>
-      {% if polling %}Actualització cada 5 s{% else %}EN DIRECTE{% endif %}
-    </span>
+    <div class="dash__accions">
+      {% if clase.estado == "preparada" %}
+      <form method="post" action="/profesor/clases/{{ clase.codigo }}/estado" hx-post="/profesor/clases/{{ clase.codigo }}/estado">
+        <input type="hidden" name="estado" value="activa">
+        <button type="submit" class="btn btn--ok">▶ Iniciar la classe</button>
+      </form>
+      {% elif clase.estado == "activa" %}
+      <form method="post" action="/profesor/clases/{{ clase.codigo }}/estado"
+            hx-post="/profesor/clases/{{ clase.codigo }}/estado"
+            hx-confirm="Vols acabar la classe {{ clase.codigo }}? Els alumnes deixaran de poder cuinar i ningú més s'hi podrà unir.">
+        <input type="hidden" name="estado" value="cerrada">
+        <button type="submit" class="btn btn--perill">⏹ Acabar la classe</button>
+      </form>
+      {% else %}
+      <form method="post" action="/profesor/clases/{{ clase.codigo }}/estado" hx-post="/profesor/clases/{{ clase.codigo }}/estado">
+        <input type="hidden" name="estado" value="activa">
+        <button type="submit" class="btn btn--l">↺ Reobrir la classe</button>
+      </form>
+      {% endif %}
+      <a class="btn btn--l" href="/profesor/clases">📚 Les meves classes</a>
+      <span class="dash__directe{% if polling %} dash__directe--polling{% endif %}">
+        <i class="dot" aria-hidden="true"></i>
+        {% if polling %}Actualització cada 5 s{% else %}EN DIRECTE{% endif %}
+      </span>
+    </div>
   </div>
 
   {{ pestanyes(tab) }}
+
+  <details class="gestio">
+    <summary>⚙️ Gestió de la classe</summary>
+    <div class="gestio__cos">
+      <div>
+        <button type="button" class="btn btn--perill"
+                hx-post="/api/profesor/buidar" hx-target="#panel" hx-swap="outerHTML"
+                hx-confirm="Segur que vols buidar les dades de la classe {{ usuario.class_code }}? S'esborraran tots els intents, les pistes i les assignacions. No es pot desfer.">
+          🧹 Buidar dades de la classe
+        </button>
+        <p class="mut">Per començar una classe de zero. Els alumnes es mantenen i poden tornar a entrar.</p>
+      </div>
+      <div>
+        <button type="button" class="btn btn--l"
+                hx-post="/api/profesor/demo" hx-target="#panel" hx-swap="outerHTML"
+                hx-confirm="Vols carregar els 12 alumnes simulats de la demostració a la classe {{ usuario.class_code }}?">
+          🧪 Carregar dades de demostració
+        </button>
+        <p class="mut">Només per a la demo: afegeix 12 alumnes simulats si la classe és buida.</p>
+      </div>
+    </div>
+  </details>
 
   <div id="panel" class="panel" hx-get="/profesor/fragmento/{{ tab }}" hx-trigger="load" hx-swap="outerHTML">
     <p class="dash__carregant">Carregant la classe…</p>

@@ -14,6 +14,28 @@
      hx-get="/profesor/fragmento/clase"
      hx-trigger="refrescar-panel from:body{% if polling %}, every 5s{% endif %}"
      hx-swap="outerHTML">
+  {% if mensaje %}<p class="avis-ok" role="status">✅ {{ mensaje }}</p>{% endif %}
+  {% if clase and clase.estado == "preparada" %}
+  <section class="col sala" aria-label="Sala d'espera">
+    <div class="sala__codi-zona">
+      <p>Els alumnes entren a <b>Cuina de Codi</b> amb aquest codi:</p>
+      <div class="sala__codi">{{ clase.codigo }}</div>
+    </div>
+    <div class="sala__qui">
+      <h2>Sala d'espera · {{ alumnos | length }} {{ "alumne connectat" if alumnos | length == 1 else "alumnes connectats" }}</h2>
+      <div class="sala__noms">
+        {% for s in alumnos %}<span class="sala__nom">{{ avatar(s.id, s.nombre) }}{{ s.nombre }}</span>
+        {% else %}<p class="mut">Encara no s'ha unit ningú. Quan entrin, apareixeran aquí en directe.</p>{% endfor %}
+      </div>
+      <form method="post" action="/profesor/clases/{{ clase.codigo }}/estado" hx-post="/profesor/clases/{{ clase.codigo }}/estado">
+        <input type="hidden" name="estado" value="activa">
+        <button type="submit" class="btn btn--ok btn--gran">▶ Iniciar la classe</button>
+      </form>
+    </div>
+  </section>
+  {% elif clase and clase.estado == "cerrada" %}
+  <p class="avis-tancada" role="status">⏹ Aquesta classe està acabada: els alumnes no hi poden cuinar ni unir-s'hi. Les dades es conserven per a l'informe.</p>
+  {% endif %}
   <div class="lv">
     {# Avisos: encallats, conceptes que fallen molts alumnes i qui va molt bé #}
     <section class="col col--avisos" aria-label="Avisos">

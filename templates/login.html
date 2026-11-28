@@ -14,9 +14,11 @@
       <span>El teu nom</span>
       <input name="nombre" required maxlength="40" autocomplete="given-name" placeholder="Laia">
     </label>
-    <label class="camp">
+    <label class="camp camp--classe">
       <span>Codi de classe</span>
-      <input name="class_code" required maxlength="12" placeholder="3RB" class="camp__codi">
+      <input name="class_code" maxlength="12" placeholder="K7P2" class="camp__codi" autocomplete="off">
+      <small class="camp__ajuda camp__ajuda--alumne">El codi que el professor projecta a la pissarra.</small>
+      <small class="camp__ajuda camp__ajuda--professor">Opcional: deixa'l buit per veure les teves classes i crear-ne de noves.</small>
     </label>
     <fieldset class="camp camp--rol">
       <legend>Soc…</legend>

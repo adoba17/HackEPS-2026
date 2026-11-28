@@ -12,6 +12,15 @@
     fonts.addEventListener("nuevo_intento", function () {
       if (body.dataset.role === "profesor") htmx.trigger(body, "refrescar-panel");
     });
+    // v2.1 (Secció 5.8): sala d'espera en directe i inici/final de la classe.
+    fonts.addEventListener("alumno_unido", function () {
+      if (body.dataset.role === "profesor") htmx.trigger(body, "refrescar-panel");
+    });
+    ["clase_iniciada", "clase_cerrada"].forEach(function (nom) {
+      fonts.addEventListener(nom, function () {
+        if (body.dataset.role === "alumno") window.location.reload();
+      });
+    });
     fonts.addEventListener("nueva_asignacion", function (e) {
       var dades = {};
       try { dades = JSON.parse(e.data); } catch (err) { return; }

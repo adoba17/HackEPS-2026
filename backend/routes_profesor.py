@@ -10,15 +10,16 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Query, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 import core.motor as motor
-from backend import ai, bus, db, estadisticas
+from backend import ai, bus, db, estadisticas, seed
 from backend.routes_auth import usuario_desde_cookies
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -101,6 +102,20 @@ def _desde_json(texto: str | None) -> dict:
 templates.env.filters["fromjson"] = _desde_json
 
 
+def _hora_local(creado_en: str | None) -> str:
+    """SQLite desa CURRENT_TIMESTAMP en UTC: es mostra en l'hora local del servidor."""
+    if not creado_en:
+        return "—"
+    try:
+        utc = datetime.fromisoformat(creado_en).replace(tzinfo=timezone.utc)
+    except ValueError:
+        return creado_en
+    return utc.astimezone().strftime("%H:%M")
+
+
+templates.env.filters["hora"] = _hora_local
+
+
 # --- Accés ------------------------------------------------------------------
 
 def _profesor(request: Request) -> dict | None:
@@ -110,11 +125,30 @@ def _profesor(request: Request) -> dict | None:
     return usuario
 
 
+def _clase_oberta(usuario: dict) -> dict | None:
+    """La classe que el professor té oberta, només si és seva (Secció 5.8)."""
+    if not usuario.get("class_code"):
+        return None
+    clase = db.obtener_clase(usuario["class_code"])
+    if clase is None or clase["profesor_id"] != usuario["id"]:
+        return None
+    return clase
+
+
 def _profesor_api(request: Request) -> dict:
     usuario = _profesor(request)
     if usuario is None:
         raise HTTPException(status_code=403, detail="Cal entrar com a professor.")
+    if _clase_oberta(usuario) is None:
+        raise HTTPException(status_code=409, detail="Primer obre una de les teves classes.")
     return usuario
+
+
+def _clase_propia(usuario: dict, codigo: str) -> dict:
+    clase = db.obtener_clase(codigo)
+    if clase is None or clase["profesor_id"] != usuario["id"]:
+        raise HTTPException(status_code=404, detail="No tens cap classe amb aquest codi.")
+    return clase
 
 
 def _polling() -> bool:
@@ -150,6 +184,7 @@ def _tarjetas(clase: str) -> list[dict]:
 
 def _contexto_clase(clase: str) -> dict:
     return {
+        "clase": db.obtener_clase(clase),  # v2.1: estat (sala d'espera si és 'preparada')
         "resumen": estadisticas.resumen_platos(clase),
         "conceptos": estadisticas.conceptos_por_alumnos(clase),
         "atascados": estadisticas.atascados(clase),
@@ -214,10 +249,13 @@ def dashboard(request: Request):
     usuario = _profesor(request)
     if usuario is None:
         return RedirectResponse("/", status_code=303)
+    clase = _clase_oberta(usuario)
+    if clase is None:
+        return RedirectResponse("/profesor/clases", status_code=303)
     return templates.TemplateResponse(
         request=request,
         name="profesor/dashboard.html",
-        context={"usuario": usuario, "tab": "clase", "polling": _polling()},
+        context={"usuario": usuario, "tab": "clase", "polling": _polling(), "clase": clase},
     )
 
 
@@ -226,6 +264,8 @@ def fragmento(tab: str, request: Request, alumno_id: Annotated[int | None, Query
     usuario = _profesor(request)
     if usuario is None:
         return RedirectResponse("/", status_code=303)
+    if _clase_oberta(usuario) is None:  # HTMX: cal anar a triar classe
+        return Response(status_code=204, headers={"HX-Redirect": "/profesor/clases"})
     if tab not in PESTANYES:
         raise HTTPException(status_code=404, detail="Pestanya desconeguda.")
     clase = usuario["class_code"]
@@ -297,3 +337,115 @@ def asignar(
         name="profesor/fragmentos/panel_informe.html",
         context=_contexto_informe(clase, datos, origen_informe, mensaje),
     )
+
+
+def _panel_clase(request: Request, clase: str, mensaje: str | None = None):
+    context = {**_contexto_clase(clase), "pestanya": "clase", "polling": _polling(), "mensaje": mensaje}
+    return templates.TemplateResponse(
+        request=request, name="profesor/fragmentos/panel_clase.html", context=context
+    )
+
+
+@router.post("/api/profesor/buidar")
+def buidar_clase(request: Request):
+    """Comença la classe de zero: esborra intents, pistes i assignacions (els usuaris es queden)."""
+    usuario = _profesor_api(request)
+    clase = usuario["class_code"]
+    esborrat = db.borrar_datos_clase(clase)
+    ai._CACHE_INFORME.pop(ai.normalizar(clase), None)  # que l'informe no mostri dades velles
+    mensaje = (f"Classe {clase} buidada: {esborrat['intentos']} intents, {esborrat['pistas']} pistes "
+               f"i {esborrat['asignaciones']} assignacions esborrades.")
+    return _panel_clase(request, clase, mensaje)
+
+
+@router.post("/api/profesor/demo")
+def carregar_demo(request: Request):
+    """Opció només per a la demo: carrega els 12 alumnes simulats de la Secció 8 si la classe és buida."""
+    usuario = _profesor_api(request)
+    clase = usuario["class_code"]
+    resultat = seed.seed_clase(clase)
+    ai._CACHE_INFORME.pop(ai.normalizar(clase), None)
+    mensaje = ("Dades de demostració carregades (12 alumnes)." if resultat.get("creado")
+               else "La classe ja té intents: buida-la primer si vols carregar la demostració.")
+    return _panel_clase(request, clase, mensaje)
+
+
+# --- Classes del professor (v2.1, Secció 5.8) ------------------------------------
+
+ACCIONS_ESTAT = {"activa": "clase_iniciada", "cerrada": "clase_cerrada"}
+
+
+@router.get("/profesor/clases")
+def mis_clases(request: Request):
+    usuario = _profesor(request)
+    if usuario is None:
+        return RedirectResponse("/", status_code=303)
+    oberta = _clase_oberta(usuario)
+    return templates.TemplateResponse(
+        request=request,
+        name="profesor/clases.html",
+        context={
+            "usuario": usuario,
+            "clases": db.clases_de_profesor(usuario["id"]),
+            "actual": oberta["codigo"] if oberta else None,
+            "error": None,
+        },
+    )
+
+
+@router.post("/profesor/clases")
+def crear_clase(request: Request, nombre: Annotated[str, Form()] = ""):
+    usuario = _profesor(request)
+    if usuario is None:
+        return RedirectResponse("/", status_code=303)
+    try:
+        clase = db.crear_clase(usuario["id"], nombre)
+    except ValueError as exc:
+        oberta = _clase_oberta(usuario)
+        return templates.TemplateResponse(
+            request=request,
+            name="profesor/clases.html",
+            context={"usuario": usuario, "clases": db.clases_de_profesor(usuario["id"]),
+                     "actual": oberta["codigo"] if oberta else None, "error": str(exc)},
+            status_code=422,
+        )
+    db.abrir_clase_profesor(usuario["id"], clase["codigo"])
+    return _a_dashboard(clase["codigo"])
+
+
+@router.post("/profesor/clases/{codigo}/obrir")
+def obrir_clase(codigo: str, request: Request):
+    usuario = _profesor(request)
+    if usuario is None:
+        return RedirectResponse("/", status_code=303)
+    clase = _clase_propia(usuario, codigo)
+    db.abrir_clase_profesor(usuario["id"], clase["codigo"])
+    return _a_dashboard(clase["codigo"])
+
+
+@router.post("/profesor/clases/{codigo}/estado")
+def estado_clase(codigo: str, request: Request, estado: Annotated[str, Form()]):
+    """Iniciar (activa), acabar (cerrada) o reobrir (activa) una classe pròpia."""
+    usuario = _profesor(request)
+    if usuario is None:
+        return RedirectResponse("/", status_code=303)
+    clase = _clase_propia(usuario, codigo)
+    if estado not in ACCIONS_ESTAT:
+        raise HTTPException(status_code=422, detail="estado ha de ser 'activa' o 'cerrada'.")
+    db.cambiar_estado_clase(clase["codigo"], estado)
+    bus.publicar(clase["codigo"], ACCIONS_ESTAT[estado], {"codigo": clase["codigo"]})
+    db.abrir_clase_profesor(usuario["id"], clase["codigo"])
+    return _a_dashboard(clase["codigo"], request)
+
+
+def _a_dashboard(codigo: str, request: Request | None = None) -> Response:
+    """Redirigeix al dashboard i actualitza la cookie class_code (Secció 5.7).
+
+    Des d'HTMX (botons amb hx-confirm) la redirecció es fa amb HX-Redirect.
+    """
+    if request is not None and request.headers.get("hx-request"):
+        response = Response(status_code=204, headers={"HX-Redirect": "/profesor"})
+    else:
+        response = RedirectResponse("/profesor", status_code=303)
+    response.set_cookie("class_code", codigo)
+    return response

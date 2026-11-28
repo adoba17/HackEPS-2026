@@ -24,6 +24,7 @@
 | Les assignacions es **llegeixen de la BD** en carregar l'inici de l'alumne | No es perden si l'alumne no tenia la pàgina oberta. |
 | P1 passa a ajudar P3 a partir de l'hora 6 | Equilibrar càrrega. |
 | Recepta de reforç anomenada `batuts_2b` (abans `crepes_2b`) | Evitar confusió amb Crepes. |
+| **v2.1 · Sistema de classes**: taula `clases`, el professor crea i inicia classes, els alumnes s'hi uneixen (Secció 5.8) | Un professor té diverses classes; ja no s'accepta qualsevol codi. |
 
 ---
 
@@ -206,7 +207,18 @@ CREATE TABLE asignaciones (
   activa INTEGER NOT NULL DEFAULT 1,   -- passa a 0 quan l'alumne encerta aquesta recepta
   creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+-- v2.1 (Secció 5.8)
+CREATE TABLE clases (
+  id INTEGER PRIMARY KEY,
+  codigo TEXT NOT NULL UNIQUE,          -- el que escriuen els alumnes (majúscules)
+  nombre TEXT NOT NULL,                 -- p. ex. "3r ESO B"
+  profesor_id INTEGER REFERENCES usuarios(id),   -- NULL = classe sense propietari (seed antic / tests)
+  estado TEXT NOT NULL DEFAULT 'preparada' CHECK (estado IN ('preparada','activa','cerrada')),
+  creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 ```
+
+`usuarios.class_code` d'un **professor** és la classe que té oberta ara (pot ser `''` si encara no en té cap).
 
 ### 5.2 Format de `recetas.json`
 
@@ -522,17 +534,24 @@ L'`alumno_id` surt de la cookie. La resposta és un **fragment HTML** (`alumno/f
 | Mètode | Ruta | Fitxer / responsable | Descripció |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/` | `routes_auth.py` (P2) | Redirigeix segons cookie (`user_id`, `role`, `class_code`). |
-| `POST` | `/login` | `routes_auth.py` (P2) | Crea l'usuari si no existeix, desa les cookies, redirigeix a `/alumno` o `/profesor`. |
+| `POST` | `/login` | `routes_auth.py` (P2) | Crea l'usuari si no existeix, desa les cookies, redirigeix a `/alumno` o `/profesor`. v2.1: regles de la Secció 5.8. |
+| `GET` | `/logout` | `routes_auth.py` (P2) | Esborra les 4 cookies i redirigeix a `/`. |
 | `GET` | `/alumno` | `routes_alumno.py` (P3) | Comandes: nivells desbloquejats + assignacions actives (de la BD). |
 | `GET` | `/alumno/cocina/{receta_id}` | `routes_alumno.py` (P3) | Joc d'una recepta. **No envia** `correcto`, `reglas` ni `prohibidas` al navegador. |
 | `POST` | `/api/intentos` | `routes_api.py` (P2) | Crida `motor.ejecutar`, desa l'intent, desactiva l'assignació si encerta, emet SSE `nuevo_intento`. |
 | `POST` | `/api/intentos/{id}/pista` | `routes_api.py` (P2) | Crida `ai.generar_pista` (nivell = pistes ja donades + 1, màxim 3), desa a `pistas`. Retorna fragment `burbuja_pista.html`. |
-| `GET` | `/api/stream?class_code=` | `routes_api.py` (P2) | SSE. Events: `nuevo_intento`, `nueva_asignacion`. |
+| `GET` | `/api/stream?class_code=` | `routes_api.py` (P2) | SSE. Events: `nuevo_intento`, `nueva_asignacion`, i (v2.1) `alumno_unido`, `clase_iniciada`, `clase_cerrada`. |
 | `POST` | `/api/seed?class_code=3RB` | `routes_api.py` (P2) | Crea el seed de la Secció 8. JSON `{"ok": true}`. |
 | `GET` | `/profesor` | `routes_profesor.py` (P4) | Dashboard amb 3 pestanyes. |
 | `GET` | `/profesor/fragmento/{tab}` | `routes_profesor.py` (P4) | `clase`, `alumnos` o `informe`. Refrescable per SSE **o** polling. |
 | `POST` | `/api/profesor/informe` | `routes_profesor.py` (P4) | Crida `ai.generar_informe_clase`. Retorna fragment amb propostes i botons. |
 | `POST` | `/api/profesor/asignaciones` | `routes_profesor.py` (P4) | Camps: `alumno_ids` (múltiples), `receta_id`, `origen`. Desa i emet SSE `nueva_asignacion`. |
+| `POST` | `/api/profesor/buidar` | `routes_profesor.py` (P4) | Esborra intents, pistes i assignacions de la classe oberta (`db.borrar_datos_clase`). |
+| `POST` | `/api/profesor/demo` | `routes_profesor.py` (P4) | Carrega el seed a la classe oberta si és buida (només per a la demo). |
+| `GET` | `/profesor/clases` | `routes_profesor.py` (P4) | v2.1: "Les meves classes" i formulari per crear-ne. |
+| `POST` | `/profesor/clases` | `routes_profesor.py` (P4) | v2.1: camp `nombre`. Crea la classe (codi automàtic), l'obre i redirigeix a `/profesor`. |
+| `POST` | `/profesor/clases/{codigo}/obrir` | `routes_profesor.py` (P4) | v2.1: obre una classe pròpia (la desa a `usuarios.class_code`). |
+| `POST` | `/profesor/clases/{codigo}/estado` | `routes_profesor.py` (P4) | v2.1: camp `estado` (`activa`/`cerrada`). Emet `clase_iniciada` o `clase_cerrada`. |
 
 Seguretat mínima de demo: cookies sense signar. `/profesor*` exigeix `role=profesor` i `/alumno*` exigeix `role=alumno`; si no, redirecció a `/`.
 
@@ -628,6 +647,9 @@ Els noms de concepte es mostren sempre amb el `nombre` de `catalogo.json`, mai a
 | :--- | :--- | :--- |
 | `nuevo_intento` | `{"alumno_id", "nombre", "receta_id", "correcto", "resultado", "concepto_erroneo"}` | Si `data-role="profesor"`: `htmx.trigger(document.body, "refrescar-panel")` |
 | `nueva_asignacion` | `{"alumno_ids": [...], "receta_id", "titulo"}` | Si `data-role="alumno"` i el seu `data-user-id` hi és: `htmx.trigger(document.body, "refrescar-comandas")` |
+| `alumno_unido` (v2.1) | `{"alumno_id", "nombre"}` | Si `data-role="profesor"`: `refrescar-panel` (sala d'espera) |
+| `clase_iniciada` (v2.1) | `{"codigo"}` | Si `data-role="alumno"`: recarrega la pàgina (surt de la sala d'espera) |
+| `clase_cerrada` (v2.1) | `{"codigo"}` | Si `data-role="alumno"`: recarrega la pàgina (pantalla de classe acabada) |
 
 Exemple: `<div id="panel" hx-get="/profesor/fragmento/clase" hx-trigger="refrescar-panel from:body">`. Amb `POLLING=1`, el trigger passa a ser `refrescar-panel from:body, every 5s` (pla B de la Secció 8).
 
@@ -637,6 +659,15 @@ Exemple: `<div id="panel" hx-get="/profesor/fragmento/clase" hx-trigger="refresc
 - Línies: `linea`, `linea--activa` (pas que s'està executant), `linea--error` (`linea_error`), `linea--hueco`.
 - Animació sense JS: `resultado.html` pinta cada frame com a `<li class="frame olla--{{ f.olla }}" style="--i: {{ loop.index0 }}">` i el CSS el mostra amb `animation-delay: calc(var(--i) * 0.6s)`.
 - Dashboard: P4 posa els seus estils al final de `style.css`, dins d'un bloc comentat `/* === Dashboard (P4) === */`.
+
+### 5.8 Classes (v2.1)
+
+- **Estats:** `preparada` (creada, sala d'espera) → `activa` (el professor l'ha iniciada: es pot cuinar) → `cerrada` (acabada; el professor la pot reobrir, i torna a `activa`).
+- **Codi:** automàtic, 4 caràcters sense ambigus (`ABCDEFGHJKLMNPQRSTUVWXYZ23456789`), únic. El professor només posa el nom.
+- **Login d'alumne:** la classe ha d'existir i no estar `cerrada`; si no, error en català al login. Si és `preparada`, `/alumno` mostra la sala d'espera i `/alumno/cocina/*` hi redirigeix. Cada login d'alumne emet `alumno_unido`.
+- **Login de professor:** només amb el nom (seguretat de demo). El codi de classe és opcional: si és d'una classe seva (o sense propietari) l'obre; si està lliure, crea aquella classe; si és d'un altre professor, error. Sense classe oberta, `/profesor` redirigeix a `/profesor/clases`.
+- **Funcions de `db.py` (P2):** `obtener_o_crear_profesor(nombre)`, `crear_clase(profesor_id, nombre, codigo=None, estado="preparada")`, `obtener_clase(codigo)`, `clases_de_profesor(profesor_id)` (amb `n_alumnos`), `cambiar_estado_clase(codigo, estado)`, `abrir_clase_profesor(profesor_id, codigo)`, `asegurar_clase(codigo, ...)` (seed i tests), `borrar_datos_clase(codigo)`.
+- **Seed:** crea la classe `3RB` (activa) del professor `Professor`.
 
 ---
 

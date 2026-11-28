@@ -10,6 +10,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from backend import bus, db
 from backend.db import obtener_o_crear_usuario, obtener_usuario_por_id
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -73,12 +74,23 @@ def inicio(request: Request):
 def login(
     request: Request,
     nombre: str = Form(...),
-    class_code: str = Form(...),
+    class_code: str = Form(""),
     rol: str = Form(...),
 ):
-    """Crea l'usuari si cal, desa les 4 cookies i redirigeix al seu rol."""
+    """Crea l'usuari si cal, desa les 4 cookies i redirigeix al seu rol.
+
+    v2.1 (Secció 5.8): l'alumne només entra a una classe que existeix i no està
+    acabada; el professor entra amb el nom i el codi és opcional.
+    """
+    rol_net = str(rol or "").strip().lower()
+    clase_net = db.normalizar_class_code(class_code)
     try:
-        usuario = obtener_o_crear_usuario(nombre, rol, class_code)
+        if rol_net == "alumno":
+            usuario = _login_alumno(nombre, clase_net)
+        elif rol_net == "profesor":
+            usuario = _login_profesor(nombre, clase_net)
+        else:
+            raise ValueError("El rol ha de ser 'alumno' o 'profesor'.")
     except ValueError as exc:
         return _render_login(request, str(exc))
 
@@ -87,4 +99,44 @@ def login(
     response.set_cookie("nombre", usuario["nombre"])
     response.set_cookie("role", usuario["role"])
     response.set_cookie("class_code", usuario["class_code"])
+    return response
+
+
+def _login_alumno(nombre: str, clase_net: str) -> dict:
+    if not clase_net:
+        raise ValueError("Escriu el codi de classe que et dona el professor.")
+    if not str(nombre or "").strip():
+        raise ValueError("El nom és obligatori.")
+    clase = db.obtener_clase(clase_net)
+    if clase is None:
+        raise ValueError(f"No hi ha cap classe amb el codi {clase_net}. Revisa'l amb el teu professor.")
+    if clase["estado"] == "cerrada":
+        raise ValueError("Aquesta classe ja s'ha acabat. Demana al professor el codi de la nova.")
+    usuario = obtener_o_crear_usuario(nombre, "alumno", clase_net)
+    bus.publicar(clase_net, "alumno_unido", {"alumno_id": usuario["id"], "nombre": usuario["nombre"]})
+    return usuario
+
+
+def _login_profesor(nombre: str, clase_net: str) -> dict:
+    usuario = db.obtener_o_crear_profesor(nombre)
+    if clase_net:
+        clase = db.obtener_clase(clase_net)
+        if clase is None:
+            # Codi lliure: el professor crea (reserva) aquesta classe.
+            db.crear_clase(usuario["id"], clase_net, clase_net)
+        elif clase["profesor_id"] not in (None, usuario["id"]):
+            raise ValueError("Aquest codi és d'una classe d'un altre professor.")
+        else:
+            db.asegurar_clase(clase_net, profesor_id=usuario["id"])
+        db.abrir_clase_profesor(usuario["id"], clase_net)
+        usuario = {**usuario, "class_code": clase_net}
+    return usuario
+
+
+@router.get("/logout")
+def logout():
+    """Esborra les 4 cookies de sessió i torna a la pantalla d'entrada."""
+    response = RedirectResponse("/", status_code=303)
+    for cookie in ("user_id", "nombre", "role", "class_code"):
+        response.delete_cookie(cookie)
     return response

@@ -42,6 +42,24 @@ def _a_inicio() -> RedirectResponse:
     return RedirectResponse("/", status_code=303)
 
 
+def _estado_clase(usuario: dict) -> str:
+    """Estat de la classe de l'alumne (v2.1). Classes antigues sense fila: 'activa'."""
+    clase = db.obtener_clase(usuario["class_code"])
+    return clase["estado"] if clase else "activa"
+
+
+def _espera(request: Request, usuario: dict, estado: str):
+    """Sala d'espera (classe preparada) o pantalla de classe acabada."""
+    clase = db.obtener_clase(usuario["class_code"]) or {"codigo": usuario["class_code"], "nombre": usuario["class_code"]}
+    companys = [a["nombre"] for a in estadisticas.alumnos_tabla(usuario["class_code"])]
+    return templates.TemplateResponse(
+        request=request,
+        name="alumno/espera.html",
+        context={"usuario": usuario, "clase": clase, "estado": estado, "companys": companys,
+                 "acertadas": len(_acertadas(usuario["id"]) & set(_NIVELES))},
+    )
+
+
 def _acertadas(alumno_id: int) -> set[str]:
     return {
         fila["receta_id"]
@@ -90,6 +108,9 @@ def inicio_alumno(request: Request):
     usuario = _alumno(request)
     if usuario is None:
         return _a_inicio()
+    estado = _estado_clase(usuario)
+    if estado != "activa":
+        return _espera(request, usuario, estado)
     context = {
         "usuario": usuario,
         "comandas": _comandas(usuario["id"]),
@@ -112,6 +133,8 @@ def cocina(receta_id: str, request: Request):
     usuario = _alumno(request)
     if usuario is None:
         return _a_inicio()
+    if _estado_clase(usuario) != "activa":
+        return RedirectResponse("/alumno", status_code=303)
     try:
         receta = motor.obtener_receta(receta_id)
     except KeyError:
