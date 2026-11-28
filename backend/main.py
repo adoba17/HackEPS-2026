@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from backend.db import crear_tablas
+from backend.routes_alumno import router as router_alumno
 from backend.routes_api import router as router_api
 from backend.routes_auth import router as router_auth
 
@@ -37,3 +38,4 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 #   app.include_router(router_profesor)
 app.include_router(router_auth)
 app.include_router(router_api)
+app.include_router(router_alumno)  # P3

@@ -1,1 +1,29 @@
 {# Propietari: P3 #}
+{% extends "base.html" %}
+{% block titulo %}Entra a la cuina · Cuina de Codi{% endblock %}
+{% block contenido %}
+<section class="login">
+  <div class="login__pissarra pissarra">
+    <h1 class="pissarra__titol">Benvinguda a la cuina!</h1>
+    <p class="pissarra__text">Aquí les receptes són programes. Cuina, equivoca't, prova-ho de nou i aprèn.</p>
+  </div>
+  <form class="login__form targeta" method="post" action="/login">
+    <h2 class="targeta__titol">Entra</h2>
+    {% if error %}<p class="avis avis--error" role="alert">{{ error }}</p>{% endif %}
+    <label class="camp">
+      <span>El teu nom</span>
+      <input name="nombre" required maxlength="40" autocomplete="given-name" placeholder="Laia">
+    </label>
+    <label class="camp">
+      <span>Codi de classe</span>
+      <input name="class_code" required maxlength="12" placeholder="3RB" class="camp__codi">
+    </label>
+    <fieldset class="camp camp--rol">
+      <legend>Soc…</legend>
+      <label class="rol"><input type="radio" name="rol" value="alumno" checked> <span>🧑‍🍳 Alumne</span></label>
+      <label class="rol"><input type="radio" name="rol" value="profesor"> <span>👩‍🏫 Professor/a</span></label>
+    </fieldset>
+    <button type="submit" class="boto boto--verd boto--gran">Entrar a la cuina</button>
+  </form>
+</section>
+{% endblock %}

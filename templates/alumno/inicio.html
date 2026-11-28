@@ -1,1 +1,34 @@
 {# Propietari: P3 #}
+{% extends "base.html" %}
+{% from "alumno/_dibujos.html" import xef %}
+{% block titulo %}Les meves comandes · Cuina de Codi{% endblock %}
+{% block contenido %}
+<section class="inici">
+  <div class="inici__salutacio pissarra">
+    <div class="inici__xef">{{ xef() }}</div>
+    <div>
+      <h1 class="pissarra__titol">Hola, {{ usuario.nombre }}!</h1>
+      <p class="pissarra__text">Avui cuinem amb <strong>bucles</strong>. Tria una comanda. Sense presses: el que compta és entendre la recepta.</p>
+    </div>
+  </div>
+
+  <h2 class="seccio">🧾 Comandes d'avui · Dia 2</h2>
+  <div id="comandas"
+       hx-get="/alumno"
+       hx-trigger="refrescar-comandas from:body{% if polling %}, every 5s{% endif %}"
+       hx-swap="innerHTML">
+    {% include "alumno/_comandas.html" %}
+  </div>
+
+  <h2 class="seccio">📖 Llibre de receptes</h2>
+  <ul class="tiquets tiquets--propers">
+    {% for d in proximos_dias %}
+    <li class="tiquet tiquet--bloqueada">
+      <div class="tiquet__cap"><span class="tiquet__nivell">Dia {{ d.dia }}</span><span class="tiquet__estat">⏳ Properament</span></div>
+      <h3 class="tiquet__titol">{{ d.titulo }}</h3>
+      <p class="tiquet__tipus">Concepte: {{ d.concepto }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

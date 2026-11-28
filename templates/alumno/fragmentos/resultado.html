@@ -1,1 +1,81 @@
-{# Propietari: P3 #}
+{# Propietari: P3 — fragment de POST /api/intentos.
+   Variables: intento_id, resultado (sortida de ejecutar), linea_error_num, siguiente_receta_id.
+   L'animació és només CSS: cada frame porta --i i apareix amb un retard de --i * 0.6s. #}
+{% from "alumno/_dibujos.html" import olla, xef %}
+{% set frames = resultado.frames %}
+{% set n = frames | length %}
+{% set fin = (n * 0.6) | round(2) %}
+{% set k = intento_id %}
+{% set noms = {"perfecto": "Perfecte!", "grumos": "Amb grums", "aguado": "Aigualit", "salado": "Salat", "crudo": "Cru", "incompleto": "Incomplet"} %}
+
+<style>
+  @keyframes activa{{ k }} { 0%, 100% { background: transparent; box-shadow: none; } 8%, 92% { background: #fff3c4; box-shadow: 0 0 0 3px var(--gold); } }
+  @keyframes error{{ k }} { 0% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } 100% { transform: translateX(0); background: var(--red-light); box-shadow: 0 0 0 3px var(--red); } }
+  {% for grup in frames | groupby("bloque_id") %}
+  #receta .linea[data-bloque-id="{{ grup.grouper }}"] { animation: {% for f in grup.list %}activa{{ k }} 0.6s linear {{ (f.i * 0.6) | round(2) }}s{{ ", " if not loop.last }}{% endfor %}; }
+  {% endfor %}
+  {% if resultado.linea_error %}
+  .cocina:not(.cocina--depurar) #receta .linea[data-bloque-id="{{ resultado.linea_error }}"] > .linea__cos { animation: error{{ k }} 0.5s ease-in-out {{ fin }}s forwards; }
+  {% endif %}
+</style>
+
+<div id="olla" class="taulell__olla" hx-swap-oob="true" hidden></div>
+
+<div class="escena escena--{{ resultado.resultado }}" style="--fi: {{ fin }}s">
+  <ol class="escena__frames">
+    {% for f in frames %}
+    <li class="frame olla--{{ f.olla }}" style="--i: {{ loop.index0 }}">
+      {{ olla(f.olla, noms.get(f.olla, f.olla)) }}
+      <p class="frame__pas">
+        <span class="frame__num">Pas {{ loop.index }}</span> {{ f.texto }}
+        {% if f.iteracion %}<span class="frame__volta">volta {{ f.iteracion }}</span>{% endif %}
+      </p>
+    </li>
+    {% else %}
+    <li class="frame olla--{{ resultado.resultado }}" style="--i: 0">
+      {{ olla(resultado.resultado, noms.get(resultado.resultado)) }}
+      <p class="frame__pas">La cuina s'ha aturat abans de començar.</p>
+    </li>
+    {% endfor %}
+  </ol>
+
+  <div class="escena__final resultat resultat--{{ 'be' if resultado.ok else 'malament' }}">
+    <p class="resultat__plat">{{ noms.get(resultado.resultado, resultado.resultado) }}</p>
+    <p class="resultat__missatge">{{ resultado.mensaje }}</p>
+
+    {% if resultado.ok %}
+      {% if resultado.explicacion_acierto %}
+      <div class="explicacio">
+        <p class="explicacio__titol">💡 Què has après</p>
+        <p>{{ resultado.explicacion_acierto.concepto }}</p>
+        <div class="python">
+          <p class="python__titol">Així s'escriu en Python:</p>
+          <pre class="python__codi"><code>{{ resultado.explicacion_acierto.python }}</code></pre>
+        </div>
+      </div>
+      {% endif %}
+      {% if siguiente_receta_id %}
+      <a class="boto boto--verd boto--gran" href="/alumno/cocina/{{ siguiente_receta_id }}">Següent nivell →</a>
+      {% else %}
+      <a class="boto boto--verd boto--gran" href="/alumno">Tornar a les comandes</a>
+      {% endif %}
+    {% else %}
+      {% if resultado.linea_error %}
+      <p class="llegenda"><span class="linea--error llegenda__mostra" aria-hidden="true"></span> Mira la línia marcada: és on la cuina s'ha queixat.</p>
+      {% endif %}
+      <p class="resultat__ajuda">Canvia la recepta i torna-ho a provar quan vulguis.</p>
+      <button type="button" class="boto boto--daurat"
+              hx-post="/api/intentos/{{ intento_id }}/pista" hx-target="#pista" hx-swap="innerHTML">
+        🧑‍🍳 Necessito una pista
+      </button>
+    {% endif %}
+  </div>
+</div>
+
+<div id="pista" class="bombolla bombolla--{{ 'contenta' if resultado.ok else 'pensa' }}" hx-swap-oob="true" aria-live="polite">
+  <p class="bombolla__titol">El xef diu:</p>
+  <p class="bombolla__text">
+    {% if resultado.ok %}Molt bé! Mira l'explicació: ara ja saps per què ha funcionat.
+    {% else %}Fixa't en què ha passat a la cuina pas a pas. Si t'encalles, demana'm una pista.{% endif %}
+  </p>
+</div>

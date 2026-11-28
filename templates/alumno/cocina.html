@@ -1,1 +1,106 @@
-{# Propietari: P3 #}
+{# Propietari: P3 — joc d'una recepta. Només rep receta = receta_publica() i lineas = aplanar(). #}
+{% extends "base.html" %}
+{% from "alumno/_dibujos.html" import olla, xef %}
+{% set tipos = {"ordenar": "Ordena els passos", "completar": "Completa el forat", "depurar": "Troba l'error"} %}
+{% block titulo %}{{ receta.titulo }} · Nivell {{ receta.nivel }} · Cuina de Codi{% endblock %}
+{% block contenido %}
+<div class="cocina cocina--{{ receta.tipo }}">
+  <nav class="cocina__nav">
+    <a class="boto boto--suau" href="/alumno">← Comandes</a>
+    <span class="xip">{{ receta.titulo }} · Nivell {{ receta.nivel }}</span>
+    <span class="xip xip--tipus">{{ tipos.get(receta.tipo, receta.tipo) }}</span>
+  </nav>
+
+  <div class="cocina__graella">
+    {# Columna 1: pissarra i xef #}
+    <section class="columna columna--xef targeta">
+      <div class="pissarra">
+        <h1 class="pissarra__titol">{{ receta.titulo }}</h1>
+        <p class="pissarra__text">{{ receta.enunciado }}</p>
+      </div>
+      <div class="xef-zona">
+        <div class="xef-zona__dibuix">{{ xef() }}</div>
+        <div id="pista" class="bombolla" aria-live="polite">
+          <p class="bombolla__titol">El xef diu:</p>
+          <p class="bombolla__text">Llegeix la recepta amb calma i, quan ho tinguis, prem <strong>Cuinar!</strong></p>
+        </div>
+      </div>
+    </section>
+
+    {# Columna 2: la recepta (el programa) #}
+    <section class="columna columna--recepta llibreta">
+      <div class="llibreta__forats" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <h2 class="llibreta__titol">📜 La recepta</h2>
+      <ol id="receta" class="programa">
+        {% for l in lineas %}
+        <li class="linea{% if l.hueco %} linea--hueco{% endif %}" data-bloque-id="{{ l.bloque_id }}" data-sangria="{{ l.sangria }}" style="--sangria: {{ l.sangria }}">
+          {% if receta.tipo == "depurar" %}
+          <label class="linea__cos linea__cos--triable">
+            <input type="radio" name="linea" value="{{ l.bloque_id }}" form="form-cuinar" required>
+            <span class="linea__text">{{ l.texto }}</span>
+          </label>
+          {% elif receta.tipo == "completar" and l.hueco %}
+          {% set parts = l.texto.split("[ ? ]") %}
+          <div class="linea__cos">
+            <span class="linea__text">{{ parts[0] }}</span>
+            <span class="forat" role="radiogroup" aria-label="Tria el número">
+              {% for o in receta.huecos[l.hueco].opciones %}
+              <label class="forat__opcio">
+                <input type="radio" name="hueco-{{ l.hueco }}" value="{{ o.valor }}" form="form-cuinar" required>
+                <span>{{ o.valor }}</span>
+              </label>
+              {% endfor %}
+            </span>
+            <span class="linea__text">{{ parts[1:] | join("[ ? ]") }}</span>
+          </div>
+          {% else %}
+          <div class="linea__cos">
+            <span class="linea__text">{{ l.texto }}</span>
+            {% if receta.tipo == "ordenar" and l.sangria == 0 %}
+            <span class="moure">
+              <button type="button" class="moure__boto" data-moure="amunt" aria-label="Pujar el pas">▲</button>
+              <button type="button" class="moure__boto" data-moure="avall" aria-label="Baixar el pas">▼</button>
+            </span>
+            {% endif %}
+          </div>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      <p class="llibreta__ajuda">
+        {% if receta.tipo == "ordenar" %}Fes servir ▲ i ▼ per moure els passos.
+        {% elif receta.tipo == "completar" %}Tria un número per al forat.
+        {% else %}Marca la línia que creus que falla.{% endif %}
+      </p>
+    </section>
+
+    {# Columna 3: controls, olla i resultat #}
+    <section class="columna columna--cuina targeta">
+      <form id="form-cuinar" class="controls"
+            hx-post="/api/intentos" hx-target="#resultado" hx-swap="innerHTML"
+            data-tipo="{{ receta.tipo }}">
+        <input type="hidden" name="receta_id" value="{{ receta.id }}">
+        <input type="hidden" name="respuesta_json" value="{}">
+        <input type="hidden" name="segundos" value="0">
+        {% if receta.tipo == "depurar" %}
+        <fieldset class="arreglos">
+          <legend>Com ho arreglaries?</legend>
+          {% for a in receta.depurar.arreglos %}
+          <label class="arreglo">
+            <input type="radio" name="arreglo" value="{{ a.id }}" required>
+            <span>{{ a.texto }}</span>
+          </label>
+          {% endfor %}
+        </fieldset>
+        {% endif %}
+        <button type="submit" class="boto boto--verd boto--gran">🔥 Cuinar!</button>
+      </form>
+
+      <div class="taulell">
+        <div id="olla" class="taulell__olla">{{ olla("vacia", "Olla buida") }}</div>
+        <div id="resultado" class="taulell__resultat" aria-live="polite"></div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
