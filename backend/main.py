@@ -1,26 +1,39 @@
-# Propietari: P2 — NOMÉS crea l'app, munta routers i /static. Congelat a l'hora 2.
+# Propietari: P2 — Muntatge de l'app (Secció 4). Congelat a l'hora 2.
+"""Crea l'app, inicialitza la BD i munta routers i /static."""
+
+from __future__ import annotations
+
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from backend import db, routes_alumno, routes_api, routes_auth, routes_profesor
+from backend.db import crear_tablas
+from backend.routes_api import router as router_api
+from backend.routes_auth import router as router_auth
 
-STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+BASE_DIR = Path(__file__).resolve().parent.parent
+STATIC_DIR = BASE_DIR / "static"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    db.crear_tablas()
+    """L'única crida a la BD des de main: crea les taules a l'arrencada."""
+    crear_tablas()
     yield
 
 
 app = FastAPI(title="Cuina de Codi", lifespan=lifespan)
 
-app.include_router(routes_auth.router)
-app.include_router(routes_api.router)
-app.include_router(routes_alumno.router)
-app.include_router(routes_profesor.router)
+# P3 crearà els fitxers dins static/; la carpeta pot no existir encara.
+STATIC_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+# Routers disponibles ara. Quan P3/P4 entreguin els seus, afegir aquí:
+#   from backend.routes_alumno import router as router_alumno
+#   from backend.routes_profesor import router as router_profesor
+#   app.include_router(router_alumno)
+#   app.include_router(router_profesor)
+app.include_router(router_auth)
+app.include_router(router_api)

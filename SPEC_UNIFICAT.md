@@ -740,7 +740,7 @@ Cadascú treballa a la **seva branca** (`p1-core`, `p2-backend`, `p3-alumno`, `p
 
 ### P2: Backend, BD, SSE i IA (`backend/db.py`, `bus.py`, `estadisticas.py`, `ai.py`, `seed.py`, `routes_auth.py`, `routes_api.py`, `main.py`)
 
-- **Hora 0–2:** `main.py` (munta routers i `/static`; **després queda congelat**), `db.py` amb les 4 taules, `/login`, i `.env.example`.
+- **Hora 0–2:** `main.py` (munta routers i `/static`; **després queda congelat**), `db.py` amb les 4 taules, `/login`, i `.env`.
 - **Hora 2–6:** `POST /api/intentos`, `seed.py`, `estadisticas.py` amb les funcions de la Secció 5.6.
 - **Hora 6–10:** `ai.py` (A i C amb *fallback* i filtre), `bus.py` i `/api/stream`.
 - **Tests:** `tests/test_ai_filtro.py`.
