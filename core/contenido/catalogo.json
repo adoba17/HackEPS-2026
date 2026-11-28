@@ -34,5 +34,29 @@
     "descripcion_profesor": "Un error aïllat que no es repeteix; probablement ha triat sense llegir amb calma.",
     "idea_pizarra": "Proposa llegir el programa en veu alta, línia a línia, abans de prémer Cuinar.",
     "receta_refuerzo": null
+  },
+  "PARAMETRO_EQUIVOCADO": {
+    "nombre": "Passa un valor equivocat al paràmetre",
+    "descripcion_profesor": "Encara no relaciona el valor que posa a la crida amb el que la funció fa per dins: no veu que el paràmetre viatja fins a la recepta.",
+    "idea_pizarra": "Una màquina de sucs fa suc del que hi posis. Si hi poso taronges, què en surt? I si hi poso pomes?",
+    "receta_refuerzo": "esmorzar_n2"
+  },
+  "FUNCION_NO_REUTILIZADA": {
+    "nombre": "Copia passos en lloc de reutilitzar la recepta",
+    "descripcion_profesor": "Prefereix tornar a escriure els passos (o els salta) en lloc de cridar la funció que ja té feta.",
+    "idea_pizarra": "Si cada matí hagués d'explicar com es lliga una sabata, cansaria molt. Quan diem «lliga't les sabates», estem cridant una recepta ja feta.",
+    "receta_refuerzo": "esmorzar_n2"
+  },
+  "VALOR_FIJO_EN_FUNCION": {
+    "nombre": "Escriu un valor fix dins la recepta en lloc del paràmetre",
+    "descripcion_profesor": "Dins la funció posa el valor concret en lloc de fer servir el paràmetre, i la recepta sempre fa el mateix encara que la cridin amb valors diferents.",
+    "idea_pizarra": "Una carta que comença «Estimada Maria» sempre serà per a la Maria. Com l'escrivim perquè serveixi per a qualsevol amic?",
+    "receta_refuerzo": "esmorzar_n1"
+  },
+  "CONDICION_INVERTIDA": {
+    "nombre": "Confon el camí del sí i el del si no",
+    "descripcion_profesor": "No lliga bé quina branca s'executa quan la condició es compleix i quina quan no, o fa la pregunta al revés.",
+    "idea_pizarra": "Si plou, agafo el paraigua; si no, les ulleres de sol. I si la pregunta fos «si fa sol»? Fem-ho amb la classe.",
+    "receta_refuerzo": "pasta_n1"
   }
 }

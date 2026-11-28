@@ -13,6 +13,7 @@ import sqlite3
 import pytest
 from asgi_client import ASGIClient
 
+from backend import db
 from backend.main import app
 
 
@@ -27,6 +28,7 @@ def client(tmp_path, monkeypatch):
             pass
 
     asyncio.run(arrancar())
+    db.asegurar_clase("3RB")  # v2.1: l'alumne només entra a classes que existeixen
     return ASGIClient(app), db_path
 
 

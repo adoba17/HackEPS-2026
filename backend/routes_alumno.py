@@ -1,182 +1,234 @@
-# Propietari: P3 (implementat amb autorització del equip) — rutes de l'alumne.
-"""GET /alumno i GET /alumno/cocina/{receta_id} (SPEC §5.5 i §5.7).
+# Propietari: P3 — rutes de routes_alumno (SPEC §5.5).
+"""GET /alumno (comandes) i GET /alumno/cocina/{receta_id} (joc d'una recepta).
 
-Només s'envia a la plantilla la versió pública de la recepta, sense regles,
-respostes ni pistes (§5.7). El progrés i les assignacions es llegeixen de la BD.
+A les plantilles només hi arriben `receta_publica()` i `aplanar()` (SPEC §5.7):
+mai regles, solucions ni textos de pistes.
 """
 
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 
-import core.motor as motor
-from backend import db
-from backend.routes_auth import usuario_desde_cookies
 from fastapi import APIRouter, Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
+import core.motor as motor
+from backend import adaptadas, cuentas, db, estadisticas
+from backend.routes_auth import cuenta_desde_cookies, usuario_desde_cookies
+
 BASE_DIR = Path(__file__).resolve().parent.parent
-router = APIRouter()
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+router = APIRouter()
 
-# Seqüència de la Secció 3: cadascuna s'obre en encertar l'anterior.
-_PROGRESO = ("crepes_n1", "crepes_n2", "crepes_n3")
-_REFUERZO = "batuts_2b"
+# Progressió (Secció 3 i 5.9): dins de cada lliçó del dia, cada nivell es
+# desbloqueja en encertar l'anterior. Les lliçons les tria el professor per classe.
 
-# Etiquetes de la barra d'exercicis (ids reals del contracte §5.2).
-_ETIQUETAS = {
-    "crepes_n1": ("1.1", "Crepes clàssiques"),
-    "crepes_n2": ("1.2", "Crepes amb bucle"),
-    "crepes_n3": ("1.3", "Crepes salades?"),
-    "batuts_2b": ("1.4", "Batuts de maduixa"),
-}
+
+def _lecciones_clase(class_code: str) -> list[dict]:
+    lecciones = []
+    for leccion_id in db.lecciones_de_clase(class_code):
+        try:
+            lecciones.append(motor.obtener_leccion(leccion_id))
+        except KeyError:
+            continue
+    return lecciones
+
+
+def _niveles(class_code: str) -> list[str]:
+    return [r for leccion in _lecciones_clase(class_code) for r in leccion["recetas"]]
+
+
+def _requisito(receta_id: str) -> str | None:
+    leccion = motor.leccion_de_receta(receta_id)
+    if leccion is None:
+        return None
+    i = leccion["recetas"].index(receta_id)
+    return leccion["recetas"][i - 1] if i > 0 else None
+
+
+def _tutorial(request: Request, clau: str) -> bool:
+    """Tutorial les primeres vegades (fins que el compte el marca com a vist) o amb ?tutorial=1."""
+    if request.query_params.get("tutorial") == "1":
+        return True
+    return cuentas.tutorial_pendiente(cuenta_desde_cookies(request), clau)
+
+
+def _polling() -> bool:
+    return os.environ.get("POLLING") == "1"
 
 
 def _alumno(request: Request) -> dict | None:
     usuario = usuario_desde_cookies(request)
-    return usuario if usuario is not None and usuario["role"] == "alumno" else None
+    if usuario is None or usuario["role"] != "alumno":
+        return None
+    return usuario
 
 
-def _completadas(alumno_id: int) -> set[str]:
-    with db._conexion(escritura=False) as conn:
-        filas = conn.execute(
-            """SELECT DISTINCT receta_id FROM intentos
-               WHERE alumno_id = ? AND correcto = 1""",
-            (int(alumno_id),),
-        ).fetchall()
-    return {fila["receta_id"] for fila in filas}
+def _a_inicio() -> RedirectResponse:
+    return RedirectResponse("/", status_code=303)
 
 
-def _asignadas(alumno_id: int) -> set[str]:
+def _estado_clase(usuario: dict) -> str:
+    """Estat de la classe de l'alumne (v2.1). Classes antigues sense fila: 'activa'."""
+    clase = db.obtener_clase(usuario["class_code"])
+    return clase["estado"] if clase else "activa"
+
+
+def _espera(request: Request, usuario: dict, estado: str):
+    """Sala d'espera (classe preparada) o pantalla de classe acabada."""
+    clase = db.obtener_clase(usuario["class_code"]) or {"codigo": usuario["class_code"], "nombre": usuario["class_code"]}
+    companys = [a["nombre"] for a in estadisticas.alumnos_tabla(usuario["class_code"])]
+    return templates.TemplateResponse(
+        request=request,
+        name="alumno/espera.html",
+        context={"usuario": usuario, "clase": clase, "estado": estado, "companys": companys,
+                 "acertadas": len(_acertadas(usuario["id"]) & set(_niveles(usuario["class_code"]))),
+                 "total_niveles": len(_niveles(usuario["class_code"]))},
+    )
+
+
+def _acertadas(alumno_id: int) -> set[str]:
     return {
         fila["receta_id"]
-        for fila in db.obtener_asignaciones_activas(int(alumno_id))
+        for fila in estadisticas.historial_alumno(alumno_id, limite=10000)
+        if fila["correcto"]
     }
 
 
-def _comandas(alumno_id: int) -> list[dict]:
-    """Tiquets de l'inici: estat real, amb la comanda especial si escau."""
-    recetas = {r["id"]: r for r in motor.cargar_recetas()["recetas"]}
-    completadas = _completadas(alumno_id)
-    asignadas = _asignadas(alumno_id)
-    comandas: list[dict] = []
+def _asignadas(alumno_id: int) -> list[str]:
+    """Comandes especials: assignacions actives i classes adaptades acceptades encara no fetes.
 
-    for indice, receta_id in enumerate(_PROGRESO):
-        receta = recetas.get(receta_id)
-        if receta is None:
-            continue
-        if receta_id in completadas:
-            estado = "completada"
-        elif indice == 0 or _PROGRESO[indice - 1] in completadas:
-            estado = "disponible"
-        else:
-            estado = "bloqueada"
-        comandas.append({
-            "receta_id": receta_id,
-            "titulo": receta["titulo"],
-            "nivel": receta["nivel"],
-            "tipo": receta["tipo"],
-            "estado": estado,
-            "especial": receta_id in asignadas,
-        })
-
-    receta = recetas.get(_REFUERZO)
-    if receta is not None and _REFUERZO in asignadas:
-        comandas.append({
-            "receta_id": _REFUERZO,
-            "titulo": receta["titulo"],
-            "nivel": receta["nivel"],
-            "tipo": receta["tipo"],
-            "estado": "completada" if _REFUERZO in completadas else "disponible",
-            "especial": True,
-        })
-    return comandas
+    Les adaptades segueixen el compte de l'alumne: si s'accepten en una classe ja
+    acabada, l'alumne les troba a la propera classe on entri.
+    """
+    asignadas = [a["receta_id"] for a in db.obtener_asignaciones_activas(alumno_id)]
+    cuenta = cuentas.cuenta_de_usuario(alumno_id)
+    files = cuentas.usuarios_de_cuenta(cuenta["id"]) if cuenta else [alumno_id]
+    adaptades = adaptadas.receptes_acceptades(files)
+    if adaptades:
+        fetes = set()
+        for fila in files:
+            fetes |= _acertadas(fila)
+        asignadas += [r for r in adaptades if r not in fetes]
+    return list(dict.fromkeys(asignadas))
 
 
-def _estrellas(comandas: list[dict]) -> dict:
-    """★ 0/8: dues estrelles per recepta acabada, dades reals de la BD."""
-    return {
-        "actual": 2 * sum(1 for c in comandas if c["estado"] == "completada"),
-        "total": 8,
-    }
+def _estado(receta_id: str, acertadas: set[str]) -> str:
+    if receta_id in acertadas:
+        return "completada"
+    requisito = _requisito(receta_id)
+    if requisito and requisito not in acertadas:
+        return "bloqueada"
+    return "disponible"
 
 
-def _nav_ejercicios(comandas: list[dict], activa: str | None = None) -> list[dict]:
-    """Barra de lliçons amb estat real; les bloquejades no tenen enllaç."""
-    navegacion = []
-    for c in comandas:
-        numero, titulo = _ETIQUETAS.get(c["receta_id"], ("", c["titulo"]))
-        navegacion.append({
-            "numero": numero,
-            "titulo": titulo,
-            "receta_id": c["receta_id"],
-            "estado": c["estado"],
-            "especial": c["especial"],
-            "activa": c["receta_id"] == activa,
-        })
-    return navegacion
+def _comanda(receta_id: str, estado: str, especial: bool) -> dict | None:
+    try:
+        receta = motor.obtener_receta(receta_id)
+    except KeyError:
+        return None
+    return {"receta_id": receta_id, "titulo": receta["titulo"], "nivel": receta["nivel"],
+            "tipo": receta["tipo"], "estado": estado, "especial": especial}
 
 
-def _accesible(alumno_id: int, receta_id: str) -> bool:
-    return any(
-        c["receta_id"] == receta_id and c["estado"] != "bloqueada"
-        for c in _comandas(alumno_id)
-    )
+def _lecciones_con_comandas(usuario: dict) -> list[dict]:
+    """Lliçons del dia amb les seves comandes (forma de §5.7 + agrupació per lliçó)."""
+    acertadas = _acertadas(usuario["id"])
+    resultado = []
+    for leccion in _lecciones_clase(usuario["class_code"]):
+        comandas = [c for c in (_comanda(r, _estado(r, acertadas), False) for r in leccion["recetas"]) if c]
+        resultado.append({**leccion, "comandas": comandas})
+    return resultado
+
+
+def _especiales(usuario: dict) -> list[dict]:
+    return [c for c in (_comanda(r, "disponible", True) for r in _asignadas(usuario["id"])) if c]
+
+
+def _comandas(usuario: dict) -> list[dict]:
+    """Llista plana de §5.7: primer les especials del xef, després les de les lliçons."""
+    return _especiales(usuario) + [c for l in _lecciones_con_comandas(usuario) for c in l["comandas"]]
 
 
 @router.get("/alumno")
-def inicio_alumno(request: Request) -> Response:
+def inicio_alumno(request: Request):
+    """Comandes de l'alumne. Amb HX-Request retorna només la llista (#comandas)."""
     usuario = _alumno(request)
     if usuario is None:
-        return RedirectResponse("/", status_code=303)
-    comandas = _comandas(usuario["id"])
-    return templates.TemplateResponse(
-        request=request,
-        name="alumno/inicio.html",
-        context={
-            "usuario": usuario,
-            "polling": os.environ.get("POLLING") == "1",
-            "comandas": comandas,
-            "estrellas": _estrellas(comandas),
-            "nav_ejercicios": _nav_ejercicios(comandas),
-            "proximos_dias": motor.cargar_recetas().get("proximos_dias", []),
-        },
-    )
+        return _a_inicio()
+    estado = _estado_clase(usuario)
+    if estado != "activa":
+        return _espera(request, usuario, estado)
+    context = {
+        "usuario": usuario,
+        "comandas": _comandas(usuario),
+        "especiales": _especiales(usuario),
+        "lecciones": _lecciones_con_comandas(usuario),
+        "altres_lecciones": [l for l in motor.cargar_lecciones()["lecciones"]
+                             if l["id"] not in db.lecciones_de_clase(usuario["class_code"])],
+        "tutorial": _tutorial(request, "alumno_inicio"),
+        "polling": _polling(),
+    }
+    nombre = "alumno/_comandas.html" if request.headers.get("hx-request") else "alumno/inicio.html"
+    return templates.TemplateResponse(request=request, name=nombre, context=context)
+
+
+def _accesible(receta_id: str, usuario: dict) -> bool:
+    if receta_id in _asignadas(usuario["id"]):
+        return True
+    if receta_id in _niveles(usuario["class_code"]):
+        return _estado(receta_id, _acertadas(usuario["id"])) != "bloqueada"
+    return False
 
 
 @router.get("/alumno/cocina/{receta_id}")
-def cocina(request: Request, receta_id: str) -> Response:
+def cocina(receta_id: str, request: Request):
+    """Joc d'una recepta. Només s'envien receta_publica() i aplanar()."""
     usuario = _alumno(request)
     if usuario is None:
-        return RedirectResponse("/", status_code=303)
+        return _a_inicio()
+    if _estado_clase(usuario) != "activa":
+        return RedirectResponse("/alumno", status_code=303)
     try:
-        receta_completa = motor.obtener_receta(receta_id)
+        receta = motor.obtener_receta(receta_id)
     except KeyError:
         return RedirectResponse("/alumno", status_code=303)
-    if not _accesible(usuario["id"], receta_id):
+    if not _accesible(receta_id, usuario):
         return RedirectResponse("/alumno", status_code=303)
 
-    lineas = motor.aplanar(receta_completa["programa"])
-    if receta_completa.get("tipo") == "ordenar" and receta_completa.get("orden_inicial"):
-        por_id = {linea["bloque_id"]: linea for linea in lineas}
-        lineas = [
-            por_id[bloque_id] for bloque_id in receta_completa["orden_inicial"]
-            if bloque_id in por_id
-        ]
+    publica = motor.receta_publica(receta)
+    if receta["tipo"] == "ordenar" and receta.get("orden_inicial"):
+        # A ordenar, l'ordre del programa és la solució: la plantilla només el
+        # rep barrejat (orden_inicial), tant als blocs com a les línies.
+        por_id = {b["id"]: b for b in publica["programa"]}
+        publica["programa"] = [por_id[i] for i in receta["orden_inicial"] if i in por_id]
+    if publica.get("piezas"):
+        # A encaixar, els blocs per arrossegar es barregen (sempre igual per a cada recepta).
+        publica["piezas"] = sorted(
+            publica["piezas"], key=lambda p: hashlib.md5(f"{receta_id}:{p['id']}".encode()).hexdigest()
+        )
 
-    comandas = _comandas(usuario["id"])
+    leccion = motor.leccion_de_receta(receta_id)
+    if leccion is not None:
+        acertadas = _acertadas(usuario["id"])
+        barra = [c for c in (_comanda(r, _estado(r, acertadas), False) for r in leccion["recetas"]) if c]
+    else:
+        barra = []
+
     return templates.TemplateResponse(
         request=request,
         name="alumno/cocina.html",
         context={
             "usuario": usuario,
-            "polling": os.environ.get("POLLING") == "1",
-            "receta": motor.receta_publica(receta_completa),
-            "lineas": lineas,
-            "comandas": comandas,
-            "estrellas": _estrellas(comandas),
-            "nav_ejercicios": _nav_ejercicios(comandas, activa=receta_id),
+            "receta": publica,
+            "lineas": motor.aplanar(publica["programa"]),
+            # Mateixa forma que a inicio.html (§5.7), per a la barra de nivells:
+            # els nivells de la lliçó d'aquesta recepta i les comandes especials.
+            "comandas": barra + _especiales(usuario),
+            "leccion": leccion,
+            "tutorial": _tutorial(request, "alumno_cocina"),
         },
     )

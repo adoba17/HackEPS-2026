@@ -1,0 +1,39 @@
+{# Propietari: P3 — tiquets de comanda (contingut de #comandas).
+   Variables: comandas (§5.7, llista plana), especiales i lecciones (v2.1: agrupades per lliçó). #}
+{% set tipos = {"ordenar": "Ordenar els passos", "completar": "Completar la recepta", "depurar": "Trobar l'error", "encaixar": "Arrossegar blocs"} %}
+
+{% macro tiquet(c) -%}
+<li class="tiquet tiquet--{{ c.estado }}{% if c.especial %} tiquet--especial{% endif %}">
+  {% if c.especial %}<span class="tiquet__cinta">⭐ Comanda especial del xef</span>{% endif %}
+  <div class="tiquet__cap">
+    <span class="tiquet__nivell">Nivell {{ c.nivel }}{% if c.especial %}B{% endif %}</span>
+    <span class="tiquet__estat">
+      {% if c.estado == "completada" %}✔ Feta{% elif c.estado == "bloqueada" %}🔒 Bloquejada{% else %}🍽 Per fer{% endif %}
+    </span>
+  </div>
+  <h3 class="tiquet__titol">{{ c.titulo }}</h3>
+  <p class="tiquet__tipus">{{ tipos.get(c.tipo, c.tipo) }}</p>
+  {% if c.estado == "bloqueada" %}
+    <span class="boto boto--desactivat" aria-disabled="true">Encara no</span>
+  {% else %}
+    <a class="boto {% if c.especial %}boto--daurat{% else %}boto--verd{% endif %}" href="/alumno/cocina/{{ c.receta_id }}">
+      {% if c.estado == "completada" %}Tornar a cuinar{% else %}A cuinar!{% endif %}
+    </a>
+  {% endif %}
+</li>
+{%- endmacro %}
+
+{% if lecciones is defined %}
+  {% if especiales %}
+  <ul class="tiquets tiquets--especials">{% for c in especiales %}{{ tiquet(c) }}{% endfor %}</ul>
+  {% endif %}
+  {% for l in lecciones %}
+  <section class="leccio">
+    <h3 class="leccio__titol"><span aria-hidden="true">{{ l.icona }}</span> {{ l.titulo }}</h3>
+    <p class="leccio__desc">{{ l.descripcion }}</p>
+    <ul class="tiquets">{% for c in l.comandas %}{{ tiquet(c) }}{% endfor %}</ul>
+  </section>
+  {% endfor %}
+{% else %}
+  <ul class="tiquets">{% for c in comandas %}{{ tiquet(c) }}{% endfor %}</ul>
+{% endif %}

@@ -1,529 +1,240 @@
-// Propietari: P3 — SSE, polling opcional i interacció dels blocs (sense React).
+// Propietari: P3 — escolta SSE i dispara events HTMX; serialitza la resposta de la cuina.
+// Cap resultat es calcula aquí: només es mou el que l'alumne ordena o arrossega i
+// s'envia el que ha triat. L'animació dels frames és tota CSS (resultado.html).
 (function () {
-  const body = document.body;
-  const profesor = body.dataset.role === "profesor";
-  const alumno = body.dataset.role === "alumno";
+  "use strict";
+  var body = document.body;
 
-  // Pla B (SPEC §8): POLLING=1 refresca cada 5 s, sense tocar l'informe obert.
-  function activarPolling() {
-    if (body.dataset.polling !== "1" || !window.htmx) return;
-    setInterval(() => {
-      const panel = document.getElementById("panel");
-      if (panel && profesor && body.dataset.tabActiva !== "informe") {
-        htmx.trigger(panel, "refrescar-panel");
-      }
-      const comandas = document.getElementById("comandas");
-      if (comandas && alumno) htmx.trigger(body, "refrescar-comandas");
-    }, 5000);
-  }
-
-  // SSE: el professor refresca el panell; l'alumne refresca les comandes.
-  function activarStream() {
-    if (!body.dataset.role || !body.dataset.classCode || !window.EventSource) return;
-    const url = "/api/stream?class_code=" + encodeURIComponent(body.dataset.classCode);
-    const source = new EventSource(url);
-    source.addEventListener("nuevo_intento", () => {
-      const panel = document.getElementById("panel");
-      if (profesor && panel && window.htmx && body.dataset.tabActiva !== "informe") {
-        htmx.trigger(panel, "refrescar-panel");
-      }
-    });
-    source.addEventListener("nueva_asignacion", (event) => {
-      if (!alumno || !window.htmx) return;
-      try {
-        const data = JSON.parse(event.data);
-        if ((data.alumno_ids || []).map(String).includes(body.dataset.userId)) {
-          htmx.trigger(body, "refrescar-comandas");
-          toast("Nova comanda del professor: " + (data.titulo || "recepta de reforç"));
-        }
-      } catch (e) { /* event ignorat */ }
-    });
-    // Estat de la lliçó (pausa, represa i final) envoyat pel professor.
-    source.addEventListener("estado_licion", (event) => {
-      if (!alumno) return;
-      try {
-        const data = JSON.parse(event.data);
-        const banner = document.getElementById("estat-llicio");
-        if (banner) {
-          banner.textContent = data.mensaje || "Canvi d'estat de la lliçó.";
-          banner.hidden = false;
-        }
-        body.dataset.llicio = data.estado || "";
-        toast(data.mensaje || "La lliçó ha canviat d'estat.");
-      } catch (e) { /* event ignorat */ }
-    });
-  }
-
-  function avisar(form, text) {
-    const aviso = form.querySelector(".aviso-js");
-    if (aviso) { aviso.textContent = text; aviso.hidden = false; }
-  }
-
-  // So local (Web Audio), sense fitxers ni xarxa; es pot silenciar.
-  function playSound(tipo) {
-    if (body.dataset.sonido === "silenciat") return;
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const ahora = ctx.currentTime;
-      osc.connect(gain); gain.connect(ctx.destination);
-      osc.type = tipo === "fail" ? "sawtooth" : "sine";
-      osc.frequency.setValueAtTime(tipo === "fail" ? 220 : 520, ahora);
-      if (tipo === "win") osc.frequency.exponentialRampToValueAtTime(880, ahora + 0.22);
-      gain.gain.setValueAtTime(0.08, ahora);
-      gain.gain.exponentialRampToValueAtTime(0.001, ahora + 0.24);
-      osc.start(ahora); osc.stop(ahora + 0.25);
-    } catch (e) { /* so opcional */ }
-  }
-
-  function marcar(boton, grupo) {
-    const form = boton.closest("form");
-    if (!form) return;
-    form.querySelectorAll('[data-grupo="' + grupo + '"]').forEach((b) => {
-      b.setAttribute("aria-pressed", String(b === boton));
-    });
-  }
-
-  // --- Professor: cronòmetre, avisos i accions locals -----------------------
-  function iniciarRelotge() {
-    const rellotge = document.querySelector("[data-cronometre]");
-    if (!rellotge || !profesor) return;
-    const inici = Date.now();
-    let pausat = false;
-    let acabat = false;
-    let segons = 0;
-    const pintar = () => {
-      rellotge.textContent = String(Math.floor(segons / 60)).padStart(2, "0") + ":" +
-        String(segons % 60).padStart(2, "0");
-    };
-    setInterval(() => {
-      if (pausat || acabat) return;
-      segons = Math.floor((Date.now() - inici) / 1000);
-      pintar();
-    }, 1000);
-    body.dataset.relotge = "en_curs";
-    body.addEventListener("accio-professor", (event) => {
-      const accio = event.detail;
-      if (accio === "pausa") {
-        if (acabat) return;
-        pausat = !pausat;
-        body.dataset.relotge = pausat ? "pausat" : "en_curs";
-        toast(pausat ? "Lliçó en pausa" : "Lliçó represa");
-      } else if (accio === "acabar") {
-        acabat = true;
-        body.dataset.relotge = "acabat";
-        toast("Lliçó acabada. Bon treball!");
-      }
-    });
-  }
-
-  function filtrarAvisos() {
-    const mode = body.dataset.avisos || "pendents";
-    document.querySelectorAll(".aviso").forEach((aviso) => {
-      aviso.hidden = mode === "pendents" && aviso.dataset.visto === "1";
-    });
-  }
-
-  function actualizarContadorAvisos() {
-    const contador = document.querySelector("[data-avisos-pendents]");
-    if (contador) contador.textContent = String(
-      document.querySelectorAll('.aviso[data-visto="0"]').length
-    );
-  }
-
-  function toast(text) {
-    const desti = document.getElementById("toast");
-    if (desti) desti.textContent = text;
-  }
-
-  // --- Alumne: paleta i programa -------------------------------------------
-  function icono(accion) {
-    return accion === "anadir" ? "🥣" : accion === "calentar" ? "🔥" :
-      accion === "servir" ? "🍽️" : "🔁";
-  }
-
-  function nuevoBloque(tile) {
-    const bloque = document.createElement("div");
-    bloque.className = "bloque bloque--" + (tile.dataset.accion || "paso");
-    bloque.dataset.bloque = tile.dataset.paletteBloque || "";
-    bloque.dataset.texto = tile.dataset.texto || "";
-    bloque.dataset.accion = tile.dataset.accion || "";
-    bloque.innerHTML = '<span class="bloque__icono" aria-hidden="true">' + icono(bloque.dataset.accion) +
-      '</span><span class="bloque__texto"></span><span class="bloque__actions">' +
-      '<button type="button" class="icon-btn" data-action="mover" data-dir="up" aria-label="Pujar">↑</button>' +
-      '<button type="button" class="icon-btn" data-action="mover" data-dir="down" aria-label="Baixar">↓</button>' +
-      '<button type="button" class="icon-btn" data-action="quitar" aria-label="Treure">✕</button></span>';
-    bloque.querySelector(".bloque__texto").textContent = bloque.dataset.texto;
-    return bloque;
-  }
-
-  function anadirBloque(form, tile) {
-    const programa = form.querySelector("#programa");
-    if (!programa) return;
-    const id = tile.dataset.paletteBloque;
-    if (id && programa.querySelector('[data-bloque="' + id + '"]')) {
-      avisar(form, "Aquest bloc ja és al teu programa.");
-      return;
-    }
-    programa.appendChild(nuevoBloque(tile));
-    playSound("add");
-    const aviso = form.querySelector(".aviso-js");
-    if (aviso) aviso.hidden = true;
-  }
-
-  function responder(form) {
-    const tipo = form.dataset.tipo;
-    if (tipo === "ordenar") {
-      const orden = Array.from(form.querySelectorAll("#programa .bloque[data-bloque]"))
-        .map((n) => n.dataset.bloque);
-      if (orden.length !== Number(form.dataset.numBloques || orden.length) ||
-          new Set(orden).size !== orden.length) {
-        avisar(form, "Posa tots els passos al programa, sense repetir-ne cap.");
-        return null;
-      }
-      return { orden: orden };
-    }
-    if (tipo === "completar") {
-      const hueco = form.querySelector("#programa .bloque--hueco[data-hueco]");
-      if (!hueco) { avisar(form, "No trobo el bucle per completar."); return null; }
-      const valor = Number(hueco.dataset.valor);
-      if (!Number.isFinite(valor)) { avisar(form, "Tria un número per al bucle abans de cuinar."); return null; }
-      const huecos = {};
-      huecos[hueco.dataset.hueco] = valor;
-      return { huecos: huecos };
-    }
-    const linea = form.querySelector('[data-grupo="linea"][aria-pressed="true"]');
-    const arreglo = form.querySelector('[data-grupo="arreglo"][aria-pressed="true"]');
-    if (!linea || !arreglo) { avisar(form, "Tria la línia i com arreglar-la abans de cuinar."); return null; }
-    return { linea: linea.dataset.linea, arreglo: arreglo.dataset.arreglo };
-  }
-
-  function cambiarValor(boton) {
-    const hueco = boton.closest(".bloque--hueco");
-    if (!hueco) return;
-    let opciones = [];
-    try { opciones = JSON.parse(hueco.dataset.opciones || "[]"); } catch (e) { opciones = []; }
-    if (!opciones.length) return;
-    const actual = opciones.indexOf(Number(hueco.dataset.valor));
-    const siguiente = (actual + (boton.dataset.dir === "up" ? 1 : opciones.length - 1)) % opciones.length;
-    hueco.dataset.valor = String(opciones[siguiente]);
-    const texto = hueco.querySelector("[data-valor-texto]");
-    if (texto) texto.textContent = String(opciones[siguiente]);
-  }
-
-  function moverBloque(boton) {
-    const bloque = boton.closest(".bloque");
-    const contenedor = bloque && bloque.parentElement;
-    const otra = boton.dataset.dir === "up" ? bloque.previousElementSibling : bloque.nextElementSibling;
-    if (contenedor && otra && otra.classList.contains("bloque")) {
-      if (boton.dataset.dir === "up") contenedor.insertBefore(bloque, otra);
-      else contenedor.insertBefore(otra, bloque);
-    }
-  }
-
-  document.addEventListener("click", (event) => {
-    // Pestanyes del professor (i acció ràpida des d'un avís).
-    const pestanya = event.target.closest("[data-tab]");
-    if (pestanya && window.htmx) {
-      document.querySelectorAll("[data-tab]").forEach((b) => {
-        b.classList.toggle("is-on", b === pestanya);
+  // 1. SSE (Secció 5.7 i 5.8). Si falla, el pla B és el polling (POLLING=1).
+  var classe = body.dataset.classCode;
+  if (classe && window.EventSource) {
+    var fonts = new EventSource("/api/stream?class_code=" + encodeURIComponent(classe));
+    ["nuevo_intento", "alumno_unido"].forEach(function (nom) {
+      fonts.addEventListener(nom, function () {
+        if (body.dataset.role === "profesor") htmx.trigger(body, "refrescar-panel");
       });
-      body.dataset.tabActiva = pestanya.dataset.tab;
-      const panel = document.getElementById("panel");
-      if (panel) {
-        panel.setAttribute("hx-get", "/profesor/fragmento/" + pestanya.dataset.tab);
-        htmx.trigger(panel, "refrescar-panel");
-      }
-      const idAlumne = pestanya.dataset.obrirAlumne;
-      if (idAlumne) {
-        const fila = document.querySelector('[data-alumno-id="' + idAlumne + '"]');
-        if (fila) fila.scrollIntoView({ block: "center", behavior: "smooth" });
-      }
-      return;
-    }
-
-    const filtre = event.target.closest("[data-aviso-tab]");
-    if (filtre) {
-      body.dataset.avisos = filtre.dataset.avisoTab;
-      document.querySelectorAll("[data-aviso-tab]").forEach((b) => {
-        b.classList.toggle("is-on", b === filtre);
+    });
+    ["clase_iniciada", "clase_cerrada"].forEach(function (nom) {
+      fonts.addEventListener(nom, function () {
+        if (body.dataset.role === "alumno") window.location.reload();
       });
-      filtrarAvisos();
-      return;
-    }
-
-    const boton = event.target.closest("[data-action]");
-    if (!boton) return;
-    const accion = boton.dataset.action;
-    const aviso = boton.closest(".aviso");
-    const form = boton.closest("form");
-
-    if (accion === "modo") {
-      if (boton.dataset.href) window.location.href = boton.dataset.href;
-      return;
-    }
-    if (accion === "sonido") {
-      const silenciado = body.dataset.sonido === "silenciat";
-      body.dataset.sonido = silenciado ? "actiu" : "silenciat";
-      boton.textContent = silenciado ? "🔊" : "🔇";
-      boton.setAttribute("title", silenciado ? "Silencia el so" : "Activa el so");
-      return;
-    }
-    if (accion === "pista") {
-      const destino = boton.getAttribute("hx-post");
-      if (destino && window.htmx) htmx.trigger(boton, "click");
-      else toast("Cuina primer per demanar una pista.");
-      return;
-    }
-
-    if (accion === "pausa" || accion === "acabar") {
-      body.dispatchEvent(new CustomEvent("accio-professor", { detail: accion }));
-      const icono = accion === "pausa" ? (body.dataset.relotge === "pausat" ? "▶ Continuar" : "⏸ Pausa") : "⏹ Acabar lliçó";
-      boton.textContent = icono;
-
-      const formLlicio = document.getElementById("form-llicio");
-      const accionInput = document.getElementById("accion-llicio");
-      if (formLlicio && accionInput && window.htmx) {
-        accionInput.value = accion === "acabar"
-          ? "acabar"
-          : (body.dataset.relotge === "pausat" ? "pausa" : "reanudar");
-        if (accion === "acabar") {
-          const panel = document.getElementById("panel");
-          document.querySelectorAll("[data-tab]").forEach((b) => {
-            b.classList.toggle("is-on", b.dataset.tab === "informe");
-          });
-          body.dataset.tabActiva = "informe";
-          if (panel) panel.setAttribute("hx-get", "/profesor/fragmento/informe");
-          formLlicio.setAttribute("hx-target", "#panel");
-          toast("Acabant la lliçó…");
-        } else {
-          formLlicio.setAttribute("hx-target", "#estat-professor");
-        }
-        htmx.trigger(formLlicio, "submit");
+    });
+    fonts.addEventListener("lecciones_cambiadas", function () {
+      if (body.dataset.role === "alumno") htmx.trigger(body, "refrescar-comandas");
+    });
+    fonts.addEventListener("nueva_asignacion", function (e) {
+      var dades = {};
+      try { dades = JSON.parse(e.data); } catch (err) { return; }
+      var ids = (dades.alumno_ids || []).map(String);
+      if (body.dataset.role === "alumno" && ids.indexOf(body.dataset.userId) !== -1) {
+        htmx.trigger(body, "refrescar-comandas");
       }
-      return;
-    }
-    if (accion === "vist" && aviso) {
-      aviso.dataset.visto = aviso.dataset.visto === "1" ? "0" : "1";
-      actualizarContadorAvisos();
-      filtrarAvisos();
-      return;
-    }
-    if (accion === "idea-pizarra" && aviso) {
-      const idea = aviso.querySelector(".idea");
-      if (idea) idea.hidden = !idea.hidden;
-      return;
-    }
-    if (!form) return;
+    });
+  }
 
-    if (accion === "mover") moverBloque(boton);
-    else if (accion === "quitar") {
-      const bloque = boton.closest(".bloque");
-      if (bloque) bloque.remove();
-    } else if (accion === "valor") cambiarValor(boton);
-    else if (accion === "elegir") marcar(boton, boton.dataset.grupo);
-    else if (accion === "descartar") {
-      const contenedor = document.getElementById("informe");
-      if (contenedor) {
-        contenedor.innerHTML = '<div class="speech speech--pista"><div class="speech__title">Proposta descartada</div>' +
-          '<div class="speech__text">Tothom segueix el pla normal. Pots generar un altre informe quan vulguis.</div></div>';
-      }
-    } else if (accion === "velocidad") {
-      const velocidades = ["1", "1.5", "2", "0.5"];
-      const i = velocidades.indexOf(form.dataset.velocidad || "1");
-      form.dataset.velocidad = velocidades[(i + 1) % velocidades.length];
-      boton.textContent = form.dataset.velocidad + "x";
-    } else if (accion === "reiniciar") {
-      if (form.dataset.ordenInicial) {
-        const programa = form.querySelector("#programa");
-        if (programa) programa.innerHTML = form.dataset.ordenInicial;
-        form.querySelectorAll('[data-grupo]').forEach((b) => b.setAttribute("aria-pressed", "false"));
-        form.querySelectorAll(".bloque--hueco").forEach((h) => {
-          const opciones = JSON.parse(h.dataset.opciones || "[]");
-          if (opciones.length) {
-            h.dataset.valor = String(opciones[0]);
-            const t = h.querySelector("[data-valor-texto]");
-            if (t) t.textContent = String(opciones[0]);
-          }
-        });
-      }
-      const aviso = form.querySelector(".aviso-js");
-      if (aviso) aviso.hidden = true;
-    } else if (accion === "buidar") {
-      const programa = form.querySelector("#programa");
-      if (programa) programa.innerHTML = "";
-      form.querySelectorAll('[data-grupo]').forEach((b) => b.setAttribute("aria-pressed", "false"));
-    } else if (accion === "cuinar") {
-      iniciar(form);
-      const respuesta = responder(form);
-      if (!respuesta) return;
-      const avisoError = form.querySelector(".aviso-js");
-      if (avisoError) avisoError.hidden = true;
-      form.querySelector('[name="respuesta_json"]').value = JSON.stringify(respuesta);
-      const duracion = Math.max(1, Math.round((Date.now() - Number(form.dataset.inici)) / 1000));
-      form.querySelector('[name="segundos"]').value = String(duracion);
-      if (window.htmx) htmx.trigger(form, "submit");
-      else form.submit();
-    }
-  });
-
-  // Paleta de blocs: pestanyes, clic i arrossegament.
-  document.addEventListener("click", (event) => {
-    const tab = event.target.closest("[data-palette-tab]");
-    if (tab) {
-      document.querySelectorAll("[data-palette-tab]").forEach((b) => b.classList.toggle("is-on", b === tab));
-      document.querySelectorAll(".palette-tile").forEach((tile) => {
-        tile.hidden = tile.dataset.categoria !== tab.dataset.paletteTab;
+  // 2. Ordenar: ▲/▼ mouen el bloc (amb els de dins) i la recepta i el Python el segueixen.
+  function ordreBlocs() {
+    return Array.prototype.map.call(
+      document.querySelectorAll("#receta > .bloc--arrel"),
+      function (b) { return b.dataset.bloqueId; });
+  }
+  function sincronitza(contenidor) {
+    if (!contenidor) return;
+    ordreBlocs().forEach(function (id) {
+      contenidor.querySelectorAll('[data-grup="' + id + '"]').forEach(function (n) {
+        contenidor.appendChild(n);
       });
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var boto = e.target.closest("[data-moure]");
+    if (!boto) return;
+    var bloc = boto.closest(".bloc--arrel");
+    if (boto.dataset.moure === "amunt" && bloc.previousElementSibling) {
+      bloc.parentNode.insertBefore(bloc, bloc.previousElementSibling);
+    } else if (boto.dataset.moure === "avall" && bloc.nextElementSibling) {
+      bloc.parentNode.insertBefore(bloc.nextElementSibling, bloc);
+    } else {
       return;
     }
-    const tile = event.target.closest("[data-palette-bloque]");
-    if (tile) {
-      const form = tile.closest("form");
-      if (form) anadirBloque(form, tile);
-    }
+    sincronitza(document.getElementById("llibreta"));
+    sincronitza(document.getElementById("python-programa"));
+    boto.focus();
   });
 
-  document.addEventListener("dragstart", (event) => {
-    const tile = event.target.closest("[data-palette-bloque]");
-    if (tile && event.dataTransfer) event.dataTransfer.setData("text/plain", tile.dataset.paletteBloque);
-  });
-  document.addEventListener("dragover", (event) => {
-    if (event.target.closest("#programa")) event.preventDefault();
-  });
-  document.addEventListener("drop", (event) => {
-    const programa = event.target.closest("#programa");
-    if (!programa || !event.dataTransfer) return;
-    event.preventDefault();
-    const id = event.dataTransfer.getData("text/plain");
-    const tile = document.querySelector('[data-palette-bloque="' + id + '"]');
-    const form = programa.closest("form");
-    if (tile && form) anadirBloque(form, tile);
-  });
+  // 3. Encaixar: arrossegar blocs als forats (o tocar un bloc i després el forat).
+  var paleta = document.getElementById("peces");
+  var triada = null;  // bloc seleccionat amb un toc o el teclat
 
-  // Animació de l'olla i il·luminació dels passos, seguint els frames del resultat.
-  let temporitzador = null;
-  function lineaDe(id) {
-    return Array.from(document.querySelectorAll("#receta .linea[data-bloque]"))
-      .find((n) => n.dataset.bloque === id);
+  function mostraForat(forat) {
+    var hueco = forat.dataset.hueco, peca = forat.querySelector(".peca");
+    var linia = document.querySelector('[data-hueco-linia="' + hueco + '"]');
+    var py = document.querySelector('[data-hueco-py="' + hueco + '"]');
+    var li = linia && linia.closest("[data-bloque-id]");
+    var spanPy = py && py.closest(".py");
+    if (linia) linia.textContent = peca ? peca.querySelector(".bloc__text").textContent : "[ arrossega un bloc ]";
+    if (py) py.textContent = peca ? peca.dataset.py : "# (forat)";
+    // Perquè el bloc posat brilli a la recepta i al Python quan es cuina.
+    var id = peca ? peca.dataset.pieza : forat.dataset.bloqueId;
+    if (li) li.dataset.bloqueId = id;
+    if (spanPy) spanPy.dataset.bloqueId = id;
+    forat.classList.toggle("forat-drop--ple", !!peca);
   }
-  function netejaActives() {
-    document.querySelectorAll(".linea--activa").forEach((n) => n.classList.remove("linea--activa"));
+  function tornaAPaleta(peca) {
+    var forat = peca.closest(".forat-drop");
+    paleta.appendChild(peca);
+    if (forat) mostraForat(forat);
   }
-  function netejaLinees() {
-    netejaActives();
-    document.querySelectorAll(".linea--error").forEach((n) => n.classList.remove("linea--error"));
+  function posa(peca, forat) {
+    var anterior = forat.querySelector(".peca");
+    if (anterior && anterior !== peca) tornaAPaleta(anterior);
+    var origen = peca.closest(".forat-drop");
+    forat.appendChild(peca);
+    if (origen && origen !== forat) mostraForat(origen);
+    mostraForat(forat);
+    var avis = document.getElementById("avis-forats");
+    if (avis) avis.hidden = true;
   }
-  document.addEventListener("htmx:afterSwap", (event) => {
-    if (event.target && event.target.id === "panel") {
-      actualizarContadorAvisos();
-      filtrarAvisos();
-      return;
+  function selecciona(peca) {
+    if (triada) triada.classList.remove("peca--triada");
+    triada = peca && peca !== triada ? peca : null;
+    if (triada) triada.classList.add("peca--triada");
+  }
+  if (paleta) {
+    document.addEventListener("dragstart", function (e) {
+      var peca = e.target.closest && e.target.closest(".peca");
+      if (!peca) return;
+      e.dataTransfer.setData("text/plain", peca.dataset.pieza);
+      e.dataTransfer.effectAllowed = "move";
+      peca.classList.add("peca--arrossegant");
+    });
+    document.addEventListener("dragend", function (e) {
+      var peca = e.target.closest && e.target.closest(".peca");
+      if (peca) peca.classList.remove("peca--arrossegant");
+      document.querySelectorAll(".forat-drop--sobre").forEach(function (f) { f.classList.remove("forat-drop--sobre"); });
+    });
+    document.addEventListener("dragover", function (e) {
+      var zona = e.target.closest && e.target.closest(".forat-drop, #peces");
+      if (!zona) return;
+      e.preventDefault();
+      if (zona.classList.contains("forat-drop")) zona.classList.add("forat-drop--sobre");
+    });
+    document.addEventListener("dragleave", function (e) {
+      var zona = e.target.closest && e.target.closest(".forat-drop");
+      if (zona) zona.classList.remove("forat-drop--sobre");
+    });
+    document.addEventListener("drop", function (e) {
+      var zona = e.target.closest && e.target.closest(".forat-drop, #peces");
+      if (!zona) return;
+      e.preventDefault();
+      var peca = document.querySelector('.peca[data-pieza="' + e.dataTransfer.getData("text/plain") + '"]');
+      if (!peca) return;
+      if (zona.id === "peces") tornaAPaleta(peca); else posa(peca, zona);
+      zona.classList.remove("forat-drop--sobre");
+      selecciona(null);
+    });
+    function activa(e) {
+      var peca = e.target.closest(".peca");
+      var forat = e.target.closest(".forat-drop");
+      if (peca && peca.closest(".forat-drop")) { tornaAPaleta(peca); selecciona(null); return; }
+      if (peca) { selecciona(peca); return; }
+      if (forat && triada) { posa(triada, forat); selecciona(null); }
     }
-    if (event.target && event.target.id === "pista") {
-      const burbuja = event.target.querySelector(".burbuja[data-quedan]");
-      if (burbuja) {
-        const restants = document.querySelector("[data-pistes-restants]");
-        if (restants) restants.textContent = burbuja.dataset.quedan;
+    document.addEventListener("click", function (e) {
+      if (e.target.closest("#receta, #peces")) activa(e);
+    });
+    document.addEventListener("keydown", function (e) {
+      if ((e.key === "Enter" || e.key === " ") && e.target.closest(".peca, .forat-drop")) {
+        e.preventDefault();
+        activa(e);
       }
-      return;
-    }
-    if (!event.target || event.target.id !== "resultado") return;
-    const olla = document.getElementById("olla");
-    const frames = Array.from(event.target.querySelectorAll(".frame[data-olla]"));
-    const cap = event.target.firstElementChild;
-    const acierto = !!event.target.querySelector(".speech--ok");
-    const verPython = document.querySelector("[data-ver-python]");
-    if (verPython) {
-      verPython.disabled = !acierto;
-      verPython.title = acierto ? "Mostra el codi Python de la recepta" : "Disponible quan acabis la recepta";
-    }
-    document.querySelectorAll(".python-box").forEach((caja) => { caja.hidden = true; });
-    const botonPista = document.getElementById("btn-pista");
-    const accionPista = event.target.querySelector('[hx-post$="/pista"]');
-    if (botonPista) {
-      if (accionPista) {
-        botonPista.setAttribute("hx-post", accionPista.getAttribute("hx-post"));
-        botonPista.setAttribute("hx-target", "#pista");
-        botonPista.setAttribute("hx-swap", "innerHTML");
-        botonPista.disabled = false;
-        if (window.htmx) htmx.process(botonPista);
-      } else {
-        botonPista.removeAttribute("hx-post");
-        botonPista.disabled = true;
-      }
-    }
-    if (acierto) playSound("win");
-    const restants = document.querySelector("[data-pistes-restants]");
-    if (restants) restants.textContent = "3";
-    if (temporitzador) clearInterval(temporitzador);
-    netejaLinees();
-    if (cap && cap.dataset.tipo !== "depurar" && cap.dataset.lineaError) {
-      const culpable = lineaDe(cap.dataset.lineaError);
-      if (culpable) culpable.classList.add("linea--error");
-    }
-    if (!olla || !frames.length) return;
-    const form = document.getElementById("formulario-cuina");
-    const velocidad = Number((form && form.dataset.velocidad) || 1) || 1;
-    let i = 0;
-    const pintar = () => {
-      const frame = frames[i];
-      olla.className = "olla olla--" + frame.dataset.olla;
-      if (cap && cap.dataset.tipo !== "depurar") {
-        netejaActives();
-        const actual = frame.dataset.bloque && lineaDe(frame.dataset.bloque);
-        if (actual) actual.classList.add("linea--activa");
-      }
-    };
-    pintar();
-    temporitzador = setInterval(() => {
-      i += 1;
-      if (i >= frames.length) { clearInterval(temporitzador); temporitzador = null; return; }
-      pintar();
-    }, 600 / velocidad);
-  });
-
-  document.addEventListener("htmx:beforeRequest", (event) => {
-    if (event.target && event.target.id === "formulario-cuina") {
-      if (temporitzador) { clearInterval(temporitzador); temporitzador = null; }
-      netejaLinees();
-      const olla = document.getElementById("olla");
-      if (olla) olla.className = "olla olla--vacia";
-    }
-  });
-
-  document.addEventListener("click", (event) => {
-    const boton = event.target.closest("[data-ver-python]");
-    if (!boton || boton.disabled) return;
-    const cajas = document.querySelectorAll(".python-box");
-    if (!cajas.length) return;
-    const visible = Array.from(cajas).some((caja) => !caja.hidden);
-    cajas.forEach((caja) => { caja.hidden = visible; });
-    if (!visible) cajas[0].scrollIntoView({ block: "center", behavior: "smooth" });
-  });
-
-  function iniciar(form) {
-    if (form && !form.dataset.inici) {
-      form.dataset.inici = String(Date.now());
-      const programa = form.querySelector("#programa");
-      if (programa) form.dataset.ordenInicial = programa.innerHTML;
-    }
+    });
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
-    const pestanyaInicial = document.querySelector(".tab-btn.is-on[data-palette-tab]");
-    if (pestanyaInicial) {
-      document.querySelectorAll(".palette-tile").forEach((tile) => {
-        tile.hidden = tile.dataset.categoria !== pestanyaInicial.dataset.paletteTab;
+  // 4. Velocitat 1x/2x: el CSS llegeix --pas; aquí només es recorda la preferència.
+  var velocitat = document.getElementById("velocitat");
+  if (velocitat) {
+    try { velocitat.checked = localStorage.getItem("cuina-velocitat") === "2x"; } catch (err) {}
+    velocitat.addEventListener("change", function () {
+      try { localStorage.setItem("cuina-velocitat", velocitat.checked ? "2x" : "1x"); } catch (err) {}
+    });
+  }
+
+  // 5. Abans d'enviar: respuesta_json i segundos (Secció 5.4).
+  var inici = Date.now();
+  document.addEventListener("htmx:beforeRequest", function (e) {
+    var form = e.detail.elt;
+    if (!form || form.id !== "form-cuinar" || form.dataset.tipo !== "encaixar") return;
+    var buits = Array.prototype.some.call(document.querySelectorAll(".forat-drop"),
+      function (f) { return !f.querySelector(".peca"); });
+    if (buits) {
+      e.preventDefault();
+      var avis = document.getElementById("avis-forats");
+      if (avis) avis.hidden = false;
+    }
+  });
+  document.addEventListener("htmx:configRequest", function (e) {
+    var form = e.detail.elt;
+    if (!form || form.id !== "form-cuinar") return;
+    var tipus = form.dataset.tipo, resposta = {};
+    if (tipus === "ordenar") {
+      resposta.orden = ordreBlocs();
+    } else if (tipus === "completar") {
+      resposta.huecos = {};
+      form.querySelectorAll('input[name^="hueco-"]:checked').forEach(function (inp) {
+        var v = inp.value;  // el servidor accepta "3" o 3; els textos (maduixa) van tal qual
+        resposta.huecos[inp.name.slice(6)] = /^-?\d+$/.test(v) ? parseInt(v, 10) : v;
       });
+    } else if (tipus === "encaixar") {
+      resposta.encaixar = {};
+      document.querySelectorAll(".forat-drop").forEach(function (f) {
+        var peca = f.querySelector(".peca");
+        if (peca) resposta.encaixar[f.dataset.hueco] = peca.dataset.pieza;
+      });
+    } else if (tipus === "depurar") {
+      var linea = form.querySelector('input[name="linea"]:checked');
+      var arreglo = form.querySelector('input[name="arreglo"]:checked');
+      resposta.linea = linea ? linea.value : null;
+      resposta.arreglo = arreglo ? arreglo.value : null;
     }
-    iniciar(document.getElementById("formulario-cuina"));
-    if (profesor && !body.dataset.tabActiva) body.dataset.tabActiva = "clase";
-    if (profesor) { iniciarRelotge(); actualizarContadorAvisos(); filtrarAvisos(); }
-    activarPolling();
-    activarStream();
+    e.detail.parameters.respuesta_json = JSON.stringify(resposta);
+    e.detail.parameters.segundos = String(Math.round((Date.now() - inici) / 1000));
+  });
+
+  // 6. Veu del xef: ElevenLabs des del servidor; si no hi ha veu (204), la del navegador.
+  var audio = null;
+  function textBombolla(bombolla) {
+    var final = bombolla.querySelector(".narracio__final");
+    var font = final || bombolla;
+    var copia = font.cloneNode(true);
+    copia.querySelectorAll("button, .bombolla__titol").forEach(function (n) { n.remove(); });
+    return copia.textContent.replace(/\s+/g, " ").trim();
+  }
+  function veuNavegador(text) {
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    var frase = new SpeechSynthesisUtterance(text);
+    frase.lang = "ca-ES";
+    var veus = window.speechSynthesis.getVoices();
+    var catalana = veus.find(function (v) { return /^ca/i.test(v.lang); }) ||
+                   veus.find(function (v) { return /^es/i.test(v.lang); });
+    if (catalana) frase.voice = catalana;
+    window.speechSynthesis.speak(frase);
+  }
+  document.addEventListener("click", function (e) {
+    var boto = e.target.closest("[data-veu]");
+    if (!boto) return;
+    var bombolla = boto.closest(".bombolla");
+    var text = bombolla ? textBombolla(bombolla) : "";
+    if (!text) return;
+    if (audio) audio.pause();
+    fetch("/api/veu?text=" + encodeURIComponent(text), { credentials: "same-origin" })
+      .then(function (r) { return r.status === 200 ? r.blob() : null; })
+      .then(function (blob) {
+        if (!blob) { veuNavegador(text); return; }
+        audio = new Audio(URL.createObjectURL(blob));
+        audio.play().catch(function () { veuNavegador(text); });
+      })
+      .catch(function () { veuNavegador(text); });
   });
 })();

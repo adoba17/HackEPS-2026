@@ -1,0 +1,2301 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cuina de Codi — Aventura Interactiva de Programació</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Fira+Code:wght@500;600&family=Nunito:wght@500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --bg-tile-1: #e4f1f6;
+      --bg-tile-2: #d2e6ee;
+      --navy: #142b42;
+      --navy-light: #234466;
+      --cream: #fffef9;
+      --paper: #fff6dc;
+      --paper-dark: #eed9a3;
+      --chalk: #223038;
+      --wood: #8a5627;
+      --wood-dark: #5e3816;
+      --gold: #f5b82e;
+      --gold-dark: #d1930c;
+      --green: #1e824c;
+      --green-dark: #135933;
+      --red: #d63a2f;
+      --red-light: #fde8e6;
+      --c-ing: #b85600;
+      --c-act: #1b6ca8;
+      --c-loop: #6a3fa0;
+      --c-cond: #197a4b;
+      --c-rec: #a82860;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--navy);
+      background-color: var(--bg-tile-1);
+      background-image:
+        linear-gradient(90deg, var(--bg-tile-2) 2px, transparent 2px),
+        linear-gradient(var(--bg-tile-2) 2px, transparent 2px);
+      background-size: 48px 48px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, background-color 0.15s ease, filter 0.15s ease;
+      user-select: none;
+    }
+
+    button:not(:disabled):hover {
+      transform: translateY(-2px);
+      filter: brightness(1.04);
+    }
+
+    button:not(:disabled):active {
+      transform: translateY(2px);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    /* Keyframe Animations */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes stirSpoon {
+      0% { transform: rotate(-10deg) translateX(-4px); }
+      50% { transform: rotate(10deg) translateX(6px); }
+      100% { transform: rotate(-10deg) translateX(-4px); }
+    }
+
+    @keyframes flameFlicker {
+      0%, 100% { transform: scaleY(1) scaleX(1); }
+      33% { transform: scaleY(1.12) scaleX(0.95); }
+      66% { transform: scaleY(0.92) scaleX(1.06); }
+    }
+
+    @keyframes steamRise {
+      0% { transform: translateY(4px) scale(0.95); opacity: 0.3; }
+      50% { transform: translateY(-5px) scale(1.05); opacity: 0.85; }
+      100% { transform: translateY(-14px) scale(1.1); opacity: 0; }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(420px) rotate(720deg); opacity: 0; }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 4px #f5b82e, 0 0 18px 4px rgba(245, 184, 46, 0.7); }
+      50% { box-shadow: 0 0 0 6px #ffe082, 0 0 26px 8px rgba(245, 184, 46, 0.95); }
+    }
+
+    .anim-float { animation: floatSlow 3s ease-in-out infinite; }
+    .anim-stir { transform-origin: 110px 78px; animation: stirSpoon 0.55s ease-in-out infinite; }
+    .anim-flame { transform-origin: 105px 150px; animation: flameFlicker 0.45s ease-in-out infinite; }
+    .anim-steam-1 { animation: steamRise 1.6s ease-out infinite; }
+    .anim-steam-2 { animation: steamRise 1.6s ease-out 0.5s infinite; }
+    .anim-steam-3 { animation: steamRise 1.6s ease-out 1s infinite; }
+    .anim-pop { animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .anim-shake { animation: shakeError 0.42s ease-in-out; }
+    .active-block-glow { animation: pulseGlow 0.9s infinite; }
+
+    /* Layout & Panels */
+    .app-shell {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 14px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 100vh;
+    }
+
+    /* Top Header */
+    .top-bar {
+      background: linear-gradient(135deg, var(--navy) 0%, #1d3d5e 100%);
+      color: var(--cream);
+      border-radius: 18px;
+      padding: 10px 20px;
+      border-bottom: 5px solid var(--gold);
+      box-shadow: 0 6px 16px rgba(20, 43, 66, 0.16);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      background: var(--gold);
+      color: var(--navy);
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      box-shadow: 0 3px 0 var(--gold-dark);
+    }
+
+    .brand-title {
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.3px;
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      color: #b7d2e8;
+      font-weight: 600;
+    }
+
+    /* Mode Switcher */
+    .mode-switch {
+      display: flex;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      padding: 7px 14px;
+      border: 0;
+      border-radius: 9px;
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-btn.active {
+      background: var(--gold);
+      color: var(--navy);
+      box-shadow: 0 2px 0 var(--gold-dark);
+    }
+
+    .mode-btn.inactive {
+      background: transparent;
+      color: #d7e6f3;
+    }
+
+    /* Progress & Stars */
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .star-counter {
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(245, 184, 46, 0.5);
+      border-radius: 999px;
+      padding: 5px 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Baloo 2', sans-serif;
+      font-weight: 800;
+      font-size: 16px;
+      color: #ffe082;
+    }
+
+    .sound-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Lesson Roadmap Bar */
+    .roadmap-bar {
+      background: var(--cream);
+      border-radius: 14px;
+      padding: 8px 14px;
+      box-shadow: 0 4px 0 #c2d9e3;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .roadmap-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lesson-tag {
+      font-family: 'Baloo 2', sans-serif;
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--navy);
+      background: #e8f2f7;
+      padding: 3px 10px;
+      border-radius: 8px;
+    }
+
+    .ex-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 2px solid #c6dbe4;
+      background: #fff;
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .ex-pill.current {
+      border-color: var(--navy);
+      background: var(--gold);
+      box-shadow: 0 3px 0 var(--navy);
+    }
+
+    .ex-pill.done {
+      border-color: var(--green);
+      background: #e1f5ea;
+      color: var(--green-dark);
+    }
+
+    .ex-pill.done.current {
+      background: var(--gold);
+      color: var(--navy);
+      border-color: var(--navy);
+    }
+
+    /* 3-Column Main Grid */
+    .workspace-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(340px, 1.08fr) minmax(290px, 0.92fr) minmax(410px, 1.35fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .col-program {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .col-program {
+        grid-column: span 1;
+      }
+    }
+
+    .panel-card {
+      background: var(--cream);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 6px 0 #c2d9e3;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Chalkboard */
+    .chalkboard {
+      background: radial-gradient(circle at top left, #2c3e47, var(--chalk));
+      border: 8px solid var(--wood);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.45), 0 4px 0 var(--wood-dark);
+      border-radius: 14px;
+      padding: 10px 12px;
+      color: #f6f3ea;
+      font-family: 'Patrick Hand', cursive;
+      position: relative;
+    }
+
+    .chalk-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .chalk-title {
+      font-size: 22px;
+      font-weight: 400;
+      letter-spacing: 0.3px;
+    }
+
+    .kind-badge {
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 999px;
+      color: var(--navy);
+    }
+
+    .chalk-steps {
+      display: flex;
+      gap: 4px;
+      margin: 4px 0 6px;
+    }
+
+    .chalk-step {
+      flex: 1;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      padding: 3px 2px;
+    }
+
+    .chalk-goal {
+      font-size: 18px;
+      line-height: 1.22;
+      text-align: center;
+      border-top: 2px dashed rgba(246, 243, 234, 0.3);
+      padding-top: 6px;
+    }
+
+    /* Speech Bubble */
+    .speech-bubble {
+      position: relative;
+      border-radius: 20px;
+      padding: 12px 15px;
+      border-width: 3px;
+      border-style: solid;
+      min-height: 88px;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .speech-title {
+      font-family: 'Baloo 2', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      line-height: 1.2;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .speech-text {
+      font-size: 14.5px;
+      line-height: 1.4;
+      font-weight: 600;
+    }
+
+    /* Kitchen Stage */
+    .kitchen-stage {
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 8px;
+      position: relative;
+      min-height: 215px;
+    }
+
+    .counter-surface {
+      position: absolute;
+      bottom: 0;
+      left: -14px;
+      right: -14px;
+      height: 22px;
+      background: linear-gradient(180deg, #d7e5ec 0%, #b8cdd8 100%);
+      border-top: 3px solid #9ab4c2;
+      z-index: 0;
+    }
+
+    /* Notepad / Recipe Column */
+    .notepad-card {
+      background: var(--paper);
+      border-radius: 8px 22px 10px 20px;
+      padding: 16px;
+      box-shadow: 0 6px 0 #d6c087;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    .notepad-holes {
+      display: flex;
+      justify-content: space-around;
+      padding: 0 18px 4px;
+    }
+
+    .notepad-hole {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--bg-tile-1);
+      box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.22);
+    }
+
+    .recipe-paper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-family: 'Patrick Hand', cursive;
+      font-size: 21px;
+      background-image: repeating-linear-gradient(transparent, transparent 33px, rgba(184, 154, 82, 0.25) 34px);
+      padding-top: 4px;
+    }
+
+    .recipe-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      transition: background-color 0.2s ease;
+    }
+
+    .python-box {
+      background: #13263a;
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 10px 12px;
+      border: 2px solid #2b4c6f;
+    }
+
+    .python-pre {
+      font-family: 'Fira Code', monospace;
+      font-size: 12.5px;
+      line-height: 1.45;
+      overflow-x: auto;
+      margin-top: 6px;
+      color: #a5f3fc;
+    }
+
+    /* Program Blocks */
+    .block-card {
+      border-radius: 13px;
+      color: #fff;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, margin-left 0.2s ease;
+    }
+
+    .block-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 46px;
+      padding: 4px 8px 4px 12px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.24);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      background: rgba(0, 0, 0, 0.38);
+    }
+
+    .count-btn {
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 50%;
+      background: #fff;
+      color: var(--c-loop);
+      font-size: 19px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+
+    .slot-container {
+      margin: 0 8px 8px 20px;
+      padding: 6px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: background-color 0.2s ease;
+    }
+
+    .slot-btn {
+      min-height: 36px;
+      border-radius: 9px;
+      border: 2px dashed rgba(255, 255, 255, 0.85);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 4px 10px;
+    }
+
+    /* Palette Drawer */
+    .palette-box {
+      background: var(--navy);
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 6px 0 #0c1b2b;
+    }
+
+    .palette-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      flex: 1 1 auto;
+      min-height: 40px;
+      padding: 4px 12px;
+      border: 0;
+      border-radius: 10px;
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      gap: 8px;
+    }
+
+    .palette-item {
+      min-height: 52px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      text-align: left;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+    }
+
+    /* Confetti */
+    .confetti-piece {
+      position: absolute;
+      top: -12px;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      pointer-events: none;
+      animation: confettiFall 1.8s ease-out forwards;
+      z-index: 20;
+    }
+
+    /* Speed & Cook Controls */
+    .cook-btn {
+      min-height: 44px;
+      padding: 0 22px;
+      border-radius: 12px;
+      border: 0;
+      color: #fff;
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      box-shadow: 0 4px 0 var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .speed-pill {
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 2px solid var(--navy);
+      background: #fff;
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    /* --- Web Audio Sound Effects (Zero external files needed) --- */
+    function playSound(type, muted) {
+      if (muted) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        const now = ctx.currentTime;
+
+        if (type === 'add') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(640, now + 0.09);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.start(now); osc.stop(now + 0.1);
+        } else if (type === 'remove') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.1);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          osc.start(now); osc.stop(now + 0.11);
+        } else if (type === 'step') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now); osc.stop(now + 0.06);
+        } else if (type === 'win') {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'triangle';
+            o.connect(g); g.connect(ctx.destination);
+            o.frequency.setValueAtTime(freq, now + idx * 0.09);
+            g.gain.setValueAtTime(0.14, now + idx * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.25);
+            o.start(now + idx * 0.09); o.stop(now + idx * 0.09 + 0.26);
+          });
+        } else if (type === 'fail') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(150, now + 0.28);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now); osc.stop(now + 0.3);
+        }
+      } catch (e) {}
+    }
+
+    /* --- Data & Curriculum Definitions --- */
+    const BLOCKS = {
+      harina:   { label: 'Afegir 1 farina', icon: '🌾', tab: 'ing', py: 'afegir(farina)', say: 'Hi poso la farina.' },
+      huevo:    { label: 'Afegir 2 ous', icon: '🥚', tab: 'ing', py: 'afegir(ous)', say: 'Trenco els ous al bol.' },
+      leche:    { label: 'Afegir 1 llet', icon: '🥛', tab: 'ing', py: 'afegir(llet)', say: 'Hi tiro la llet.' },
+      sal:      { label: 'Afegir 1 sal', icon: '🧂', tab: 'ing', py: 'afegir(sal)', say: 'Un pessic de sal.' },
+      fruta:    { label: 'Afegir 2 fruites', icon: '🍓', tab: 'ing', py: 'afegir(fruita)', say: 'Hi poso maduixes fresques!' },
+      choc:     { label: 'Afegir xocolata', icon: '🍫', tab: 'ing', py: 'afegir(xocolata)', say: 'Hi escampo xocolata desfeta!' },
+      sugar:    { label: 'Afegir sucre', icon: '🍬', tab: 'ing', py: 'afegir(sucre)', say: 'Hi empolsimo sucre!' },
+      remover:  { label: 'Remenar la massa', icon: '🥄', tab: 'act', py: 'remenar()', say: 'Remeno amb energia.' },
+      batir:    { label: 'Batre', icon: '🌪️', tab: 'act', py: 'batre()', say: 'Engego la batedora!' },
+      calentar: { label: 'Escalfar a 180 °C', icon: '🔥', tab: 'act', py: 'escalfar(180)', say: 'Cap a la paella calenta!' },
+      servir:   { label: 'Servir', icon: '🍽️', tab: 'act', py: 'servir()', say: 'Cap a la taula del client!' },
+      repetir:  { label: 'Repetir', icon: '🔁', tab: 'loop' },
+      si:       { label: 'Si el client vol xocolata', icon: '🔀', tab: 'cond' },
+      massa:    { label: 'Fer la massa de crepes', icon: '🥣', tab: 'rec', py: 'fer_massa()', say: 'Preparo la massa amb la teva funció de la Lliçó 1.' }
+    };
+
+    const TAB_COLORS = {
+      ing: '#b85600',
+      act: '#1b6ca8',
+      loop: '#6a3fa0',
+      cond: '#197a4b',
+      rec: '#a82860'
+    };
+
+    const SLOTS = {
+      repetir: [['children', '']],
+      si: [['yes', 'llavors (Sí)'], ['no', 'si no (No)']]
+    };
+
+    const CLIENTS = [
+      { name: "L'Anna", wants: 'choc', text: 'vol xocolata' },
+      { name: 'En Pau', wants: 'sugar', text: 'no vol xocolata' }
+    ];
+
+    const b = (uid, type) => ({ uid, type });
+    const loop = (uid, n, children) => ({ uid, type: 'repetir', n, children });
+    const cond = (uid, yes, no) => ({ uid, type: 'si', yes, no });
+
+    /* Guided Curriculum (Lessons 1, 2 & 3) */
+    const LESSONS = {
+      1: {
+        name: 'Bucles',
+        tabs: [['ing', 'Ingredients'], ['act', 'Accions'], ['loop', 'Bucles'], ['cond', 'Condicions']],
+        blocks: ['harina', 'huevo', 'leche', 'sal', 'remover', 'calentar', 'servir', 'repetir']
+      },
+      2: {
+        name: 'Condicions i Funcions',
+        tabs: [['rec', 'Les meves receptes'], ['cond', 'Condicions'], ['ing', 'Ingredients'], ['act', 'Accions'], ['loop', 'Bucles']],
+        blocks: ['massa', 'si', 'choc', 'sugar', 'calentar', 'servir', 'repetir']
+      },
+      3: {
+        name: 'Repte del Xef',
+        tabs: [['rec', 'Les meves receptes'], ['cond', 'Condicions'], ['ing', 'Ingredients'], ['act', 'Accions'], ['loop', 'Bucles']],
+        blocks: ['massa', 'si', 'choc', 'sugar', 'fruta', 'batir', 'calentar', 'servir', 'repetir']
+      }
+    };
+
+    const EXERCISES = [
+      {
+        id: '1.1', lesson: 1, num: 1, name: 'Crepes clàssiques', kind: 'fix', tab: 'ing',
+        goal: 'La massa porta farina, 2 ous i llet. Remena-la 3 vegades, escalfa i serveix.',
+        board: [['ingr', 'Ingredients'], ['bowl', 'Remena 3 cops'], ['pan', 'Escalfa'], ['plate', 'Serveix']],
+        hello: 'Benvingut a la Cuina de Codi! La recepta de les crepes té errors. Cuina-la, mira què passa i arregla-la.',
+        start: () => [b('a', 'harina'), b('b', 'huevo'), loop('d', 1, [b('e', 'remover')]), b('f', 'calentar'), b('g', 'servir')],
+        hints: [
+          'Compara la teva recepta amb la pissarra. Hi falten ingredients abans de remenar?',
+          'Segueix els blocs que s’il·luminen. Quantes voltes dona el bucle «Repetir»?',
+          'Si et demanen fer 3 salts, fas 3 salts. Canvia el número del bucle a 3 i afegeix la llet!'
+        ],
+        win: 'Molt bé! Un bucle repeteix tot el que té a dins tantes vegades com li indiquis.'
+      },
+      {
+        id: '1.2', lesson: 1, num: 2, name: 'Crepes salades?', kind: 'debug', tab: 'ing',
+        goal: 'Les crepes només porten 1 pessic de sal. La massa es remena 3 vegades.',
+        board: [['ingr', 'Ingredients'], ['salt', '1 pessic de sal'], ['bowl', 'Remena 3 cops'], ['plate', 'Escalfa i serveix']],
+        hello: 'Un client es queixa que les crepes són incomestibles! Executa el programa i troba on falla.',
+        start: () => [b('a', 'harina'), b('b', 'huevo'), b('c', 'leche'), loop('d', 3, [b('s', 'sal'), b('e', 'remover')]), b('f', 'calentar'), b('g', 'servir')],
+        bug: ['s'],
+        wrongPick: 'Aquest bloc fa la seva feina bé. Fixa’t en quin ingredient s’afegeix massa vegades!',
+        hints: [
+          'Quantes vegades creus que s’ha tirat la sal dins del bol?',
+          'Observa què s’il·lumina a cada volta del bucle morat.',
+          'Si tires sal cada vegada que remenes, al final queda salat! Treu la sal fora del bucle.'
+        ],
+        win: 'Genial! Tot el que va dins d’un bucle es repeteix. El que només passa un cop ha d’anar fora.'
+      },
+      {
+        id: '2.1', lesson: 2, num: 1, name: 'Crepes a la carta', kind: 'fix', tab: 'cond',
+        goal: 'Fes la massa i escalfa. Si el client vol xocolata, posa-n’hi; si no, sucre. Després serveix.',
+        board: [['bowl', 'La teva massa'], ['pan', 'Escalfa'], ['choice', 'Xocolata o sucre'], ['plate', 'Serveix']],
+        hello: 'Ara tens una funció amb la teva massa perfecta! Cada client vol un toc diferent. Completa la recepta.',
+        start: () => [b('f', 'calentar'), b('m', 'massa'), b('g', 'servir')],
+        hints: [
+          'Què va primer: preparar la massa o encendre la paella?',
+          'La recepta ha de prendre una decisió segons el client. Mira la pestanya «Condicions».',
+          'Afegeix el bloc «Si el client vol xocolata», posa xocolata a «llavors» i sucre a «si no»!'
+        ],
+        win: 'Fantàstic! Una condició tria un camí diferent per a cada client, i «Fer la massa» reutilitza el teu codi.'
+      },
+      {
+        id: '2.2', lesson: 2, num: 2, name: 'La comanda equivocada', kind: 'debug', tab: 'cond',
+        goal: 'Qui vol xocolata ha de rebre xocolata. Qui no en vol, sucre.',
+        board: [['bowl', 'La teva massa'], ['pan', 'Escalfa'], ['choice', 'Xocolata o sucre'], ['plate', 'Serveix']],
+        hello: 'Els clients tornen els plats enfadats! Executa la recepta i mira quin camí segueix cada comanda.',
+        start: () => [b('m', 'massa'), b('f', 'calentar'), cond('c', [b('t1', 'sugar')], [b('t2', 'choc')]), b('g', 'servir')],
+        bug: ['c', 't1', 't2'],
+        wrongPick: 'Aquest pas és correcte. Mira què passa just quan es comprova si el client vol xocolata.',
+        hints: [
+          'Què ha demanat l’Anna i què ha acabat al seu plat?',
+          'Fixa’t en quin camí s’il·lumina en groc quan la resposta és SÍ.',
+          'Els dos camins de la condició estan intercanviats! Mou la xocolata a «llavors» i el sucre a «si no».'
+        ],
+        win: 'Clavat! En una condició «si / si no», l’ordre de les branques ho decideix tot.'
+      },
+      {
+        id: '3.1', lesson: 3, num: 1, name: 'Servei complet de brunch', kind: 'fix', tab: 'rec',
+        goal: 'Fes la massa, escalfa, afegeix 2 fruites 2 vegades (4 fruites!), posa xocolata o sucre segons el client i serveix.',
+        board: [['bowl', 'Massa + Foc'], ['ingr', '2x (2 fruites)'], ['choice', 'Xocolata o sucre'], ['plate', 'Serveix']],
+        hello: 'Prova final de xef! Combina funcions, bucles i condicions per servir el brunch estrella.',
+        start: () => [b('m', 'massa'), b('f', 'calentar'), b('g', 'servir')],
+        hints: [
+          'Després d’escalfar la massa, necessites un bucle que repeteixi 2 vegades «Afegir 2 fruites».',
+          'Just després del bucle de fruites, afegeix la condició per triar xocolata o sucre.',
+          'Ordre final: Fer massa → Escalfar → Repetir 2 (2 fruites) → Si vol xocolata (xocolata / sucre) → Servir.'
+        ],
+        win: 'Mestre Xef Programador! Has combinat funcions, bucles i condicionals com un autèntic professional.'
+      }
+    ];
+
+    /* Free Kitchen Mode Orders */
+    const FREE_DISHES = {
+      crepes: {
+        name: 'Crepes', sub: 'Taula 1 · Bucles', title: 'Crepes', board: 'crepes',
+        goal: 'Farina, 2 ous i llet. Remena la massa 3 vegades, escalfa i serveix.',
+        need: { harina: 1, huevo: 2, leche: 1 }, mix: 'remover', turns: 3, heat: true,
+        hello: 'Ha entrat una comanda de crepes! Ordena els blocs i prem Cuinar.',
+        start: () => [b('a', 'harina'), b('b', 'huevo'), b('c', 'leche'), loop('d', 1, [b('e', 'remover')]), b('f', 'calentar'), b('g', 'servir')],
+        hints: ['Mira el plat: què ha passat? Compara amb la pissarra.', 'Quantes voltes dona el bucle?', 'Canvia el bucle de 1 a 3 vegades!']
+      },
+      salades: {
+        name: 'Crepes salades?', sub: 'Taula 2 · Depuració', title: 'Crepes de la taula 2', board: 'crepes',
+        goal: 'Aquestes crepes surten massa salades. Només volen 1 pessic de sal.',
+        need: { harina: 1, huevo: 2, leche: 1, sal: 1 }, mix: 'remover', turns: 3, heat: true,
+        hello: 'Aquest programa ja està escrit, però el client es queixa. Cuina’l i mira què passa.',
+        start: () => [b('a', 'harina'), b('b', 'huevo'), b('c', 'leche'), loop('d', 3, [b('s', 'sal'), b('e', 'remover')]), b('f', 'calentar'), b('g', 'servir')],
+        hints: ['Quantes vegades s’ha afegit la sal?', 'Observa què s’il·lumina a cada volta.', 'Treu «Afegir 1 sal» fora del bucle!']
+      },
+      batuts: {
+        name: 'Batuts de maduixa', sub: 'Comanda especial', title: 'Batuts', board: 'batuts', special: true,
+        goal: '1 llet i 2 fruites. Bat-ho 4 vegades i serveix.',
+        need: { leche: 1, fruta: 2 }, mix: 'batir', turns: 4, heat: false,
+        hello: 'Recepta nova! Fes servir la batedora i els blocs de fruita que has desbloquejat.',
+        start: () => [],
+        hints: ['Què necessita el batut abans de batre?', 'Fes servir un bucle «Repetir 4 vegades» amb «Batre» a dins.', 'Llet + 2 fruites → Repetir 4 (Batre) → Servir.']
+      }
+    };
+
+    const RESULTS = {
+      grumos: ['Ui, té grums...', 'La massa no ha quedat fina. Quantes vegades l’has remenat?'],
+      aguado: ['Ha quedat aigualit', 'T’has passat remenant! Compta les voltes mentre s’il·luminen.'],
+      salado: ['Puaj, massa salat!', 'El client està bevent litres d’aigua. Quantes vegades ha entrat la sal?'],
+      crudo: ['Encara és cru!', 'He arribat a aquest pas massa aviat. Què faltava fer abans?'],
+      incompleto: ['Hi falta alguna cosa', 'No puc donar el plat per acabat. Repassa la pissarra pas a pas.'],
+      equivocat: ['No és el que ha demanat!', 'El client torna el plat. Quin camí ha seguit la recepta?'],
+      barreja: ['Quin embolic!', 'Al plat hi ha més coses de les que tocava.'],
+      perfecto: ['Plat perfecte!', '']
+    };
+
+    const LABELS = {
+      idle: 'A punt per cuinar',
+      ingredientes: 'Preparant ingredients',
+      mezclando: 'Barrejant',
+      cocinando: 'Al foc',
+      perfecto: 'Plat perfecte!',
+      grumos: 'Amb grums',
+      aguado: 'Massa aigualit',
+      salado: 'Massa salat',
+      crudo: 'Cru',
+      incompleto: 'Incomplet',
+      equivocat: 'Plat equivocat',
+      barreja: 'Tot barrejat'
+    };
+
+    /* --- Reusable Visual Components --- */
+    function ConfettiBurst() {
+      const colors = ['#f5b82e', '#1e824c', '#d63a2f', '#1b6ca8', '#6a3fa0', '#ff7043'];
+      const pieces = Array.from({ length: 28 }, (_, i) => ({
+        left: `${(i * 3.7) % 100}%`,
+        delay: `${(i % 7) * 0.08}s`,
+        bg: colors[i % colors.length],
+        size: i % 2 === 0 ? '9px' : '12px'
+      }));
+      return (
+        <React.Fragment>
+          {pieces.map((p, idx) => (
+            <div
+              key={idx}
+              className="confetti-piece"
+              style={{ left: p.left, animationDelay: p.delay, backgroundColor: p.bg, width: p.size, height: p.size }}
+            />
+          ))}
+        </React.Fragment>
+      );
+    }
+
+    function ChefCharacter({ mood, running }) {
+      return (
+        <svg viewBox="0 0 150 230" width="38%" style={{ maxWidth: '145px', zIndex: 1 }} className={running ? '' : 'anim-float'} role="img" aria-label="El cuiner">
+          {/* Chef Hat */}
+          <path d="M40 66q-26-4-20-30 6-20 30-14 6-20 28-18t26 20q28-6 30 18t-24 24v16H40z" fill="#fff" stroke="#142b42" strokeWidth="4" strokeLinejoin="round" />
+          <path d="M58 52v28M76 48v32M94 52v28" stroke="#c6dbe4" strokeWidth="3" strokeLinecap="round" />
+          {/* Face */}
+          <circle cx="75" cy="112" r="38" fill="#f3c59b" stroke="#142b42" strokeWidth="4" />
+          {/* Cheeks */}
+          <ellipse cx="52" cy="118" rx="6" ry="3.5" fill="#ea907a" opacity="0.7" />
+          <ellipse cx="98" cy="118" rx="6" ry="3.5" fill="#ea907a" opacity="0.7" />
+          {/* Eyes */}
+          <circle cx="61" cy="104" r="4.5" fill="#142b42" />
+          <circle cx="89" cy="104" r="4.5" fill="#142b42" />
+          <circle cx="62.5" cy="102.5" r="1.5" fill="#fff" />
+          <circle cx="90.5" cy="102.5" r="1.5" fill="#fff" />
+          {/* Expression */}
+          {mood === 'happy' ? (
+            <path d="M60 123q15 17 30 0" fill="none" stroke="#142b42" strokeWidth="4" strokeLinecap="round" />
+          ) : (
+            <g fill="none" stroke="#142b42" strokeWidth="4" strokeLinecap="round">
+              <path d="M62 133q13-13 26 0" />
+              <path d="M52 91l15 4M98 91l-15 4" />
+            </g>
+          )}
+          {/* Uniform */}
+          <path d="M22 228q2-70 33-79l20 12 20-12q31 9 33 79z" fill="#fff" stroke="#142b42" strokeWidth="4" strokeLinejoin="round" />
+          <path d="M55 149l20 28 20-28-20 12z" fill="#d63a2f" stroke="#142b42" strokeWidth="3" strokeLinejoin="round" />
+          <g fill="#142b42">
+            <circle cx="62" cy="190" r="3.5" /><circle cx="62" cy="208" r="3.5" />
+            <circle cx="88" cy="190" r="3.5" /><circle cx="88" cy="208" r="3.5" />
+          </g>
+        </svg>
+      );
+    }
+
+    function KitchenPlate({ visual, isGlass, topping, showJam }) {
+      const preparing = visual === 'idle' || visual === 'ingredientes' || visual === 'mezclando';
+      const finished = !!RESULTS[visual];
+      const stacked = ['perfecto', 'grumos', 'salado', 'equivocat', 'barreja'].includes(visual);
+      const liquidColor = visual === 'ingredientes' ? '#e9d8a6' : visual === 'mezclando' ? (isGlass ? '#ee9bb0' : '#f3d27a') : '#35546d';
+      const crepeColor = visual === 'salado' ? '#d98a5f' : '#e8ab45';
+      const shakeColor = visual === 'aguado' ? '#f8d3dc' : visual === 'incompleto' ? '#e3edf2' : '#ee9bb0';
+
+      return (
+        <div style={{ flex: 1, minWidth: 0, textAlign: 'center', zIndex: 1 }}>
+          <svg viewBox="0 0 220 160" width="100%" style={{ maxHeight: '165px' }} role="img" aria-label={LABELS[visual]}>
+            {/* Bowl */}
+            {preparing && (
+              <g>
+                <path d="M45 78h130q-6 66-65 66T45 78z" fill="#8ba3b5" stroke="#142b42" strokeWidth="4" />
+                <ellipse cx="110" cy="78" rx="65" ry="16" fill={liquidColor} stroke="#142b42" strokeWidth="4" />
+                {visual === 'ingredientes' && (
+                  <g>
+                    <path d="M70 80q14-20 30 0z" fill="#fff" />
+                    <ellipse cx="122" cy="78" rx="14" ry="7" fill="#fff" />
+                    <circle cx="122" cy="77" r="4" fill="#f5b82e" />
+                    <ellipse cx="148" cy="82" rx="12" ry="6" fill="#fff" />
+                    <circle cx="148" cy="81" r="3.5" fill="#f5b82e" />
+                  </g>
+                )}
+                {visual === 'mezclando' && (
+                  <g className="anim-stir">
+                    <path d="M76 78c8-13 66-13 70 0s-44 12-44 1c0-6 20-7 23-1" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" />
+                    <path d="M140 22l-30 52" stroke="#142b42" strokeWidth="7" strokeLinecap="round" />
+                  </g>
+                )}
+              </g>
+            )}
+
+            {/* Pan */}
+            {visual === 'cocinando' && (
+              <g>
+                <path className="anim-flame" d="M70 154q-14-16 4-26 2 12 12 12-2-18 14-26 0 18 14 22 6-2 8-10 18 16 2 30z" fill="#f2792b" />
+                <ellipse cx="102" cy="100" rx="70" ry="24" fill="#4a5c6a" stroke="#142b42" strokeWidth="4" />
+                <ellipse cx="102" cy="97" rx="54" ry="16" fill="#e8ab45" />
+                <path d="M170 98h44" stroke="#142b42" strokeWidth="11" strokeLinecap="round" />
+                <path className="anim-steam-1" d="M76 66c-12-14 10-20-2-36" fill="none" stroke="#7d93a3" strokeWidth="5" strokeLinecap="round" />
+                <path className="anim-steam-2" d="M106 62c-12-14 10-22-2-38" fill="none" stroke="#7d93a3" strokeWidth="5" strokeLinecap="round" />
+                <path className="anim-steam-3" d="M136 66c-12-14 10-20-2-36" fill="none" stroke="#7d93a3" strokeWidth="5" strokeLinecap="round" />
+              </g>
+            )}
+
+            {/* Plate Result */}
+            {finished && !isGlass && (
+              <g>
+                <ellipse cx="110" cy="122" rx="100" ry="30" fill="#fff" stroke="#142b42" strokeWidth="4" />
+                <ellipse cx="110" cy="119" rx="74" ry="19" fill="none" stroke="#c6dbe4" strokeWidth="3" />
+                {stacked && (
+                  <g stroke="#8a5a1c" strokeWidth="3" fill={crepeColor}>
+                    <ellipse cx="110" cy="116" rx="60" ry="15" />
+                    <ellipse cx="106" cy="104" rx="56" ry="14" />
+                    <ellipse cx="113" cy="92" rx="52" ry="13" />
+                  </g>
+                )}
+                {showJam && (
+                  <path d="M92 90q20-18 40 0-8 12-20 6t-20-6z" fill="#d63a2f" />
+                )}
+                {stacked && (topping === 'choc' || visual === 'barreja') && (
+                  <path d="M74 92q10-14 18 0t18-2 18 4 20-4M82 100q4 14 10 2M136 98q6 18 12-2" fill="none" stroke="#4a2414" strokeWidth="8" strokeLinecap="round" />
+                )}
+                {stacked && (topping === 'sugar' || visual === 'barreja') && (
+                  <g fill="#fff" stroke="#7d93a3" strokeWidth="2">
+                    <path d="M80 84h8v8h-8zM98 92h8v8h-8zM112 80h9v9h-9zM130 90h8v8h-8zM146 84h7v7h-7zM108 98h7v7h-7z" />
+                  </g>
+                )}
+                {visual === 'perfecto' && (
+                  <path d="M30 40l6 15 15 6-15 6-6 15-6-15-15-6 15-6zM180 20l6 15 15 6-15 6-6 15-6-15-15-6 15-6z" fill="#f5b82e" stroke="#8a5a00" strokeWidth="2" />
+                )}
+                {visual === 'grumos' && (
+                  <g fill="#fff3cf" stroke="#8a5a1c" strokeWidth="3">
+                    <circle cx="82" cy="87" r="13" /><circle cx="124" cy="82" r="17" />
+                    <circle cx="150" cy="103" r="10" /><circle cx="98" cy="108" r="9" />
+                  </g>
+                )}
+                {visual === 'salado' && (
+                  <path d="M72 64l11 11-11 11-11-11zM112 48l14 14-14 14-14-14zM150 66l11 11-11 11-11-11zM132 92l8 8-8 8-8-8zM88 90l8 8-8 8-8-8z" fill="#fff" stroke="#142b42" strokeWidth="2.5" />
+                )}
+                {visual === 'aguado' && (
+                  <g>
+                    <path d="M40 122q4-18 32-14 12-16 40-8 30-12 44 6 32 0 28 18-8 16-36 10-20 14-46 4-28 10-40-4-26 0-22-12z" fill="#f3dc92" stroke="#8a5a1c" strokeWidth="3" />
+                    <path d="M70 120q9-7 18 0t18 0 18 0 18 0" fill="none" stroke="#fff" strokeWidth="3" />
+                  </g>
+                )}
+                {visual === 'crudo' && (
+                  <g>
+                    <path d="M58 116q-4-24 26-22 10-20 36-8 30-4 32 18 14 20-24 22-30 10-48 0-24 2-22-10z" fill="#f6e8bd" stroke="#b39a55" strokeWidth="3" />
+                    <ellipse cx="112" cy="104" rx="17" ry="9" fill="#f5b82e" />
+                  </g>
+                )}
+                {(visual === 'equivocat' || visual === 'barreja') && (
+                  <g>
+                    <circle cx="180" cy="40" r="24" fill="#d63a2f" />
+                    <path d="M169 29l22 22M191 29l-22 22" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
+                  </g>
+                )}
+                {visual === 'incompleto' && (
+                  <text x="110" y="132" textAnchor="middle" fontSize="56" fontWeight="800" fontFamily="Baloo 2" fill="#7d93a3">?</text>
+                )}
+              </g>
+            )}
+
+            {/* Glass Result (Smoothies) */}
+            {finished && isGlass && (
+              <g>
+                <path d="M70 30h80l-12 118H82z" fill="#fff" stroke="#142b42" strokeWidth="4" strokeLinejoin="round" />
+                <path d="M75 62h70l-9 82H84z" fill={shakeColor} />
+                <path d="M126 62l22-52" stroke="#d63a2f" strokeWidth="8" strokeLinecap="round" />
+                {visual === 'grumos' && (
+                  <g fill="#d63a2f" stroke="#7a1f16" strokeWidth="2">
+                    <circle cx="96" cy="90" r="11" /><circle cx="122" cy="112" r="14" />
+                    <circle cx="100" cy="128" r="8" /><circle cx="127" cy="78" r="8" />
+                  </g>
+                )}
+                {visual === 'aguado' && (
+                  <g fill="none" stroke="#fff" strokeWidth="3">
+                    <path d="M84 80q9-7 18 0t18 0 18 0M88 108q9-7 18 0t18 0 14 0" />
+                  </g>
+                )}
+                {visual === 'incompleto' && (
+                  <text x="110" y="118" textAnchor="middle" fontSize="52" fontWeight="800" fontFamily="Baloo 2" fill="#142b42">?</text>
+                )}
+              </g>
+            )}
+          </svg>
+          <div style={{
+            display: 'inline-block',
+            background: '#fff',
+            border: '2px solid #c6dbe4',
+            borderRadius: '999px',
+            padding: '2px 14px',
+            fontFamily: "'Baloo 2', sans-serif",
+            fontWeight: 800,
+            fontSize: '15px',
+            boxShadow: '0 2px 0 #c6dbe4'
+          }}>
+            {LABELS[visual]}
+          </div>
+        </div>
+      );
+    }
+
+    function BoardIcon({ type }) {
+      return (
+        <svg viewBox="0 0 70 62" width="100%" height="50" aria-hidden="true">
+          <g fill="none" stroke="#f6f3ea" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            {type === 'ingr' && (
+              <g><path d="M8 24h24l3 30H5zM13 24l-3-9h20l-3 9" /><ellipse cx="48" cy="45" rx="7" ry="10" /><path d="M57 24h10v30H57z" /></g>
+            )}
+            {type === 'bowl' && (
+              <g><path d="M10 30h48q-3 24-24 24T10 30zM48 10L34 38" /><path d="M12 18q10-12 22-6M30 7l5 5-7 3" /></g>
+            )}
+            {type === 'salt' && (
+              <g><path d="M24 22h22v32H24zM28 22q0-12 7-12t7 12" /><circle cx="31" cy="15" r="1" /><circle cx="39" cy="15" r="1" /><path d="M56 12l2 2M60 22h2" /></g>
+            )}
+            {type === 'pan' && (
+              <g><ellipse cx="28" cy="40" rx="22" ry="9" /><path d="M50 40h18M20 22q7-7 0-14M36 22q7-7 0-14" /></g>
+            )}
+            {type === 'choice' && (
+              <g><path d="M8 18h22v28H8zM8 32h22M19 18v28" /><path d="M42 30h12v12H42zM52 20h12v12H52zM56 44h10v10H56z" /><path d="M36 10v44" strokeDasharray="3 5" /></g>
+            )}
+            {type === 'plate' && (
+              <g><ellipse cx="35" cy="46" rx="28" ry="9" /><path d="M16 38q19-18 38 0M21 31q14-14 28 0" /></g>
+            )}
+          </g>
+        </svg>
+      );
+    }
+
+    /* --- Main Application --- */
+    function CuinaDeCodiApp() {
+      const [mode, setMode] = useState('lessons'); // 'lessons' | 'kitchen'
+      const [muted, setMuted] = useState(false);
+      const [fastMode, setFastMode] = useState(false);
+
+      // Lessons state
+      const [exIdx, setExIdx] = useState(0);
+      const [lessonPrograms, setLessonPrograms] = useState(() => {
+        const init = {};
+        EXERCISES.forEach(e => { init[e.id] = e.start(); });
+        return init;
+      });
+      const [lessonDone, setLessonDone] = useState({});
+      const [phase, setPhase] = useState('edit'); // 'edit' | 'run' | 'find' | 'fix' | 'done'
+
+      // Free Kitchen state
+      const [freeDishId, setFreeDishId] = useState('crepes');
+      const [freePrograms, setFreePrograms] = useState(() => {
+        const init = {};
+        Object.keys(FREE_DISHES).forEach(k => { init[k] = FREE_DISHES[k].start(); });
+        return init;
+      });
+      const [freeDone, setFreeDone] = useState({});
+
+      // Shared Execution & UI State
+      const [tab, setTab] = useState('ing');
+      const [slot, setSlot] = useState(null);
+      const [hintsUsed, setHintsUsed] = useState({});
+      const [showHint, setShowHint] = useState(false);
+      const [running, setRunning] = useState(false);
+      const [activeUid, setActiveUid] = useState(null);
+      const [activeLoop, setActiveLoop] = useState(null);
+      const [activeBranch, setActiveBranch] = useState(null);
+      const [iterCount, setIterCount] = useState(0);
+      const [visited, setVisited] = useState({});
+      const [visual, setVisual] = useState('idle');
+      const [result, setResult] = useState(null);
+      const [culprit, setCulprit] = useState(null);
+      const [say, setSay] = useState(null);
+      const [clientIdx, setClientIdx] = useState(null);
+      const [topping, setTopping] = useState(null);
+      const [debugNote, setDebugNote] = useState(null);
+      const [showPythonAlways, setShowPythonAlways] = useState(false);
+
+      const timersRef = useRef([]);
+      const nextUidRef = useRef(1);
+
+      const clearTimers = () => {
+        timersRef.current.forEach(clearTimeout);
+        timersRef.current = [];
+      };
+
+      useEffect(() => () => clearTimers(), []);
+
+      const currentEx = EXERCISES[exIdx];
+      const currentFree = FREE_DISHES[freeDishId];
+      const activeKey = mode === 'lessons' ? `L_${currentEx.id}` : `F_${freeDishId}`;
+      const program = mode === 'lessons' ? lessonPrograms[currentEx.id] : freePrograms[freeDishId];
+      const usedCount = hintsUsed[activeKey] || 0;
+
+      const resetExecutionState = () => {
+        clearTimers();
+        setRunning(false);
+        setActiveUid(null);
+        setActiveLoop(null);
+        setActiveBranch(null);
+        setIterCount(0);
+        setVisited({});
+        setVisual('idle');
+        setResult(null);
+        setCulprit(null);
+        setSay(null);
+        setClientIdx(null);
+        setTopping(null);
+        setDebugNote(null);
+      };
+
+      const switchExercise = (idx) => {
+        resetExecutionState();
+        const target = EXERCISES[idx];
+        setExIdx(idx);
+        setPhase(target.kind === 'debug' ? 'run' : 'edit');
+        setTab(target.tab);
+        setSlot(null);
+        setShowHint(false);
+      };
+
+      const switchFreeDish = (id) => {
+        resetExecutionState();
+        setFreeDishId(id);
+        setTab('ing');
+        setSlot(null);
+        setShowHint(false);
+      };
+
+      const updateProgram = (newProg, extraSlot = undefined) => {
+        resetExecutionState();
+        if (extraSlot !== undefined) setSlot(extraSlot);
+        if (mode === 'lessons') {
+          setLessonPrograms(prev => ({ ...prev, [currentEx.id]: newProg }));
+        } else {
+          setFreePrograms(prev => ({ ...prev, [freeDishId]: newProg }));
+        }
+      };
+
+      const isEditable = () => {
+        if (running) return false;
+        if (mode === 'kitchen') return true;
+        return phase === 'edit' || phase === 'fix';
+      };
+
+      /* --- Block Manipulation --- */
+      const cloneProg = () => JSON.parse(JSON.stringify(program));
+
+      const findNode = (root, uid) => {
+        for (let i = 0; i < root.length; i++) {
+          const node = root[i];
+          if (node.uid === uid) return { list: root, i, owner: -1, key: null };
+          const keys = (SLOTS[node.type] || []).map(s => s[0]);
+          for (const key of keys) {
+            const j = node[key].findIndex(c => c.uid === uid);
+            if (j >= 0) return { list: node[key], i: j, owner: i, key };
+          }
+        }
+        return null;
+      };
+
+      const moveBlock = (uid, dir) => {
+        const root = cloneProg();
+        const at = findNode(root, uid);
+        if (!at) return;
+        const node = at.list[at.i];
+        const j = at.i + dir;
+        const isContainer = !!SLOTS[node.type];
+        if (j >= 0 && j < at.list.length) {
+          const other = at.list[j];
+          if (SLOTS[other.type] && !isContainer) {
+            at.list.splice(at.i, 1);
+            const keys = SLOTS[other.type].map(s => s[0]);
+            if (dir < 0) other[keys[keys.length - 1]].push(node);
+            else other[keys[0]].unshift(node);
+          } else {
+            at.list[at.i] = other;
+            at.list[j] = node;
+          }
+        } else {
+          if (at.owner < 0) return;
+          const owner = root[at.owner];
+          const keys = SLOTS[owner.type].map(s => s[0]);
+          const k = keys.indexOf(at.key) + dir;
+          at.list.splice(at.i, 1);
+          if (k >= 0 && k < keys.length) {
+            if (dir < 0) owner[keys[k]].push(node);
+            else owner[keys[k]].unshift(node);
+          } else {
+            root.splice(dir < 0 ? at.owner : at.owner + 1, 0, node);
+          }
+        }
+        playSound('add', muted);
+        updateProgram(root);
+      };
+
+      const removeBlock = (uid) => {
+        const root = cloneProg();
+        const at = findNode(root, uid);
+        if (!at) return;
+        at.list.splice(at.i, 1);
+        playSound('remove', muted);
+        updateProgram(root, null);
+      };
+
+      const changeLoopCount = (uid, delta) => {
+        const root = cloneProg();
+        root.forEach(n => {
+          if (n.uid === uid) n.n = Math.min(10, Math.max(1, n.n + delta));
+        });
+        playSound('add', muted);
+        updateProgram(root);
+      };
+
+      const addBlock = (type) => {
+        const root = cloneProg();
+        const uid = 'n' + (nextUidRef.current++);
+        playSound('add', muted);
+        if (type === 'repetir') {
+          root.push(loop(uid, 2, []));
+          updateProgram(root, uid + ':children');
+          return;
+        }
+        if (type === 'si') {
+          root.push(cond(uid, [], []));
+          updateProgram(root, uid + ':yes');
+          return;
+        }
+        const parts = (slot || '').split(':');
+        const target = root.find(n => n.uid === parts[0]);
+        if (target && target[parts[1]]) {
+          target[parts[1]].push(b(uid, type));
+        } else {
+          root.push(b(uid, type));
+        }
+        updateProgram(root);
+      };
+
+      /* --- Simulation Engine --- */
+      const runSinglePass = (prog, client, frames) => {
+        const steps = [];
+        prog.forEach(n => {
+          if (n.type === 'repetir') {
+            for (let i = 1; i <= n.n; i++) {
+              n.children.forEach(c => steps.push({ node: c, owner: n, iter: i }));
+            }
+          } else if (n.type === 'si') {
+            const key = client && client.wants === 'choc' ? 'yes' : 'no';
+            steps.push({ node: n, check: key });
+            n[key].forEach(c => steps.push({ node: c, owner: n, branch: n.uid + ':' + key }));
+          } else {
+            steps.push({ node: n });
+          }
+        });
+
+        const has = {};
+        const tops = [];
+        let turns = 0, hot = false, dough = false, served = false, mixAt = null;
+        const finish = (res, culp) => ({ result: res, culprit: culp, top: tops[tops.length - 1] || null });
+
+        const isLesson = mode === 'lessons';
+        const mixType = isLesson ? 'remover' : currentFree.mix;
+        const reqTurns = isLesson ? 3 : currentFree.turns;
+        const reqHeat = isLesson ? true : currentFree.heat;
+
+        for (let k = 0; k < steps.length; k++) {
+          const s = steps[k];
+          const t = s.node.type;
+
+          if (s.check) {
+            frames.push({
+              uid: s.node.uid,
+              visual: hot ? 'cocinando' : 'mezclando',
+              say: `${client.name} vol xocolata? ${s.check === 'yes' ? 'Sí: entro a «llavors».' : 'No: vaig per «si no».'}`,
+              branch: s.node.uid + ':' + s.check
+            });
+            continue;
+          }
+
+          const basicMissing = !(has.harina >= 1 && has.huevo >= 1 && has.leche >= 1);
+
+          if (t === 'calentar') {
+            if (isLesson && currentEx.lesson === 1 && (basicMissing || turns === 0)) return finish('crudo', s.node.uid);
+            if (isLesson && currentEx.lesson >= 2 && !dough) return finish('crudo', s.node.uid);
+            if (!isLesson && (Object.keys(currentFree.need).some(req => (has[req] || 0) < currentFree.need[req]) || turns === 0)) {
+              return finish('crudo', s.node.uid);
+            }
+          }
+
+          if (t === 'servir') {
+            if (k < steps.length - 1 || (reqHeat && !hot)) return finish('crudo', s.node.uid);
+          }
+
+          if (t === mixType) {
+            turns++;
+            mixAt = s.owner ? s.owner.uid : s.node.uid;
+          } else if (t === 'calentar') {
+            hot = true;
+          } else if (t === 'servir') {
+            served = true;
+          } else if (t === 'massa') {
+            dough = true;
+          } else if (t === 'choc' || t === 'sugar') {
+            tops.push(t);
+          } else if (t !== 'remover' && t !== 'batir') {
+            const mult = (t === 'huevo' || t === 'fruta') ? 2 : 1;
+            has[t] = (has[t] || 0) + mult;
+          }
+
+          const vis = hot ? 'cocinando' : (turns > 0 || dough) ? 'mezclando' : 'ingredientes';
+          const ownerUid = s.owner && s.owner.type === 'repetir' ? s.owner.uid : null;
+          frames.push({
+            uid: s.node.uid,
+            loop: ownerUid,
+            iter: s.iter || 0,
+            branch: s.branch || null,
+            visual: vis,
+            top: tops[tops.length - 1] || null,
+            say: BLOCKS[t].say + (ownerUid ? ` (Volta ${s.iter})` : '')
+          });
+        }
+
+        if (!served) return finish('incompleto', null);
+        const lastUid = prog[prog.length - 1].uid;
+
+        if (!isLesson) {
+          const miss = Object.keys(currentFree.need).some(req => (has[req] || 0) < currentFree.need[req]);
+          if (miss) return finish('incompleto', lastUid);
+          if (turns < reqTurns) return finish('grumos', mixAt);
+          if (turns > reqTurns) return finish('aguado', mixAt);
+          if ((has.sal || 0) > 1) return finish('salado', null);
+          return finish('perfecto', null);
+        }
+
+        if (currentEx.lesson === 1) {
+          if (basicMissing) return finish('incompleto', lastUid);
+          if (turns < 3) return finish('grumos', mixAt);
+          if (turns > 3) return finish('aguado', mixAt);
+          if ((has.sal || 0) > 1) return finish('salado', null);
+          if (currentEx.id === '1.2' && !has.sal) return finish('incompleto', lastUid);
+          return finish('perfecto', null);
+        }
+
+        if (!dough) return finish('incompleto', lastUid);
+        if (currentEx.id === '3.1' && (has.fruta || 0) !== 4) return finish('incompleto', lastUid);
+
+        const condNode = prog.find(n => n.type === 'si');
+        const where = condNode ? condNode.uid : lastUid;
+        if (!tops.length) return finish('incompleto', where);
+        if (tops.length > 1) return finish('barreja', where);
+        if (tops[0] !== client.wants) return finish('equivocat', where);
+        return finish('perfecto', null);
+      };
+
+      const cookProgram = () => {
+        clearTimers();
+        if (!program.length) {
+          setSay('Encara no hi ha cap bloc! Afegeix-ne des del calaix de baix a la dreta.');
+          setShowHint(false);
+          return;
+        }
+
+        const frames = [];
+        const hasClients = mode === 'lessons' && currentEx.lesson >= 2;
+        const clients = hasClients ? CLIENTS : [null];
+        let lastRun = null;
+
+        for (let i = 0; i < clients.length; i++) {
+          const c = clients[i];
+          if (c) {
+            frames.push({
+              uid: null,
+              visual: 'idle',
+              say: `Comanda de ${c.name.replace("L'", "l'").replace("En ", "en ")}: ${c.text}.`,
+              client: i,
+              restart: true
+            });
+          }
+          const from = frames.length;
+          lastRun = runSinglePass(program, c, frames);
+          for (let k = from; k < frames.length; k++) {
+            frames[k].client = c ? i : null;
+          }
+          lastRun.client = c ? i : null;
+          if (lastRun.result !== 'perfecto') break;
+        }
+
+        const currentPhase = phase;
+        resetExecutionState();
+        setRunning(true);
+        setSay('Som-hi, a cuinar!');
+        setSlot(null);
+        setShowHint(false);
+
+        const pace = fastMode ? 320 : (hasClients ? 820 : 650);
+
+        frames.forEach((f, idx) => {
+          const t = setTimeout(() => {
+            playSound('step', muted);
+            setVisited(prev => {
+              const base = f.restart ? {} : { ...prev };
+              if (f.uid) base[f.uid] = true;
+              if (f.loop) base[f.loop] = true;
+              return base;
+            });
+            setActiveUid(f.uid);
+            setActiveLoop(f.loop || null);
+            setActiveBranch(f.branch || null);
+            setIterCount(f.iter || 0);
+            setVisual(f.visual);
+            setSay(f.say);
+            setClientIdx(f.client);
+            setTopping(f.top || null);
+          }, 300 + idx * pace);
+          timersRef.current.push(t);
+        });
+
+        const endTimer = setTimeout(() => {
+          const ok = lastRun.result === 'perfecto';
+          playSound(ok ? 'win' : 'fail', muted);
+          setRunning(false);
+          setActiveUid(null);
+          setActiveLoop(null);
+          setActiveBranch(null);
+          setSay(null);
+          setVisual(lastRun.result);
+          setResult(lastRun.result);
+          setTopping(lastRun.top);
+          setClientIdx(lastRun.client);
+
+          if (mode === 'lessons') {
+            if (ok) {
+              setLessonDone(prev => ({ ...prev, [currentEx.id]: true }));
+              setPhase('done');
+              setCulprit(null);
+            } else {
+              setCulprit(currentEx.kind === 'debug' ? null : lastRun.culprit);
+              if (currentPhase === 'run') setPhase('find');
+            }
+          } else {
+            if (ok) setFreeDone(prev => ({ ...prev, [freeDishId]: true }));
+            setCulprit(lastRun.culprit);
+          }
+        }, 300 + frames.length * pace);
+        timersRef.current.push(endTimer);
+      };
+
+      const pickBugBlock = (uid) => {
+        if (currentEx.bug.includes(uid)) {
+          playSound('win', muted);
+          setPhase('fix');
+          setCulprit(uid);
+          setShowHint(false);
+          setDebugNote(['Exacte! L’has trobat!', 'Ara modifica o mou els blocs per arreglar la recepta i torna a cuinar.', true]);
+        } else {
+          playSound('fail', muted);
+          setShowHint(false);
+          setDebugNote(['Mmm, aquí no falla', currentEx.wrongPick, false]);
+        }
+      };
+
+      /* --- Derived UI Values --- */
+      const totalStars = Object.keys(lessonDone).length + Object.keys(freeDone).length;
+      const edit = isEditable();
+      const finding = mode === 'lessons' && phase === 'find' && !running;
+      const ok = result === 'perfecto' && !running;
+
+      // Bubble State
+      let bubbleTitle = 'El Xef';
+      let bubbleText = mode === 'lessons' ? currentEx.hello : currentFree.hello;
+      let bubbleBg = '#fff3cc';
+      let bubbleBorder = '#f5b82e';
+
+      if (say) {
+        bubbleTitle = running ? 'Cuinant pas a pas…' : 'El Xef';
+        bubbleText = say;
+      }
+
+      if (result) {
+        bubbleTitle = RESULTS[result][0];
+        bubbleText = RESULTS[result][1];
+        bubbleBg = ok ? '#dcf5e7' : '#fde8e6';
+        bubbleBorder = ok ? '#1e824c' : '#d63a2f';
+
+        if (clientIdx !== null && !ok) {
+          bubbleText = `${CLIENTS[clientIdx].name} ${CLIENTS[clientIdx].text}. ${bubbleText}`;
+        }
+        if (finding) {
+          bubbleText += ' Toca el botó groc «Falla aquí» al bloc que provoca l’error.';
+        }
+        if (ok) {
+          if (mode === 'lessons') {
+            bubbleText = currentEx.win;
+            if (exIdx === EXERCISES.length - 1) bubbleTitle = 'Has completat tot el curs!';
+          } else {
+            bubbleText = 'Un bucle repeteix el que té a dins tantes vegades com li dius.';
+            if (freeDishId === 'crepes') bubbleText += ' Has desbloquejat els batuts i nous blocs!';
+          }
+        }
+      }
+
+      if (debugNote) {
+        bubbleTitle = debugNote[0];
+        bubbleText = debugNote[1];
+        bubbleBg = debugNote[2] ? '#dcf5e7' : '#fde8e6';
+        bubbleBorder = debugNote[2] ? '#1e824c' : '#d63a2f';
+      }
+
+      const activeHints = mode === 'lessons' ? currentEx.hints : currentFree.hints;
+      if (showHint && usedCount > 0 && !running) {
+        bubbleTitle = `💡 Pista ${usedCount} de 3`;
+        bubbleText = activeHints[usedCount - 1];
+        bubbleBg = '#fff3cc';
+        bubbleBorder = '#f5b82e';
+      }
+
+      // Recipe Lines & Python Code
+      const lines = [];
+      let lineCounter = 0;
+      const pushLine = (text, depth, uid, sub = '') => {
+        const on = uid && (activeUid === uid || activeLoop === uid);
+        const bad = uid && culprit === uid;
+        lines.push({
+          num: uid ? `${++lineCounter}.` : '',
+          text,
+          sub,
+          indent: `${depth * 22}px`,
+          bg: on ? '#ffe082' : bad ? '#f9c4bd' : 'transparent',
+          mark: bad ? '✗' : (uid && visited[uid] ? '✓' : ''),
+          markColor: bad ? '#b91c1c' : '#1e824c'
+        });
+      };
+
+      const pyLines = [];
+      const walkCode = (list, depth, pyDepth) => {
+        list.forEach(n => {
+          const pad = '    '.repeat(pyDepth);
+          if (n.type === 'repetir') {
+            pushLine(`Repetir ${n.n} vegades:`, depth, n.uid);
+            pyLines.push(`${pad}for i in range(${n.n}):`);
+            walkCode(n.children, depth + 1, pyDepth + 1);
+          } else if (n.type === 'si') {
+            pushLine('Si el client vol xocolata:', depth, n.uid);
+            pyLines.push(`${pad}if client.vol_xocolata:`);
+            walkCode(n.yes, depth + 1, pyDepth + 1);
+            pushLine('Si no:', depth, null);
+            pyLines.push(`${pad}else:`);
+            walkCode(n.no, depth + 1, pyDepth + 1);
+          } else {
+            pushLine(
+              BLOCKS[n.type].label,
+              depth,
+              n.uid,
+              n.type === 'massa' ? '(farina, 2 ous, llet + remenar 3 cops)' : ''
+            );
+            pyLines.push(`${pad}${BLOCKS[n.type].py}`);
+          }
+        });
+      };
+
+      const usesClients = mode === 'lessons' && currentEx.lesson >= 2;
+      walkCode(program, 0, usesClients ? 1 : 0);
+
+      const pythonFull = usesClients
+        ? [
+            'def fer_massa():',
+            '    afegir(farina)',
+            '    afegir(ous)',
+            '    afegir(llet)',
+            '    for i in range(3):',
+            '        remenar()',
+            '',
+            'for client in clients:',
+            ...pyLines
+          ].join('\n')
+        : pyLines.join('\n');
+
+      // Palette configuration
+      const activeLessonObj = LESSONS[currentEx.lesson];
+      const availableTabs = mode === 'lessons'
+        ? activeLessonObj.tabs
+        : [['ing', 'Ingredients'], ['act', 'Accions'], ['loop', 'Bucles'], ['cond', 'Condicions (tancat)']];
+
+      const renderBlockCard = (node, inside = false) => {
+        const isLoop = node.type === 'repetir';
+        const isActive = activeUid === node.uid;
+        const isLoopActive = activeLoop === node.uid;
+        const isCulprit = culprit === node.uid;
+
+        return (
+          <div
+            key={node.uid}
+            className={`block-card anim-pop ${isActive || isLoopActive ? 'active-block-glow' : ''}`}
+            style={{
+              background: TAB_COLORS[BLOCKS[node.type].tab],
+              marginLeft: isActive && !inside ? '12px' : '0px',
+              boxShadow: isCulprit
+                ? '0 0 0 4px #d63a2f, 0 0 14px 4px rgba(214, 58, 47, 0.75)'
+                : '0 3px 0 rgba(20, 43, 66, 0.35)'
+            }}
+          >
+            <div className="block-header">
+              <span style={{ fontSize: '18px' }}>{BLOCKS[node.type].icon}</span>
+              <span style={{ flex: 1 }}>
+                {isLoop ? (isLoopActive ? `Repetir (volta ${iterCount})` : 'Repetir') : BLOCKS[node.type].label}
+              </span>
+
+              {isLoop && edit && (
+                <button type="button" className="count-btn" onClick={() => changeLoopCount(node.uid, -1)} aria-label="Una volta menys">−</button>
+              )}
+              {isLoop && (
+                <span style={{ minWidth: '24px', textAlign: 'center', fontSize: '19px', fontWeight: 800 }}>{node.n}</span>
+              )}
+              {isLoop && edit && (
+                <button type="button" className="count-btn" onClick={() => changeLoopCount(node.uid, 1)} aria-label="Una volta més">+</button>
+              )}
+              {isLoop && <span style={{ fontSize: '13px', marginRight: '4px' }}>vegades</span>}
+
+              {finding && (
+                <button
+                  type="button"
+                  onClick={() => pickBugBlock(node.uid)}
+                  style={{ minHeight: '32px', padding: '0 10px', border: 0, borderRadius: '8px', background: '#f5b82e', color: '#142b42', fontWeight: 800, fontSize: '13px' }}
+                >
+                  Falla aquí
+                </button>
+              )}
+
+              {edit && (
+                <React.Fragment>
+                  <button type="button" className="icon-btn" onClick={() => moveBlock(node.uid, -1)} aria-label="Puja">▲</button>
+                  <button type="button" className="icon-btn" onClick={() => moveBlock(node.uid, 1)} aria-label="Baixa">▼</button>
+                  <button type="button" className="icon-btn" onClick={() => removeBlock(node.uid)} aria-label="Elimina">✕</button>
+                </React.Fragment>
+              )}
+            </div>
+
+            {(SLOTS[node.type] || []).map(([slotKey, slotTitle]) => {
+              const fullSlotId = `${node.uid}:${slotKey}`;
+              const isSelected = slot === fullSlotId;
+              const isBranchActive = activeBranch === fullSlotId;
+              return (
+                <div
+                  key={fullSlotId}
+                  className="slot-container"
+                  style={{ background: isBranchActive ? 'rgba(245, 184, 46, 0.45)' : 'rgba(255, 255, 255, 0.14)' }}
+                >
+                  {slotTitle && (
+                    <div style={{ fontWeight: 800, fontSize: '13px', letterSpacing: '0.2px' }}>{slotTitle}</div>
+                  )}
+                  {node[slotKey].map(child => renderBlockCard(child, true))}
+                  {edit && (
+                    <button
+                      type="button"
+                      className="slot-btn"
+                      onClick={() => setSlot(isSelected ? null : fullSlotId)}
+                      style={{
+                        background: isSelected ? '#f5b82e' : 'transparent',
+                        color: isSelected ? '#142b42' : '#ffffff'
+                      }}
+                    >
+                      {isSelected ? '✓ Els blocs nous entren aquí (toca per sortir)' : '+ Posa blocs aquí dins'}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        );
+      };
+
+      const debugStageIdx = phase === 'run' ? 0 : phase === 'find' ? 1 : 2;
+      const debugStart = mode === 'lessons' && (phase === 'run' || phase === 'find');
+
+      return (
+        <div className="app-shell">
+          {/* Top Navigation Bar */}
+          <header className="top-bar">
+            <div className="brand-group">
+              <div className="brand-badge">👨‍🍳</div>
+              <div>
+                <div className="brand-title">Cuina de Codi</div>
+                <div className="brand-sub">Aprèn pensament computacional cuinant receptes</div>
+              </div>
+            </div>
+
+            <div className="mode-switch" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'lessons'}
+                className={`mode-btn ${mode === 'lessons' ? 'active' : 'inactive'}`}
+                onClick={() => { resetExecutionState(); setMode('lessons'); setTab(currentEx.tab); }}
+              >
+                🎓 Lliçons i Exercicis
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'kitchen'}
+                className={`mode-btn ${mode === 'kitchen' ? 'active' : 'inactive'}`}
+                onClick={() => { resetExecutionState(); setMode('kitchen'); setTab('ing'); }}
+              >
+                🍳 Cuina Lliure (Comandes)
+              </button>
+            </div>
+
+            <div className="header-controls">
+              <div className="star-counter" title="Receptes completades">
+                <span>⭐</span>
+                <span>{totalStars} / {EXERCISES.length + Object.keys(FREE_DISHES).length}</span>
+              </div>
+              <button
+                type="button"
+                className="sound-btn"
+                onClick={() => setMuted(!muted)}
+                title={muted ? 'Activa el so' : 'Silencia el so'}
+                aria-label={muted ? 'Activa el so' : 'Silencia el so'}
+              >
+                {muted ? '🔇' : '🔊'}
+              </button>
+            </div>
+          </header>
+
+          {/* Interactive Curriculum / Order Selector Bar */}
+          {mode === 'lessons' ? (
+            <nav className="roadmap-bar" aria-label="Progrés de lliçons">
+              {[1, 2, 3].map(lNum => (
+                <div key={lNum} className="roadmap-group">
+                  <span className="lesson-tag">Lliçó {lNum}: {LESSONS[lNum].name}</span>
+                  {EXERCISES.map((e, idx) => ({ e, idx }))
+                    .filter(x => x.e.lesson === lNum)
+                    .map(({ e, idx }) => {
+                      const isDone = !!lessonDone[e.id];
+                      const isNow = idx === exIdx;
+                      return (
+                        <button
+                          key={e.id}
+                          type="button"
+                          onClick={() => switchExercise(idx)}
+                          className={`ex-pill ${isNow ? 'current' : ''} ${isDone ? 'done' : ''}`}
+                        >
+                          <span>{isDone ? '✓' : e.id}</span>
+                          <span>{e.name}</span>
+                        </button>
+                      );
+                    })}
+                </div>
+              ))}
+            </nav>
+          ) : (
+            <nav className="roadmap-bar" aria-label="Comandes de la cuina">
+              <div className="roadmap-group">
+                <span className="lesson-tag">📋 Comandes del dia</span>
+                {Object.keys(FREE_DISHES).map(k => {
+                  const d = FREE_DISHES[k];
+                  const locked = !!d.special && !freeDone.crepes;
+                  const isNow = freeDishId === k;
+                  const isDone = !!freeDone[k];
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      disabled={locked}
+                      onClick={() => switchFreeDish(k)}
+                      className={`ex-pill ${isNow ? 'current' : ''} ${isDone ? 'done' : ''}`}
+                    >
+                      <span>{locked ? '🔒' : isDone ? '✓' : '🍽️'}</span>
+                      <span>{d.name}</span>
+                      <span style={{ opacity: 0.75, fontSize: '12px' }}>({locked ? 'Completa Crepes' : d.sub})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+          )}
+
+          {/* Main 3-Column Workspace */}
+          <main className="workspace-grid">
+            {/* COLUMN 1: Chalkboard, Chef & Kitchen Counter */}
+            <section className="panel-card" aria-label="El xef i la cuina">
+              {ok && <ConfettiBurst />}
+
+              {/* Chalkboard */}
+              <div className="chalkboard">
+                <div className="chalk-header">
+                  <h1 className="chalk-title">
+                    {mode === 'lessons' ? `Exercici ${currentEx.id}: ${currentEx.name}` : currentFree.title}
+                  </h1>
+                  <span
+                    className="kind-badge"
+                    style={{
+                      background: mode === 'lessons'
+                        ? (currentEx.kind === 'debug' ? '#ffb9a8' : '#f5b82e')
+                        : '#bfe6cf'
+                    }}
+                  >
+                    {mode === 'lessons'
+                      ? (currentEx.kind === 'debug' ? '🔍 Depura' : '🛠️ Corregeix')
+                      : '👨‍🍳 Comanda'}
+                  </span>
+                </div>
+
+                {mode === 'lessons' ? (
+                  <div className="chalk-steps">
+                    {currentEx.board.map(([iconType, cap], i) => (
+                      <div key={i} className="chalk-step">
+                        <BoardIcon type={iconType} />
+                        <div style={{ fontSize: '14.5px', lineHeight: 1.1 }}>{cap}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <svg viewBox="0 0 330 68" width="100%" aria-hidden="true" style={{ margin: '4px 0' }}>
+                    <g fill="none" stroke="#f6f3ea" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      {currentFree.board === 'crepes' ? (
+                        <g>
+                          <path d="M14 26h30l4 30H10zM20 26l-4-10h24l-4 10" />
+                          <ellipse cx="60" cy="48" rx="9" ry="12" />
+                          <path d="M82 40h24M99 34l8 6-8 6" />
+                          <path d="M118 34h50q-3 24-25 24t-25-24zM152 14l-12 28" />
+                          <path d="M175 40h16M185 34l8 6-8 6" />
+                          <ellipse cx="222" cy="46" rx="24" ry="9" /><path d="M246 46h20" />
+                          <path d="M253 22h16M263 16l8 6-8 6" />
+                          <ellipse cx="303" cy="52" rx="23" ry="8" /><path d="M286 46q17-16 34 0M290 38q13-12 26 0" />
+                        </g>
+                      ) : (
+                        <g>
+                          <circle cx="28" cy="42" r="15" /><path d="M28 27q2-12 12-14" />
+                          <path d="M54 22h18v36H54z" />
+                          <path d="M82 40h24M99 34l8 6-8 6" />
+                          <path d="M122 14h42l-7 36h-28zM126 50h34v12h-34zM133 30q10 10 20 0" />
+                          <path d="M205 40h30M227 32l9 8-9 8" />
+                          <path d="M288 18h30l-5 44h-20zM308 18l10-14" />
+                        </g>
+                      )}
+                    </g>
+                  </svg>
+                )}
+
+                <div className="chalk-goal">
+                  {mode === 'lessons' ? currentEx.goal : currentFree.goal}
+                </div>
+              </div>
+
+              {/* Chef Speech Bubble */}
+              <div
+                aria-live="polite"
+                className={`speech-bubble ${result && !ok ? 'anim-shake' : ''}`}
+                style={{ backgroundColor: bubbleBg, borderColor: bubbleBorder }}
+              >
+                <div className="speech-title">{bubbleTitle}</div>
+                <div className="speech-text">{bubbleText}</div>
+
+                {ok && mode === 'lessons' && (
+                  <button
+                    type="button"
+                    onClick={() => switchExercise(exIdx === EXERCISES.length - 1 ? 0 : exIdx + 1)}
+                    style={{
+                      marginTop: '10px',
+                      minHeight: '40px',
+                      padding: '0 18px',
+                      border: 0,
+                      borderRadius: '11px',
+                      background: 'var(--green)',
+                      color: '#fff',
+                      fontFamily: "'Baloo 2', sans-serif",
+                      fontSize: '16px',
+                      fontWeight: 800,
+                      boxShadow: '0 4px 0 var(--navy)'
+                    }}
+                  >
+                    {exIdx === EXERCISES.length - 1 ? '🔄 Torna a començar el curs' : 'Següent exercici →'}
+                  </button>
+                )}
+
+                <svg viewBox="0 0 24 16" width="24" height="16" aria-hidden="true" style={{ position: 'absolute', left: '54px', bottom: '-16px' }}>
+                  <path d="M2 0L6 14L22 0" fill={bubbleBg} stroke={bubbleBorder} strokeWidth="3" />
+                </svg>
+              </div>
+
+              {/* Chef & Counter Stage */}
+              <div className="kitchen-stage">
+                <ChefCharacter mood={!result || ok ? 'happy' : 'worried'} running={running} />
+                <KitchenPlate
+                  visual={visual}
+                  isGlass={mode === 'kitchen' && currentFree.board === 'batuts'}
+                  topping={topping}
+                  showJam={visual === 'perfecto' && (mode === 'kitchen' || currentEx.lesson === 1)}
+                />
+                <div className="counter-surface" />
+              </div>
+
+              {/* Hint Button Bar */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', paddingTop: '2px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <button
+                    type="button"
+                    disabled={usedCount >= 3 || running || ok}
+                    onClick={() => {
+                      playSound('add', muted);
+                      setHintsUsed(prev => ({ ...prev, [activeKey]: Math.min(3, usedCount + 1) }));
+                      setShowHint(true);
+                    }}
+                    style={{
+                      width: '48px',
+                      height: '48px',
+                      borderRadius: '50%',
+                      border: '3px solid var(--navy)',
+                      background: usedCount >= 3 || ok ? '#cbd5e1' : 'var(--gold)',
+                      color: 'var(--navy)',
+                      fontFamily: "'Baloo 2', sans-serif",
+                      fontSize: '22px',
+                      fontWeight: 800,
+                      boxShadow: '0 3px 0 var(--navy)'
+                    }}
+                  >
+                    {3 - usedCount}
+                  </button>
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: '14px' }}>
+                      {usedCount >= 3 ? 'Totes les pistes fetes servir' : 'Necessites una pista?'}
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#475569' }}>
+                      Et queden {3 - usedCount} pistes disponibles
+                    </div>
+                  </div>
+                </div>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer', background: '#eef5f9', padding: '6px 10px', borderRadius: '10px' }}>
+                  <input
+                    type="checkbox"
+                    checked={showPythonAlways}
+                    onChange={e => setShowPythonAlways(e.target.checked)}
+                  />
+                  <span>Veure Python</span>
+                </label>
+              </div>
+            </section>
+
+            {/* COLUMN 2: Recipe Paper & Python Equivalent */}
+            <section className="notepad-card" aria-label="La teva recepta escrita">
+              <div className="notepad-holes" aria-hidden="true">
+                {[1, 2, 3, 4, 5].map(h => <span key={h} className="notepad-hole" />)}
+              </div>
+
+              <div style={{ textAlign: 'center', borderBottom: '3px dashed #b89a52', paddingBottom: '8px' }}>
+                <h2 style={{ fontFamily: "'Baloo 2', sans-serif", fontSize: '24px', lineHeight: 1.1 }}>La teva recepta</h2>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#6b5623', marginTop: '2px' }}>
+                  {usesClients
+                    ? (clientIdx !== null ? `Client actual: ${CLIENTS[clientIdx].name} (${CLIENTS[clientIdx].text})` : "2 clients: l'Anna vol xocolata, en Pau no")
+                    : (activeLoop ? `Executant volta ${iterCount} del bucle` : 'Lectura pas a pas, de dalt a baix')}
+                </div>
+              </div>
+
+              <div className="recipe-paper">
+                {lines.length === 0 ? (
+                  <div style={{ color: '#786842', fontStyle: 'italic', padding: '12px 6px' }}>
+                    El paper és en blanc. Afegeix blocs des del panell de la dreta!
+                  </div>
+                ) : (
+                  lines.map((l, idx) => (
+                    <div
+                      key={idx}
+                      className="recipe-line"
+                      style={{ marginLeft: l.indent, backgroundColor: l.bg }}
+                    >
+                      <span style={{ minWidth: '22px', color: '#786842' }}>{l.num}</span>
+                      <span style={{ flex: 1 }}>
+                        {l.text}
+                        {l.sub && (
+                          <span style={{ display: 'block', fontSize: '15px', color: '#6b5623', lineHeight: 1.15 }}>
+                            {l.sub}
+                          </span>
+                        )}
+                      </span>
+                      {l.mark && (
+                        <span style={{ fontFamily: 'Nunito, sans-serif', fontWeight: 800, color: l.markColor }}>
+                          {l.mark}
+                        </span>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {(ok || showPythonAlways) && (
+                <div className="python-box anim-pop">
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12.5px', fontWeight: 800, color: '#f5b82e' }}>
+                    <span>🐍 Així s’escriu en Python real</span>
+                    <span>{pyLines.length} línies</span>
+                  </div>
+                  <pre className="python-pre">{pythonFull || '# Programa buit'}</pre>
+                </div>
+              )}
+            </section>
+
+            {/* COLUMN 3: Program Builder & Block Drawer */}
+            <section className="col-program" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }} aria-label="Constructor de blocs">
+              <div className="panel-card" style={{ flex: 1 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+                  <h2 style={{ flex: 1, fontFamily: "'Baloo 2', sans-serif", fontSize: '21px' }}>El teu programa</h2>
+
+                  <button
+                    type="button"
+                    className="speed-pill"
+                    onClick={() => setFastMode(!fastMode)}
+                    title="Canvia la velocitat d'execució"
+                  >
+                    {fastMode ? '⚡ 2x' : '🐢 1x'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => mode === 'lessons' ? switchExercise(exIdx) : updateProgram(currentFree.start(), null)}
+                    style={{ minHeight: '42px', padding: '0 12px', borderRadius: '10px', border: '2px solid var(--navy)', background: '#fff', color: 'var(--navy)', fontWeight: 700, fontSize: '13.5px' }}
+                  >
+                    Reinicia
+                  </button>
+
+                  {edit && (
+                    <button
+                      type="button"
+                      onClick={() => updateProgram([], null)}
+                      style={{ minHeight: '42px', padding: '0 12px', borderRadius: '10px', border: '2px solid var(--navy)', background: '#fff', color: 'var(--navy)', fontWeight: 700, fontSize: '13.5px' }}
+                    >
+                      Buida
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={running}
+                    onClick={cookProgram}
+                    className="cook-btn"
+                    style={{ background: running ? '#5c7a6b' : 'var(--green)' }}
+                  >
+                    <span>{running ? '⏳ Cuinant…' : debugStart ? (phase === 'run' ? '▶️ Executa' : '🔄 Revisa') : '👨‍🍳 Cuinar'}</span>
+                  </button>
+                </div>
+
+                {/* Debug 3-Stage Stepper */}
+                {mode === 'lessons' && currentEx.kind === 'debug' && (
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    {['1. Executa i observa', '2. Troba el bloc erroni', '3. Arregla el codi'].map((label, i) => (
+                      <div
+                        key={i}
+                        style={{
+                          flex: 1,
+                          textAlign: 'center',
+                          padding: '5px 8px',
+                          borderRadius: '9px',
+                          border: '2px solid var(--navy)',
+                          fontSize: '13px',
+                          fontWeight: 800,
+                          background: phase === 'done' || i < debugStageIdx ? '#bfe6cf' : i === debugStageIdx ? 'var(--gold)' : '#fff'
+                        }}
+                      >
+                        {label}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Program Canvas */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
+                  {program.length === 0 ? (
+                    <div style={{
+                      flex: 1,
+                      minHeight: '150px',
+                      border: '3px dashed #cbd5e1',
+                      borderRadius: '14px',
+                      display: 'grid',
+                      placeItems: 'center',
+                      textAlign: 'center',
+                      padding: '20px',
+                      color: '#64748b',
+                      fontWeight: 700
+                    }}>
+                      <div>
+                        <div style={{ fontSize: '32px', marginBottom: '6px' }}>🧩</div>
+                        <div>Toca els blocs de colors de sota per construir la teva recepta</div>
+                      </div>
+                    </div>
+                  ) : (
+                    program.map(node => renderBlockCard(node, false))
+                  )}
+                </div>
+              </div>
+
+              {/* Bottom Block Palette Drawer */}
+              <div className="palette-box">
+                <div className="palette-tabs">
+                  {availableTabs.map(([tKey, tName]) => {
+                    const isClosed = (mode === 'lessons' && currentEx.lesson === 1 && tKey === 'cond') || (mode === 'kitchen' && tKey === 'cond');
+                    return (
+                      <button
+                        key={tKey}
+                        type="button"
+                        className="tab-btn"
+                        onClick={() => setTab(tKey)}
+                        style={{
+                          background: tab === tKey ? 'var(--gold)' : 'var(--navy-light)',
+                          color: tab === tKey ? 'var(--navy)' : '#ffffff'
+                        }}
+                      >
+                        {isClosed ? `🔒 ${tName}` : tName}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {debugStart && (
+                  <div style={{ background: 'rgba(245, 184, 46, 0.2)', border: '1px solid var(--gold)', color: '#ffe082', padding: '6px 12px', borderRadius: '9px', fontSize: '13px', fontWeight: 700 }}>
+                    💡 Primer executa la recepta i identifica on falla abans d’editar els blocs.
+                  </div>
+                )}
+
+                <div className="palette-grid">
+                  {tab === 'cond' && ((mode === 'lessons' && currentEx.lesson === 1) || mode === 'kitchen') ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="palette-item"
+                      style={{ background: '#3b536b', border: '2px dashed #94a3b8' }}
+                    >
+                      <span style={{ fontWeight: 800, fontSize: '14px' }}>🔒 Si … llavors</span>
+                      <span style={{ fontSize: '11.5px', opacity: 0.85 }}>Es desbloqueja a la Lliçó 2</span>
+                    </button>
+                  ) : (
+                    (mode === 'lessons'
+                      ? activeLessonObj.blocks
+                      : Object.keys(BLOCKS).filter(k => !['choc', 'sugar', 'si', 'massa'].includes(k))
+                    )
+                      .filter(k => BLOCKS[k].tab === tab)
+                      .map(k => {
+                        const lockedInFree = mode === 'kitchen' && (k === 'fruta' || k === 'batir') && !freeDone.crepes;
+                        const disabled = !edit || lockedInFree;
+                        const isNew = k === 'massa' || k === 'si';
+                        return (
+                          <button
+                            key={k}
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => addBlock(k)}
+                            className="palette-item"
+                            style={{
+                              background: disabled ? '#3b536b' : TAB_COLORS[BLOCKS[k].tab],
+                              border: `2px ${disabled ? 'dashed' : 'solid'} rgba(255,255,255,0.85)`
+                            }}
+                          >
+                            <span style={{ fontWeight: 800, fontSize: '14.5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span>{BLOCKS[k].icon}</span>
+                              <span>{k === 'repetir' ? 'Repetir N vegades' : BLOCKS[k].label}</span>
+                            </span>
+                            <span style={{ fontSize: '11.5px', opacity: 0.9, marginTop: '2px' }}>
+                              {lockedInFree
+                                ? 'Completa les crepes per obrir'
+                                : !edit
+                                  ? 'Bloquejat ara mateix'
+                                  : isNew
+                                    ? '✨ Nou bloc!'
+                                    : '+ Toca per afegir'}
+                            </span>
+                          </button>
+                        );
+                      })
+                  )}
+                </div>
+              </div>
+            </section>
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<CuinaDeCodiApp />);
+  </script>
+</body>
+</html>

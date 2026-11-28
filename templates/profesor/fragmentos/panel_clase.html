@@ -1,102 +1,141 @@
-{% set total = resumen.values()|sum %}
-{% set max_alumnos = [conceptos[0].n_alumnos if conceptos else 0, 1]|max %}
-<div class="prof-grid">
-  <!-- Columna esquerra: avisos -->
-  <section class="card card--avisos" aria-label="Avisos">
-    <div class="zone-head">
-      <h2>Avisos</h2>
-      <span class="pill pill--count" data-avisos-pendents>{{ avisos|length }}</span>
+{# Propietari: P4 — pestanya "La classe ara".
+   Variables (§5.7): resumen, conceptos, atascados. Extres de P4: avanzados, alumnos (targetes), pestanya, polling.
+   Es refresca amb l'event refrescar-panel (SSE) i, amb POLLING=1, cada 5 s. #}
+{% from "profesor/_comu.html" import pestanyes, obrir_alumne, avatar %}
+{% if pestanya %}{{ pestanyes("clase", oob=True) }}{% endif %}
+{% set emo = {"perfecto": "🥞", "grumos": "🫧", "aguado": "💧", "salado": "🧂", "crudo": "🥶", "incompleto": "❓", "equivocado": "🙅"} %}
+{% set total = alumnos | length %}
+{% set n_intents = alumnos | sum(attribute="intentos") %}
+{% set n_encerts = alumnos | sum(attribute="aciertos") %}
+{% set ids = {} %}{% for a in alumnos %}{% set _ = ids.update({a.nombre: a.id}) %}{% endfor %}
+{% set etiquetes = {"encallat": "encallat", "acabat": "acabat", "en_curs": "en curs", "sense_començar": "sense començar"} %}
+
+<div id="panel" class="panel panel--clase"
+     hx-get="/profesor/fragmento/clase"
+     hx-trigger="refrescar-panel from:body{% if polling %}, every 5s{% endif %}"
+     hx-swap="outerHTML">
+  {% if mensaje %}<p class="avis-ok" role="status">✅ {{ mensaje }}</p>{% endif %}
+  {% if clase and clase.estado == "preparada" %}
+  <section class="col sala" aria-label="Sala d'espera">
+    <div class="sala__codi-zona">
+      <p>Els alumnes entren a <b>Cuina de Codi</b> amb aquest codi:</p>
+      <div class="sala__codi">{{ clase.codigo }}</div>
     </div>
-    <nav class="tabs tabs--avisos" aria-label="Filtre d'avisos">
-      <button type="button" class="tab is-on" data-aviso-tab="pendents">Pendents</button>
-      <button type="button" class="tab" data-aviso-tab="tots">Tots</button>
-    </nav>
-    <div class="avisos" id="avisos">
-      {% for av in avisos %}
-        <article class="aviso aviso--{{ av.tipo }}" data-visto="0">
-          <div class="aviso__head"><time>{{ av.hora or 'ara' }}</time>
-            <span class="tag">{{ 'Encallat' if av.tipo == 'crit' else ('Patró grupal' if av.tipo == 'aviso' else 'Èxit') }}</span></div>
-          <p>{{ av.mensaje }}</p>
-          {% if av.idea %}<div class="idea" hidden><b>Idea per a la pissarra:</b> {{ av.idea }}</div>{% endif %}
-          <div class="result-actions">
-            {% if av.alumno_id %}
-              <button type="button" class="btn btn--small" data-tab="alumnos"
-                      data-obrir-alumne="{{ av.alumno_id }}">Obrir alumne →</button>
-            {% endif %}
-            {% if av.idea %}
-              <button type="button" class="btn btn--small" data-action="idea-pizarra">💡 Idea per a la pissarra</button>
-            {% endif %}
-            <button type="button" class="btn btn--small" data-action="vist">Vist ✓</button>
-          </div>
-        </article>
-      {% else %}
-        <p class="muted">No hi ha avisos. La classe va bé!</p>
-      {% endfor %}
+    <div class="sala__qui">
+      <h2>Sala d'espera · {{ alumnos | length }} {{ "alumne connectat" if alumnos | length == 1 else "alumnes connectats" }}</h2>
+      <div class="sala__noms">
+        {% for s in alumnos %}<span class="sala__nom">{{ avatar(s.id, s.nombre) }}{{ s.nombre }}</span>
+        {% else %}<p class="mut">Encara no s'ha unit ningú. Quan entrin, apareixeran aquí en directe.</p>{% endfor %}
+      </div>
+      <form method="post" action="/profesor/clases/{{ clase.codigo }}/estado" hx-post="/profesor/clases/{{ clase.codigo }}/estado">
+        <input type="hidden" name="estado" value="activa">
+        <button type="submit" class="btn btn--ok btn--gran">▶ Iniciar la classe</button>
+      </form>
     </div>
   </section>
-
-  <!-- Columna central: resum i quadrícula d'alumnes -->
-  <section class="card card--classe" aria-label="La classe">
-    <h2>La classe</h2>
-    <div class="kpis kpis--prof">
-      <div class="kpi"><b>{{ metricas.trabajando }}</b><span>alumnes treballant</span></div>
-      <div class="kpi"><b style="color:var(--green)">{{ metricas.acabados }}</b><span>han acabat</span></div>
-      <div class="kpi"><b style="color:var(--red)">{{ metricas.encallados }}</b><span>encallats</span></div>
-      <div class="kpi"><b>{{ metricas.acierto }}%</b><span>percentatge d'encert</span></div>
-    </div>
-
-    <h3>Quadrícula d'alumnes</h3>
-    <div class="alumnos-grid">
-      {% for t in tiles %}
-        <article class="ficha ficha--{{ t.estado|replace(' ', '-') }}" data-alumno-id="{{ t.id }}">
-          <span class="ficha__avatar" aria-hidden="true">{{ t.inicial }}</span>
-          <div class="ficha__body">
-            <b>{{ t.nombre }}</b>
-            <span class="tag {% if t.estado == 'acabat' %}tag--green{% elif t.estado == 'encallat' %}tag--red{% endif %}">{{ t.estado }}</span>
-            <span class="ficha__ejercicio">{{ t.ejercicio }}</span>
-            <span class="ficha__meta">×{{ t.intentos }} intents · 💡{{ t.pistes }}</span>
-            <span class="ficha__concepto">{{ t.concepto }}</span>
-          </div>
-        </article>
-      {% else %}<p class="muted">No hi ha alumnes a aquesta classe.</p>{% endfor %}
-    </div>
-
-    <h2>Alumnes encallats</h2>
-    {% if atascados %}
-      <div class="avisos avisos--compact">
+  {% elif clase and clase.estado == "cerrada" %}
+  <p class="avis-tancada" role="status">⏹ Aquesta classe està acabada: els alumnes no hi poden cuinar ni unir-s'hi. Les dades es conserven per a l'informe.</p>
+  {% endif %}
+  <div class="lv">
+    {# Avisos: encallats, conceptes que fallen molts alumnes i qui va molt bé #}
+    <section class="col col--avisos" aria-label="Avisos">
+      {% set n_avisos = (atascados | length) + (conceptos | selectattr("n_alumnos", ">=", 3) | list | length) + (avanzados | length) %}
+      <h2>Avisos <span class="nb">{{ n_avisos }}</span></h2>
+      <div class="feed">
         {% for a in atascados %}
-          <div class="al al--crit"><b>{{ a.nombre }}</b> · {{ a.fallos_seguidos }} fallades seguides a {{ a.receta_id }}</div>
+        <div class="al al--crit">
+          <b>🚨 {{ a.nombre }} està encallat/da</b>
+          <p>Porta {{ a.fallos_seguidos }} fallades seguides a {{ a.receta_id | recepta }}.</p>
+          <div class="row">
+            {{ obrir_alumne(a.alumno_id) }}
+            <form hx-post="/api/profesor/adaptada" hx-target="#panel" hx-swap="outerHTML">
+              <input type="hidden" name="alumno_id" value="{{ a.alumno_id }}">
+              <button type="submit" class="btn btn--s">🎯 Proposar una classe adaptada</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+        {% for c in conceptos if c.n_alumnos >= 3 %}
+        <div class="al al--{{ 'crit' if total and c.n_alumnos * 2 > total else 'warn' }}">
+          <b>⚠️ {{ c.n_alumnos }} alumnes fallen en: {{ c.nombre }}</b>
+          <p>{{ c.concepto | explicacio }}</p>
+          <details class="idea"><summary>💡 Idea per a la pissarra</summary><p>{{ c.concepto | idea }}</p></details>
+        </div>
+        {% endfor %}
+        {% for a in avanzados %}
+        <div class="al al--ok">
+          <b>✅ {{ a.nombre }} va molt bé</b>
+          <p>Els dos últims plats perfectes i sense pistes: pot ajudar un company o provar un repte.</p>
+          <div class="row">{{ obrir_alumne(a.alumno_id) }}</div>
+        </div>
+        {% endfor %}
+        {% if not n_avisos %}<p class="mut">Cap avís. Tot va bé!</p>{% endif %}
+      </div>
+    </section>
+
+    {# Centre: xifres, plats d'avui i targetes d'alumne #}
+    <section class="col col--classe" aria-label="La classe">
+      <div class="kp">
+        <div><b>{{ alumnos | selectattr("estat", "in", ["en_curs", "encallat"]) | list | length }}</b><span>treballant</span></div>
+        <div><b>{{ alumnos | selectattr("estat", "equalto", "acabat") | list | length }}</b><span>han acabat Crepes</span></div>
+        <div><b class="kp__vermell">{{ atascados | length }}</b><span>encallats</span></div>
+        <div><b>{{ ((n_encerts / n_intents) * 100) | round | int if n_intents else 0 }}%</b><span>d'encert</span></div>
+      </div>
+
+      <h2>Plats d'avui</h2>
+      <ul class="plats">
+        {% for resultat, n in resumen.items() %}
+        <li class="plat plat--{{ resultat }}{% if not n %} plat--zero{% endif %}"><span aria-hidden="true">{{ emo.get(resultat, "🍽️") }}</span><b>{{ n }}</b> {{ resultat | plat }}</li>
+        {% endfor %}
+      </ul>
+
+      <h2>La classe</h2>
+      {% if alumnos %}
+      <div class="grid">
+        {% for s in alumnos %}
+        <button type="button" class="st st--{{ s.estat }}"
+                hx-get="/profesor/fragmento/alumnos?alumno_id={{ s.id }}" hx-target="#panel" hx-swap="outerHTML"
+                aria-label="Obrir l'historial de {{ s.nombre }}">
+          <span class="r">{{ avatar(s.id, s.nombre) }}<b>{{ s.nombre }}</b></span>
+          <span class="chip">{{ etiquetes.get(s.estat, s.estat) }}</span>
+          <span class="seg" aria-hidden="true">{% for n in s.niveles %}<i class="{{ 'd' if n.fet else ('c' if n.actual else '') }}"></i>{% endfor %}</span>
+          <small>{% set act = s.niveles | selectattr("actual") | first %}{{ act.receta_id | recepta if act else "Crepes completes" }} · ❌ {{ s.intentos - s.aciertos }} · 💡 {{ s.pistas }}</small>
+          {% if s.ultim_concepte and s.estat != "acabat" %}<em class="cn">{{ s.ultim_concepte | concepte }}</em>{% endif %}
+        </button>
         {% endfor %}
       </div>
-    {% else %}<p class="muted">Cap alumne amb 3 fallades seguides. Bona feina!</p>{% endif %}
-    <div class="result-actions">
-      <button type="button" class="tab" data-tab="alumnos">Veure alumnes →</button>
-      <button type="button" class="tab" data-tab="informe">Generar informe →</button>
-    </div>
-  </section>
+      {% else %}
+      <p class="mut">Encara no ha entrat cap alumne amb el codi d'aquesta classe.</p>
+      {% endif %}
+    </section>
 
-  <!-- Columna dreta: malentesos i desglossament -->
-  <section class="card card--fallos" aria-label="Què falla ara">
-    <h2>Què falla ara</h2>
-    <p class="muted">Malentesos detectats, amb noms que entén la classe.</p>
-    <div class="bars">
-      {% for grupo in conceptos %}
-        <div>
-          <div class="bar__head"><b>{{ grupo.nombre }}</b><span>{{ grupo.n_alumnos }}</span></div>
-          <div class="track"><div class="fill" style="width:{{ grupo.n_alumnos / max_alumnos * 100 }}%"></div></div>
-        </div>
-      {% else %}<p class="muted">Encara no s'ha detectat cap patró d'error.</p>{% endfor %}
-    </div>
-
-    <h2>Per exercici</h2>
-    <div class="bars">
-      {% for e in por_ejercicio %}
-        <div>
-          <div class="bar__head"><b>{{ e.nombre }}</b><span>{{ e.superados }}/{{ e.intentos }}</span></div>
-          <div class="track"><div class="fill fill--red" style="width:{{ e.error_pct }}%"></div></div>
-          <span class="muted">{{ e.error_pct }}% d'errors · {{ e.superados }} l'han superat</span>
-        </div>
-      {% else %}<p class="muted">Encara no hi ha intents per exercici.</p>{% endfor %}
-    </div>
-  </section>
+    {# Dreta: què falla ara, amb exemples reals #}
+    <section class="col col--falla" aria-label="Què falla ara">
+      <h2>Què falla ara</h2>
+      {% for c in conceptos %}
+      <div class="bar">
+        <b>{{ c.nombre }}</b> <small>{{ c.n_alumnos }} de {{ total }} alumnes</small>
+        <div class="tr"><div class="fl" style="width: {{ (c.n_alumnos / total * 100) | round(1) if total else 0 }}%"></div></div>
+        <small class="bar__noms">{{ c.alumnos | map(attribute="nombre") | join(", ") }}</small>
+        {% if c.ejemplos %}
+        <details class="exemples">
+          <summary>Veure {{ c.ejemplos | length }} {{ "exemple real" if c.ejemplos | length == 1 else "exemples reals" }}</summary>
+          <ul>
+            {% for e in c.ejemplos %}
+            <li>
+              {% set eid = ids.get(e.alumno) %}
+              {% if eid %}{{ obrir_alumne(eid, e.alumno, "link") }}{% else %}<b>{{ e.alumno }}</b>{% endif %}
+              · {{ e.receta_id | recepta }} · plat {{ e.resultado | plat | lower }}
+              <span class="exemple__resposta">{{ describir_respuesta(e.receta_id, e.respuesta) }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% endif %}
+      </div>
+      {% else %}
+      <p class="mut">Encara cap error. Quan els alumnes cuinin, aquí veuràs què els costa.</p>
+      {% endfor %}
+    </section>
+  </div>
 </div>

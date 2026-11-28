@@ -1,32 +1,103 @@
+{# Propietari: P4 — dashboard del professor.
+   Variables: usuario, tab ("clase"), polling, clase (v2.1), lecciones_clase (ids), lecciones (totes), tutorial. #}
 {% extends "base.html" %}
-{% block title %}La classe · Cuina de Codi{% endblock %}
-{% block content %}
-<header class="prof-header">
-  <div class="brand-group">
-    <span class="brand-badge" aria-hidden="true">🍳</span>
+{% from "profesor/_comu.html" import pestanyes, caselles_llicons %}
+{% from "_tutorial.html" import tutorial as tutorial_macro %}
+{% block titulo %}Professor · {{ clase.nombre }} · Cuina de Codi{% endblock %}
+{% block contenido %}
+{% set estats = {"preparada": "⏳ Sala d'espera", "activa": "🟢 En marxa", "cerrada": "⏹ Acabada"} %}
+{% set del_dia = lecciones | selectattr("id", "in", lecciones_clase) | list %}
+<div class="dash">
+  <div class="dash__cap">
     <div>
-      <div class="brand-title">Cuina de Codi <span class="tag tag--gold">Professor</span></div>
-      <div class="brand-sub">{{ usuario.class_code }} · Lliçó 1: Bucles · dades reals de la classe</div>
+      <h1 class="dash__titol">{{ clase.nombre }} <span class="dash__rol">Professor</span></h1>
+      <p class="dash__sub">
+        Codi <b class="dash__codi">{{ clase.codigo }}</b> · <span class="estat estat--{{ clase.estado }}">{{ estats.get(clase.estado, clase.estado) }}</span>
+        · La IA suggereix; tu decideixes.
+      </p>
+      <p class="dash__llicons">Lliçons del dia:
+        {% for l in del_dia %}<span class="xip-llico">{{ l.icona }} {{ l.titulo }}</span>{% endfor %}
+      </p>
+    </div>
+    <div class="dash__accions">
+      {% if clase.estado == "preparada" %}
+      <form method="post" action="/profesor/clases/{{ clase.codigo }}/estado" hx-post="/profesor/clases/{{ clase.codigo }}/estado">
+        <input type="hidden" name="estado" value="activa">
+        <button type="submit" class="btn btn--ok">▶ Iniciar la classe</button>
+      </form>
+      {% elif clase.estado == "activa" %}
+      <form method="post" action="/profesor/clases/{{ clase.codigo }}/estado"
+            hx-post="/profesor/clases/{{ clase.codigo }}/estado"
+            hx-confirm="Vols acabar la classe {{ clase.codigo }}? Els alumnes deixaran de poder cuinar i ningú més s'hi podrà unir. Després podràs veure el resum de la classe.">
+        <input type="hidden" name="estado" value="cerrada">
+        <button type="submit" class="btn btn--perill">⏹ Acabar la classe</button>
+      </form>
+      {% else %}
+      <form method="post" action="/profesor/clases/{{ clase.codigo }}/estado" hx-post="/profesor/clases/{{ clase.codigo }}/estado">
+        <input type="hidden" name="estado" value="activa">
+        <button type="submit" class="btn btn--l">↺ Reobrir la classe</button>
+      </form>
+      {% endif %}
+      <a class="btn btn--l" href="/profesor/clases">📚 Les meves classes</a>
+      <a class="btn btn--l" href="/profesor?tutorial=1" title="Tornar a veure el tutorial">❓</a>
+      <span class="dash__directe{% if polling %} dash__directe--polling{% endif %}">
+        <i class="dot" aria-hidden="true"></i>
+        {% if polling %}Actualització cada 5 s{% else %}EN DIRECTE{% endif %}
+      </span>
     </div>
   </div>
-  <div class="top-actions">
-    <span class="pill pill--live"><span class="live-dot" aria-hidden="true"></span> EN DIRECTE
-      <span class="live-clock" data-cronometre>00:00</span></span>
-    <form id="form-llicio" hx-post="/api/profesor/llicio" hx-target="#estat-professor" hx-swap="innerHTML">
-      <input type="hidden" name="accion" id="accion-llicio" value="pausa">
-      <button type="button" class="btn btn--small" data-action="pausa">⏸ Pausa</button>
-      <button type="button" class="btn btn--small" data-action="acabar">⏹ Acabar lliçó</button>
-    </form>
-    <span id="estat-professor" aria-live="polite"></span>
+
+  {% if clase.estado == "cerrada" %}
+  <p class="avis-tancada">⏹ La classe ha acabat. Ves a <b>«🧾 Resum i classes adaptades»</b> per veure què ha anat bé, on s'ha fallat i proposar classes adaptades.</p>
+  {% endif %}
+
+  {{ pestanyes("resum" if clase.estado == "cerrada" else tab) }}
+
+  <details class="gestio"{% if clase.estado == "preparada" %} open{% endif %}>
+    <summary>⚙️ Gestió de la classe: lliçons, comptes i dades</summary>
+    <div class="gestio__cos">
+      <form class="gestio__llicons" method="post" action="/profesor/clases/{{ clase.codigo }}/lecciones"
+            hx-post="/profesor/clases/{{ clase.codigo }}/lecciones">
+        <p><b>📚 Lliçons del dia</b> <small class="mut">Tots els alumnes les fan alhora; es poden canviar quan vulguis.</small></p>
+        {{ caselles_llicons(lecciones, lecciones_clase) }}
+        <button type="submit" class="btn btn--ok">Desar les lliçons</button>
+      </form>
+      <div>
+        <form hx-post="/api/profesor/comptes" hx-target="#comptes-creats" hx-swap="innerHTML">
+          <p><b>👥 Crear comptes d'alumnes</b> <small class="mut">Un nom per línia. Ja quedaran units a aquesta classe.</small></p>
+          <textarea name="noms" rows="4" class="gestio__noms" placeholder="Laia Puig&#10;Pau Soler"></textarea>
+          <button type="submit" class="btn btn--l">Crear els comptes</button>
+        </form>
+        <div id="comptes-creats"></div>
+      </div>
+      <div>
+        <button type="button" class="btn btn--perill"
+                hx-post="/api/profesor/buidar" hx-target="#panel" hx-swap="outerHTML"
+                hx-confirm="Segur que vols buidar les dades de la classe {{ usuario.class_code }}? S'esborraran tots els intents, les pistes, les assignacions, els resums i les classes adaptades. No es pot desfer.">
+          🧹 Buidar dades de la classe
+        </button>
+        <p class="mut">Per començar una classe de zero. Els alumnes es mantenen i poden tornar a entrar.</p>
+        <button type="button" class="btn btn--l"
+                hx-post="/api/profesor/demo" hx-target="#panel" hx-swap="outerHTML"
+                hx-confirm="Vols carregar els 12 alumnes simulats de la demostració a la classe {{ usuario.class_code }}?">
+          🧪 Carregar dades de demostració
+        </button>
+        <p class="mut">Només per a la demo: afegeix 12 alumnes simulats si la classe és buida.</p>
+      </div>
+    </div>
+  </details>
+
+  <div id="panel" class="panel" hx-get="/profesor/fragmento/{{ 'resum' if clase.estado == 'cerrada' else tab }}" hx-trigger="load" hx-swap="outerHTML">
+    <p class="dash__carregant">Carregant la classe…</p>
   </div>
-</header>
-<main class="wrap wrap--prof">
-  <nav class="tabs tabs--prof" aria-label="Pestanyes del dashboard">
-    <button type="button" class="tab is-on" data-tab="clase">🍽️ La classe</button>
-    <button type="button" class="tab" data-tab="alumnos">🧑‍🎓 Alumnes</button>
-    <button type="button" class="tab" data-tab="informe">🤖 Informe i pla de demà</button>
-  </nav>
-  <div id="panel" hx-get="/profesor/fragmento/clase" hx-target="#panel" hx-swap="innerHTML"
-       hx-trigger="load, refrescar-panel"></div>
-</main>
+</div>
+
+{% if tutorial %}
+{{ tutorial_macro("profesor_dashboard", [
+  {"icona": "⏳", "titol": "Sala d'espera", "text": "Projecta el codi. Els alumnes apareixen aquí a mesura que entren. A «Gestió de la classe» pots canviar les lliçons del dia o crear comptes."},
+  {"icona": "▶️", "titol": "Inicia la classe", "text": "En prémer «Iniciar», tots els alumnes reben les mateixes lliçons. Ningú cuina fins que tu ho decideixes."},
+  {"icona": "🍳", "titol": "La classe en directe", "text": "Veuràs els errors agrupats per concepte (no per alumne), qui està encallat en vermell i exemples reals del que han fet."},
+  {"icona": "🧾", "titol": "En acabar", "text": "Acaba la classe i genera el resum: on s'ha fallat més, què repassar i un resum de cada alumne. Per als encallats, la IA proposa una classe adaptada que tu revises i acceptes."},
+]) }}
+{% endif %}
 {% endblock %}

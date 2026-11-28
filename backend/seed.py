@@ -50,7 +50,16 @@ def seed_clase(class_code: str = "3RB") -> dict:
     if _ya_hay_intentos(clase):
         return {"ok": True, "creado": False, "alumnos": 12, "intentos": 0}
 
-    db.obtener_o_crear_usuario("Professor", "profesor", clase)
+    # v2.1 (Secció 5.8): la classe de demo existeix i està activa. Si ja és d'un
+    # professor, se li deixa; si no, és del professor "Professor" del seed.
+    existent = db.obtener_clase(clase)
+    if existent is None or existent["profesor_id"] is None:
+        profesor = db.obtener_o_crear_profesor("Professor")
+        db.asegurar_clase(clase, profesor_id=profesor["id"])
+        if not profesor["class_code"]:
+            db.abrir_clase_profesor(profesor["id"], clase)
+    if db.obtener_clase(clase)["estado"] == "preparada":
+        db.cambiar_estado_clase(clase, "activa")
     creados = 0
 
     for _grupo, respuesta, resultado, concepto, linea, nivel, alumnos in _GRUPOS:
@@ -92,4 +101,18 @@ def seed_clase(class_code: str = "3RB") -> dict:
             )
             creados += 1
 
+    _comptes_demo(clase)
     return {"ok": True, "creado": True, "alumnos": 12, "intentos": creados}
+
+
+def _comptes_demo(clase: str) -> None:
+    """v2.1: comptes de demostració (contrasenya «cuina») per als usuaris del seed."""
+    from backend import cuentas
+
+    with db._conexion(escritura=False) as conn:
+        filas = conn.execute(
+            "SELECT id, nombre, rol FROM usuarios WHERE class_code = ?", (clase,)
+        ).fetchall()
+    for fila in filas:
+        usuario = cuentas._slug(fila["nombre"])
+        cuentas.asegurar_cuenta_demo(usuario, fila["nombre"], fila["rol"], fila["id"])

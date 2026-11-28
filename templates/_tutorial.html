@@ -1,0 +1,34 @@
+{# Tutorial de primeres vegades (v2.1). Passos amb ràdios (només CSS); «Entesos!» el marca com a vist.
+   Ús: {% from "_tutorial.html" import tutorial %}{{ tutorial("alumno_inicio", passos) }}
+   passos = [{"titol", "text", "icona"}]. Es torna a obrir amb ?tutorial=1. #}
+{% from "alumno/_dibujos.html" import xef %}
+{% macro tutorial(clau, passos) -%}
+<div class="tutorial" id="tutorial" role="dialog" aria-modal="true" aria-label="Tutorial">
+  <div class="tutorial__caixa">
+    {% for p in passos %}<input type="radio" name="tut-{{ clau }}" id="tut-{{ clau }}-{{ loop.index }}" class="tutorial__radio tutorial__radio--{{ loop.index }}"{% if loop.first %} checked{% endif %}>{% endfor %}
+    {% for p in passos %}
+    <section class="tutorial__pas tutorial__pas--{{ loop.index }}">
+      <div class="tutorial__cap">
+        <div class="tutorial__xef">{{ xef() }}</div>
+        <div>
+          <p class="tutorial__compte">{{ loop.index }} de {{ loop.length }}</p>
+          <h2 class="tutorial__titol"><span aria-hidden="true">{{ p.icona }}</span> {{ p.titol }}</h2>
+        </div>
+      </div>
+      <p class="tutorial__text">{{ p.text }}</p>
+      <div class="tutorial__nav">
+        {% if not loop.first %}<label for="tut-{{ clau }}-{{ loop.index - 1 }}" class="boto boto--suau">← Enrere</label>{% else %}<span></span>{% endif %}
+        {% set actual = loop.index %}
+        <span class="tutorial__punts" aria-hidden="true">{% for q in passos %}<i{% if loop.index == actual %} class="on"{% endif %}></i>{% endfor %}</span>
+        {% if not loop.last %}
+        <label for="tut-{{ clau }}-{{ loop.index + 1 }}" class="boto boto--verd">Següent →</label>
+        {% else %}
+        <button type="button" class="boto boto--verd" hx-post="/api/tutorial/{{ clau }}" hx-target="#tutorial" hx-swap="delete">Entesos!</button>
+        {% endif %}
+      </div>
+    </section>
+    {% endfor %}
+    <button type="button" class="tutorial__saltar" hx-post="/api/tutorial/{{ clau }}" hx-target="#tutorial" hx-swap="delete">Saltar el tutorial</button>
+  </div>
+</div>
+{%- endmacro %}

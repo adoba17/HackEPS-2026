@@ -1,37 +1,57 @@
-<section class="card">
-  <h2>Alumne per alumne</h2>
-  <p class="muted">Intents, pistes i l'últim concepte que ha fallat. Desplega cada fila per veure'n l'historial real.</p>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Alumne</th><th>Intents</th><th>Encerts</th><th>Pistes</th><th>Falla més en</th><th>Historial</th></tr></thead>
-      <tbody>
-        {% for a in alumnos %}
-          {% set historial = historiales.get(a.id, []) %}
-          <tr data-alumno-id="{{ a.id }}">
-            <td><b>{{ a.nombre }}</b></td>
-            <td>{{ a.intentos }}</td>
-            <td>{{ a.aciertos }}</td>
-            <td>{{ a.pistas }}</td>
-            <td>{{ catalogo.get(a.concepto_top, {}).get('nombre', '—') if a.concepto_top else '—' }}</td>
-            <td>
-              <details>
-                <summary>{{ historial|length }} intents</summary>
-                <ul class="historial">
-                  {% for h in historial %}
-                    <li>{{ h.creado_en }} · {{ h.receta_id }} ·
-                      {{ '✅' if h.correcto else '❌ ' ~ (catalogo.get(h.concepto_erroneo, {}).get('nombre', h.resultado)) }}
-                      {% if h.pistas_usadas %}· 💡 {{ h.pistas_usadas }}{% endif %}</li>
-                  {% else %}<li>Sense intents encara.</li>{% endfor %}
-                </ul>
-              </details>
-            </td>
-          </tr>
-        {% else %}<tr><td colspan="6" class="muted">No hi ha alumnes a aquesta classe.</td></tr>{% endfor %}
-      </tbody>
-    </table>
-  </div>
-  <div class="result-actions">
-    <button type="button" class="tab" data-tab="clase">← Veure la classe</button>
-    <button type="button" class="tab" data-tab="informe">Informe →</button>
-  </div>
-</section>
+{# Propietari: P4 — pestanya "Alumnes".
+   Variables (§5.7): alumnos = alumnes_tabla(), historiales = {alumno_id: historial_alumno(id)}.
+   Extres de P4: obert (alumne a obrir), pestanya.
+   No es refresca sola perquè no es tanquin els historials oberts: hi ha el botó Actualitzar. #}
+{% from "profesor/_comu.html" import pestanyes, avatar %}
+{% if pestanya %}{{ pestanyes("alumnos", oob=True) }}{% endif %}
+
+<div id="panel" class="panel panel--alumnos">
+  <section class="col">
+    <div class="col__cap">
+      <h2>Alumne per alumne</h2>
+      <button type="button" class="btn btn--s btn--l" hx-get="/profesor/fragmento/alumnos" hx-target="#panel" hx-swap="outerHTML">↻ Actualitzar</button>
+    </div>
+    {% if alumnos %}
+    <div class="taula" role="table" aria-label="Alumnes de la classe">
+      <div class="taula__fila taula__fila--cap" role="row">
+        <span role="columnheader">Alumne</span><span role="columnheader">Intents</span><span role="columnheader">Encerts</span>
+        <span role="columnheader">Pistes</span><span role="columnheader">Falla més en</span><span role="columnheader">Última activitat</span>
+      </div>
+      {% for a in alumnos %}
+      {% set hist = historiales.get(a.id, []) %}
+      <details class="fila-alumne" id="alumne-{{ a.id }}"{% if obert == a.id %} open{% endif %}>
+        <summary class="taula__fila" role="row">
+          <span class="taula__nom" role="cell">{{ avatar(a.id, a.nombre) }}<b>{{ a.nombre }}</b></span>
+          <span role="cell">{{ a.intentos }}</span>
+          <span role="cell">{{ a.aciertos }}</span>
+          <span role="cell">{{ a.pistas }}</span>
+          <span role="cell">{{ a.concepto_top | concepte }}</span>
+          <span role="cell" class="mut">{{ a.ultimo_acceso | hora }}</span>
+        </summary>
+        <div class="historial">
+          <h3>Últims intents de {{ a.nombre }}</h3>
+          {% if hist %}
+          <ol class="tl">
+            {% for h in hist %}
+            <li class="tl__item tl__item--{{ 'ok' if h.correcto else 'ko' }}">
+              <span class="tt">{{ h.creado_en | hora }}</span>
+              <b>{{ h.receta_id | recepta }}</b>
+              · {% if h.correcto %}✅ Plat perfecte{% else %}❌ {{ h.resultado | plat }} → <b>{{ h.concepto_erroneo | concepte }}</b>{% endif %}
+              {% if h.pistas_usadas %} · 💡 {{ h.pistas_usadas }} {{ "pista" if h.pistas_usadas == 1 else "pistes" }}{% endif %}
+              {% if h.segundos %} · {{ h.segundos }} s{% endif %}
+              <span class="exemple__resposta">{{ describir_respuesta(h.receta_id, h.respuesta_json | fromjson) }}</span>
+            </li>
+            {% endfor %}
+          </ol>
+          {% else %}
+          <p class="mut">Encara no ha cuinat res.</p>
+          {% endif %}
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="mut">Encara no hi ha alumnes en aquesta classe.</p>
+    {% endif %}
+  </section>
+</div>

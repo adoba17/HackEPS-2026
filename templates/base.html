@@ -1,16 +1,36 @@
+{# Propietari: P3 #}
 <!doctype html>
 <html lang="ca">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light">
-  <title>{% block title %}Cuina de Codi{% endblock %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Cuina de Codi{% endblock %}</title>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/htmx.min.js" defer></script>
   <script src="/static/app.js" defer></script>
+  {% block cap %}{% endblock %}
 </head>
-<body{% if usuario %} data-user-id="{{ usuario.id }}" data-role="{{ usuario.role }}" data-class-code="{{ usuario.class_code }}"{% endif %} data-polling="{{ polling|default('0') }}">
-  {% block content %}{% endblock %}
-  <div id="toast" aria-live="polite"></div>
+<body{% if usuario %} data-user-id="{{ usuario.id }}" data-role="{{ usuario.role }}" data-class-code="{{ usuario.class_code }}"{% endif %}>
+  <div class="app">
+    <header class="barra">
+      <a class="marca" href="/">
+        <span class="marca__insignia" aria-hidden="true">🍳</span>
+        <span>
+          <span class="marca__titol">Cuina de Codi</span>
+          <span class="marca__sub">Aprèn a programar cuinant</span>
+        </span>
+      </a>
+      {% if usuario %}
+      <div class="barra__usuari">
+        <span class="xip">👤 {{ usuario.nombre }}</span>
+        <span class="xip xip--classe">Classe {{ usuario.class_code }}</span>
+        <a class="xip xip--sortir" href="/logout">🚪 Sortir</a>
+      </div>
+      {% endif %}
+    </header>
+    <main class="contingut">
+      {% block contenido %}{% endblock %}
+    </main>
+  </div>
 </body>
 </html>

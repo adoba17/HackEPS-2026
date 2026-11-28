@@ -21,7 +21,7 @@ DEFAULT_DB_PATH = BASE_DIR / "cuina.db"
 # RLock per si un helper crida un altre helper dins del mateix fil.
 _DB_LOCK = threading.RLock()
 
-RESULTADOS = ("perfecto", "grumos", "aguado", "salado", "crudo", "incompleto")
+RESULTADOS = ("perfecto", "grumos", "aguado", "salado", "crudo", "incompleto", "equivocado")  # v2.1: equivocado
 ORIGENES_PISTA = ("ia", "fallback")
 ORIGENES_ASIGNACION = ("ia_aceptada", "profesor")
 
@@ -113,6 +113,69 @@ def crear_tablas() -> None:
           receta_id TEXT NOT NULL,
           origen TEXT NOT NULL CHECK (origen IN ('ia_aceptada','profesor')),
           activa INTEGER NOT NULL DEFAULT 1,   -- passa a 0 quan l'alumne encerta
+          creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """,
+        # v2.1 (Secció 5.8): classes que crea i inicia el professor.
+        """
+        CREATE TABLE IF NOT EXISTS clases (
+          id INTEGER PRIMARY KEY,
+          codigo TEXT NOT NULL UNIQUE,
+          nombre TEXT NOT NULL,
+          profesor_id INTEGER REFERENCES usuarios(id),
+          estado TEXT NOT NULL DEFAULT 'preparada'
+            CHECK (estado IN ('preparada','activa','cerrada')),
+          creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """,
+        # v2.1 (Secció 5.9): lliçons del dia de cada classe.
+        """
+        CREATE TABLE IF NOT EXISTS clase_lecciones (
+          clase_codigo TEXT NOT NULL,
+          leccion_id TEXT NOT NULL,
+          orden INTEGER NOT NULL DEFAULT 0,
+          PRIMARY KEY (clase_codigo, leccion_id)
+        )
+        """,
+        # v2.1: comptes d'usuari (usuari + contrasenya); el rol es tria en registrar-se.
+        """
+        CREATE TABLE IF NOT EXISTS cuentas (
+          id INTEGER PRIMARY KEY,
+          usuario TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          nombre TEXT NOT NULL,
+          rol TEXT NOT NULL CHECK (rol IN ('alumno','profesor')),
+          password_hash TEXT NOT NULL,
+          tutoriales TEXT NOT NULL DEFAULT '[]',
+          creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """,
+        # Un compte té un usuari (fila d'usuarios) per classe a la qual s'ha unit.
+        """
+        CREATE TABLE IF NOT EXISTS cuentas_usuarios (
+          cuenta_id INTEGER NOT NULL REFERENCES cuentas(id),
+          usuario_id INTEGER NOT NULL UNIQUE REFERENCES usuarios(id)
+        )
+        """,
+        # v2.1: resum de final de classe (IA o pla B).
+        """
+        CREATE TABLE IF NOT EXISTS resumenes_clase (
+          id INTEGER PRIMARY KEY,
+          clase_codigo TEXT NOT NULL,
+          datos TEXT NOT NULL,
+          origen TEXT NOT NULL,
+          creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """,
+        # v2.1: classe adaptada per a un alumne (proposta per la IA, revisada pel professor).
+        """
+        CREATE TABLE IF NOT EXISTS clases_adaptadas (
+          id INTEGER PRIMARY KEY,
+          alumno_id INTEGER NOT NULL REFERENCES usuarios(id),
+          clase_codigo TEXT NOT NULL,
+          datos TEXT NOT NULL,
+          origen TEXT NOT NULL,
+          estado TEXT NOT NULL DEFAULT 'propuesta'
+            CHECK (estado IN ('propuesta','aceptada','descartada')),
           creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
         """,
@@ -341,6 +404,204 @@ def obtener_asignaciones_activas(alumno_id: int) -> list[dict]:
             (alumno_id,),
         ).fetchall()
     return [dict(fila) for fila in filas]
+
+
+def borrar_datos_clase(class_code: str) -> dict:
+    """Esborra intents, pistes i assignacions dels alumnes d'una classe.
+
+    Els usuaris es mantenen (poden tornar a entrar). Tot en una transacció.
+    Retorna quantes files s'han esborrat de cada taula.
+    """
+    clase = normalizar_class_code(class_code)
+    alumnos = "SELECT id FROM usuarios WHERE class_code = ?"
+    with _conexion() as conn:
+        pistas = conn.execute(
+            f"DELETE FROM pistas WHERE intento_id IN "
+            f"(SELECT id FROM intentos WHERE alumno_id IN ({alumnos}))",
+            (clase,),
+        ).rowcount
+        intentos = conn.execute(
+            f"DELETE FROM intentos WHERE alumno_id IN ({alumnos})", (clase,)
+        ).rowcount
+        asignaciones = conn.execute(
+            f"DELETE FROM asignaciones WHERE alumno_id IN ({alumnos})", (clase,)
+        ).rowcount
+        conn.execute("DELETE FROM clases_adaptadas WHERE clase_codigo = ?", (clase,))
+        conn.execute("DELETE FROM resumenes_clase WHERE clase_codigo = ?", (clase,))
+    return {"intentos": intentos, "pistas": pistas, "asignaciones": asignaciones}
+
+
+# --- Classes (v2.1, Secció 5.8) -------------------------------------------------
+
+ESTADOS_CLASE = ("preparada", "activa", "cerrada")
+_ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # sense 0/O ni 1/I
+
+
+def _fila_clase(fila) -> dict | None:
+    return dict(fila) if fila is not None else None
+
+
+def obtener_o_crear_profesor(nombre: str) -> dict:
+    """Professor identificat només pel nom (seguretat de demo).
+
+    Si n'hi ha diversos amb el mateix nom (BD anteriors a v2.1, un per classe),
+    es fa servir el més antic. Un professor nou comença sense classe oberta ('').
+    """
+    nombre_net = str(nombre or "").strip()
+    if not nombre_net:
+        raise ValueError("El nom és obligatori.")
+    with _conexion() as conn:
+        fila = conn.execute(
+            """
+            SELECT id, nombre, rol, class_code FROM usuarios
+            WHERE nombre = ? COLLATE NOCASE AND rol = 'profesor'
+            ORDER BY id LIMIT 1
+            """,
+            (nombre_net,),
+        ).fetchone()
+        if fila is None:
+            cursor = conn.execute(
+                "INSERT INTO usuarios (nombre, rol, class_code) VALUES (?, 'profesor', '')",
+                (nombre_net,),
+            )
+            vals = (int(cursor.lastrowid), nombre_net, "")
+        else:
+            vals = (fila["id"], fila["nombre"], fila["class_code"])
+    return {"id": vals[0], "nombre": vals[1], "role": "profesor", "class_code": vals[2]}
+
+
+def obtener_clase(codigo: str) -> dict | None:
+    """Classe pel seu codi (normalitzat a majúscules), o None."""
+    with _conexion(escritura=False) as conn:
+        fila = conn.execute(
+            "SELECT * FROM clases WHERE codigo = ?", (normalizar_class_code(codigo),)
+        ).fetchone()
+    return _fila_clase(fila)
+
+
+def _codigo_libre(conn) -> str:
+    import secrets
+
+    while True:
+        codigo = "".join(secrets.choice(_ALFABETO_CODIGO) for _ in range(4))
+        if conn.execute("SELECT 1 FROM clases WHERE codigo = ?", (codigo,)).fetchone() is None:
+            return codigo
+
+
+def crear_clase(
+    profesor_id: int | None,
+    nombre: str,
+    codigo: str | None = None,
+    estado: str = "preparada",
+) -> dict:
+    """Crea una classe. Sense codi, se'n genera un d'únic. ValueError si el codi ja existeix."""
+    nombre_net = str(nombre or "").strip()
+    if not nombre_net:
+        raise ValueError("Cal posar un nom a la classe.")
+    if estado not in ESTADOS_CLASE:
+        raise ValueError("Estat de classe no vàlid.")
+    with _conexion() as conn:
+        if codigo is None:
+            codigo_net = _codigo_libre(conn)
+        else:
+            codigo_net = normalizar_class_code(codigo)
+            if not codigo_net:
+                raise ValueError("El codi de classe és obligatori.")
+            if conn.execute("SELECT 1 FROM clases WHERE codigo = ?", (codigo_net,)).fetchone():
+                raise ValueError("Aquest codi de classe ja existeix.")
+        conn.execute(
+            "INSERT INTO clases (codigo, nombre, profesor_id, estado) VALUES (?, ?, ?, ?)",
+            (codigo_net, nombre_net, profesor_id, estado),
+        )
+        fila = conn.execute("SELECT * FROM clases WHERE codigo = ?", (codigo_net,)).fetchone()
+    return _fila_clase(fila)
+
+
+def asegurar_clase(
+    codigo: str,
+    nombre: str | None = None,
+    profesor_id: int | None = None,
+    estado: str = "activa",
+) -> dict:
+    """Retorna la classe del codi i, si no existeix, la crea (seed, demo i tests).
+
+    Si existeix sense propietari i es dona profesor_id, aquest professor la reclama.
+    """
+    clase = obtener_clase(codigo)
+    if clase is None:
+        return crear_clase(profesor_id, nombre or normalizar_class_code(codigo), codigo, estado)
+    if clase["profesor_id"] is None and profesor_id is not None:
+        with _conexion() as conn:
+            conn.execute(
+                "UPDATE clases SET profesor_id = ? WHERE id = ?", (profesor_id, clase["id"])
+            )
+        clase = obtener_clase(codigo)
+    return clase
+
+
+def clases_de_profesor(profesor_id: int) -> list[dict]:
+    """Classes d'un professor (més noves primer) amb el nombre d'alumnes unit."""
+    with _conexion(escritura=False) as conn:
+        filas = conn.execute(
+            """
+            SELECT c.*, (
+              SELECT COUNT(*) FROM usuarios u
+              WHERE u.class_code = c.codigo AND u.rol = 'alumno'
+            ) AS n_alumnos
+            FROM clases c WHERE c.profesor_id = ?
+            ORDER BY c.id DESC
+            """,
+            (int(profesor_id),),
+        ).fetchall()
+    return [dict(fila) for fila in filas]
+
+
+def cambiar_estado_clase(codigo: str, estado: str) -> dict | None:
+    """Canvia l'estat (preparada/activa/cerrada) i retorna la classe actualitzada."""
+    if estado not in ESTADOS_CLASE:
+        raise ValueError("Estat de classe no vàlid.")
+    with _conexion() as conn:
+        conn.execute(
+            "UPDATE clases SET estado = ? WHERE codigo = ?",
+            (estado, normalizar_class_code(codigo)),
+        )
+    return obtener_clase(codigo)
+
+
+def abrir_clase_profesor(profesor_id: int, codigo: str) -> None:
+    """Desa la classe oberta del professor a usuarios.class_code."""
+    with _conexion() as conn:
+        conn.execute(
+            "UPDATE usuarios SET class_code = ? WHERE id = ? AND rol = 'profesor'",
+            (normalizar_class_code(codigo), int(profesor_id)),
+        )
+
+
+# --- Lliçons de cada classe (v2.1, Secció 5.9) --------------------------------
+
+LECCIONES_POR_DEFECTO = ("bucles_crepes",)
+
+
+def lecciones_de_clase(codigo: str) -> list[str]:
+    """Lliçons triades per a la classe, en ordre. Sense tria: la de bucles (MVP)."""
+    with _conexion(escritura=False) as conn:
+        filas = conn.execute(
+            "SELECT leccion_id FROM clase_lecciones WHERE clase_codigo = ? ORDER BY orden, leccion_id",
+            (normalizar_class_code(codigo),),
+        ).fetchall()
+    return [f["leccion_id"] for f in filas] or list(LECCIONES_POR_DEFECTO)
+
+
+def fijar_lecciones_clase(codigo: str, lecciones: list[str]) -> None:
+    """Substitueix les lliçons de la classe (l'ordre de la llista és l'ordre del dia)."""
+    clase = normalizar_class_code(codigo)
+    with _conexion() as conn:
+        conn.execute("DELETE FROM clase_lecciones WHERE clase_codigo = ?", (clase,))
+        for orden, leccion in enumerate(dict.fromkeys(lecciones)):
+            conn.execute(
+                "INSERT INTO clase_lecciones (clase_codigo, leccion_id, orden) VALUES (?, ?, ?)",
+                (clase, leccion, orden),
+            )
 
 
 # Compatibilitat amb els noms anteriors per si ja hi ha imports a routes_auth.py.

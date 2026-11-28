@@ -1,295 +1,308 @@
+{# Propietari: P3 — joc d'una recepta.
+   Rep: usuario, receta = receta_publica() (a ordenar, ja barrejada; a encaixar, peces barrejades),
+   lineas = aplanar(), comandas (barra de nivells, forma de §5.7), leccion (o null), tutorial (bool).
+   v2.1: blocs de funció i crida, emplatar, condició amb «si no», forats per arrossegar (encaixar). #}
 {% extends "base.html" %}
-{% block title %}{{ receta.titulo }} · Cuina de Codi{% endblock %}
-{% block content %}
-{% macro tile(b) %}
-  {% set cat = 'ingredients' if b.accion == 'anadir' else ('loops' if b.accion == 'repetir' else 'actions') %}
-  <button type="button" class="palette-item palette-tile palette-tile--{{ b.accion }}" draggable="true"
-          data-categoria="{{ cat }}" data-palette-bloque="{{ b.id }}"
-          data-texto="{{ b.texto }}" data-accion="{{ b.accion }}">
-    <span class="palette-item__label"><span aria-hidden="true">{{ '🥣' if b.accion == 'anadir' else ('🔥' if b.accion == 'calentar' else ('🍽️' if b.accion == 'servir' else '🔁')) }}</span> {{ b.texto }}</span>
-    <span class="palette-item__hint">+ Toca per afegir</span>
-  </button>
-{% endmacro %}
+{% block titulo %}{{ receta.titulo }} · Nivell {{ receta.nivel }} · Cuina de Codi{% endblock %}
+{% block contenido %}
+{% from "alumno/_dibujos.html" import olla, xef, icona_pissarra %}
+{% from "alumno/_pistes.html" import comptador %}
+{% from "_tutorial.html" import tutorial as tutorial_macro %}
+{% set tipo = receta.tipo %}
+{% set insignies = {"ordenar": "🧩 Ordena", "completar": "🛠️ Completa", "depurar": "🔍 Depura", "encaixar": "🧲 Arrossega"} %}
+{% set py_ing = {"harina": "farina", "huevo": "ous", "leche": "llet", "sal": "sal", "fruta": "fruita"} %}
+{% set nom_ing = {"harina": "farina", "huevo": "ous", "leche": "llet", "sal": "sal", "fruta": "fruita", "pa": "pa", "tomaquet": "tomàquet", "oli": "oli", "formatge": "formatge", "massa": "massa", "maduixa": "maduixa", "xocolata": "xocolata", "sucre": "sucre", "pasta": "pasta"} %}
+{% set emo_ing = {"harina": "🌾", "huevo": "🥚", "leche": "🥛", "sal": "🧂", "fruta": "🍓", "pa": "🍞", "tomaquet": "🍅", "oli": "🫒", "formatge": "🧀", "massa": "🥣", "maduixa": "🍓", "xocolata": "🍫", "sucre": "🍬", "pasta": "🍝"} %}
 
-{% set actual = nav_ejercicios|selectattr('receta_id', 'equalto', receta.id)|first %}
-{% set modo = {'ordenar': '🛠️ Corregeix', 'completar': '🛠️ Corregeix', 'depurar': '🔍 Depura'}[receta.tipo] %}
-{% set guia = {'ordenar': 'Llegeix els passos i posa\'ls en l\'ordre que tingui sentit a la cuina.',
-               'completar': 'La recepta demana un nombre de voltes. Fixa\'t en què passa a cada volta.',
-               'depurar': 'Alguna cosa no quadra. Observa què es repeteix abans de decidir què canviar.'}[receta.tipo] %}
-{% set bloques = [] %}
-{% if receta.tipo == 'ordenar' and receta.orden_inicial %}
-  {% for id in receta.orden_inicial %}
-    {% set b = receta.programa|selectattr('id', 'equalto', id)|first %}
-    {% if b %}{% set _ = bloques.append(b) %}{% endif %}
-  {% endfor %}
+{# Índex id -> bloc (programa i peces, a qualsevol profunditat) i forat de cada línia. #}
+{% set bloques = {} %}
+{% macro indexa(llista) %}{% for b in llista %}{% set _ = bloques.update({b.id: b}) %}{{ indexa(b.hijos or []) }}{{ indexa(b.sino or []) }}{% endfor %}{% endmacro %}
+{% set _i = indexa(receta.programa) %}{% set _j = indexa(receta.piezas or []) %}
+{% set huecos = {} %}
+{% for l in lineas %}{% if l.hueco %}{% set _ = huecos.update({l.bloque_id: l.hueco}) %}{% endif %}{% endfor %}
+
+{% macro icona(b) -%}
+{%- if b.accion == "anadir" -%}{{ emo_ing.get(b.args.ingrediente, "🥣") if b.args else "🥣" }}
+{%- elif b.accion == "repetir" -%}🔁
+{%- elif b.accion == "calentar" -%}🔥
+{%- elif b.accion == "servir" -%}🍽️
+{%- elif b.accion == "funcion" -%}📖
+{%- elif b.accion == "llamar" -%}📞
+{%- elif b.accion == "emplatar" -%}🍽️
+{%- elif b.accion == "si" -%}🔀
+{%- elif b.accion == "hueco" -%}⬚
+{%- elif b.texto == "Batre" -%}🌪️
+{%- else -%}🥄{%- endif -%}
+{%- endmacro %}
+
+{# Valor en Python: paràmetre (nom sense cometes), forat (valor triat) o text entre cometes. #}
+{% macro py_valor(v) -%}
+{%- if v is string and v.startswith("@H") -%}"<span class="forat-val" data-hueco="{{ v[1:] }}"></span>"
+{%- elif v is string and v.startswith("@") -%}{{ v[1:] }}
+{%- elif v is string -%}"{{ v }}"
+{%- else -%}{{ v }}{%- endif -%}
+{%- endmacro %}
+
+{% macro python(b) -%}
+{%- set a = b.args or {} -%}
+{%- if b.accion == "anadir" -%}{% set ing = a.ingrediente %}afegir({% if ing is string and ing.startswith("@") %}{{ ing[1:] }}{% else %}{{ py_ing.get(ing, ing) }}{% endif %})
+{%- elif b.accion == "repetir" -%}for i in range({% if a.veces is string %}<span class="forat-val" data-hueco="{{ a.veces[1:] }}"></span>{% else %}{{ a.veces }}{% endif %}):
+{%- elif b.accion == "calentar" -%}escalfar({{ a.grados }})
+{%- elif b.accion == "servir" -%}servir()
+{%- elif b.accion == "funcion" -%}def {{ a.nombre }}({{ (a.parametros or []) | join(", ") }}):
+{%- elif b.accion == "llamar" -%}{{ a.funcion }}({% for k, v in a.items() if k != "funcion" %}{{ py_valor(v) }}{{ ", " if not loop.last }}{% endfor %})
+{%- elif b.accion == "emplatar" -%}emplatar("{{ a.plat }}"{% if a.amb %}, {{ py_valor(a.amb) }}{% endif %}{% if a.per %}, {{ py_valor(a.per) }}{% endif %})
+{%- elif b.accion == "si" -%}{% set c = a.condicion or {} %}if client.{{ (c.campo or "").replace("cliente:", "") }} {{ c.op }} {{ py_valor(c.valor) }}:
+{%- elif b.accion == "hueco" -%}<span class="py-forat" data-hueco-py="{{ a.hueco }}"># (forat)</span>
+{%- elif b.texto == "Batre" -%}batre()
+{%- else -%}remenar(){%- endif -%}
+{%- endmacro %}
+
+{# Text d'una línia: el forat "[ ? ]" mostra el valor triat (només CSS). #}
+{% macro text_linia(texto, h) -%}
+{%- if h -%}{% set parts = texto.split("[ ? ]") %}{{ parts[0] }}<span class="forat-val" data-hueco="{{ h }}"></span>{{ parts[1:] | join("[ ? ]") }}
+{%- else -%}{{ texto }}{%- endif -%}
+{%- endmacro %}
+
+{% macro bloc(b, arrel, peca=False) -%}
+{% set h = huecos.get(b.id) %}
+{% set familia = {"anadir": "ing", "repetir": "loop", "funcion": "rec", "llamar": "rec", "si": "cond", "hueco": "forat"}.get(b.accion, "act") %}
+{% if b.accion == "hueco" %}
+<div class="bloc bloc--forat forat-drop{% if arrel %} bloc--arrel{% endif %}" data-hueco="{{ b.args.hueco }}" data-bloque-id="{{ b.id }}"
+     role="button" tabindex="0" aria-label="Forat buit: arrossega-hi un bloc">
+  <div class="bloc__cap pas"><span class="bloc__icona" aria-hidden="true">⬚</span><span class="forat-drop__text">Arrossega aquí un bloc</span></div>
+</div>
 {% else %}
-  {% set bloques = receta.programa %}
+<div class="bloc bloc--{{ familia }}{% if arrel %} bloc--arrel{% endif %}{% if peca %} peca{% endif %}" data-bloque-id="{{ b.id }}"
+     {% if peca %}draggable="true" data-pieza="{{ b.id }}" data-py="{{ python(b) | striptags }}" role="button" tabindex="0" aria-label="Bloc «{{ b.texto }}»: arrossega'l a un forat"{% endif %}>
+  <div class="bloc__cap pas">
+    <span class="bloc__icona" aria-hidden="true">{{ icona(b) }}</span>
+    {% if tipo == "completar" and h %}
+      {% set parts = b.texto.split("[ ? ]") %}
+      <span class="bloc__text">{{ parts[0] }}</span>
+      <span class="selector" role="radiogroup" aria-label="Tria una opció">
+        {% for o in receta.huecos[h].opciones %}
+        <label class="selector__opcio{% if o.valor is string %} selector__opcio--text{% endif %}"><input type="radio" name="hueco-{{ h }}" value="{{ o.valor }}" required><span>{{ o.valor }}</span></label>
+        {% endfor %}
+      </span>
+      <span class="bloc__text">{{ parts[1:] | join("[ ? ]") }}</span>
+    {% else %}
+      <span class="bloc__text">{{ b.texto }}</span>
+    {% endif %}
+    {% if tipo == "ordenar" and arrel %}
+    <span class="bloc__moure">
+      <button type="button" class="bloc__boto" data-moure="amunt" aria-label="Pujar «{{ b.texto }}»">▲</button>
+      <button type="button" class="bloc__boto" data-moure="avall" aria-label="Baixar «{{ b.texto }}»">▼</button>
+    </span>
+    {% endif %}
+    {% if tipo == "depurar" and b.accion != "funcion" %}
+    <label class="falla"><input type="radio" name="linea" value="{{ b.id }}" required><span>Falla aquí</span></label>
+    {% endif %}
+  </div>
+  {% if b.hijos %}
+  <div class="bloc__dins">
+    {% if b.accion == "si" %}<p class="bloc__branca">llavors (sí)</p>{% endif %}
+    {% for fill in b.hijos %}{{ bloc(fill, false) }}{% endfor %}
+  </div>
+  {% endif %}
+  {% if b.sino %}
+  <div class="bloc__dins bloc__dins--sino">
+    <p class="bloc__branca">si no</p>
+    {% for fill in b.sino %}{{ bloc(fill, false) }}{% endfor %}
+  </div>
+  {% endif %}
+</div>
 {% endif %}
-{% set primera = comandas|selectattr('estado', 'ne', 'bloqueada')|first %}
+{%- endmacro %}
 
-<div class="app-shell">
-  <header class="top-bar">
-    <div class="brand-group">
-      <span class="brand-badge" aria-hidden="true">👨‍🍳</span>
-      <div>
-        <div class="brand-title">Cuina de Codi</div>
-        <div class="brand-sub">Aprèn pensament computacional cuinant receptes</div>
-      </div>
-    </div>
+{# Pissarra: ingredients i accions que calen. A ordenar, sense ordre (l'ordre és la solució). #}
+{% set pz = namespace(ing=[], acc=[], vistes=[], sal=false) %}
+{% for l in lineas %}
+  {% set b = bloques.get(l.bloque_id) %}
+  {% if b and b.accion == "anadir" and b.args.ingrediente is string and not b.args.ingrediente.startswith("@") %}
+    {% set ing = b.args.ingrediente %}
+    {% if ing == "sal" %}{% set pz.sal = true %}
+    {% elif nom_ing.get(ing, ing) not in pz.ing %}{% set pz.ing = pz.ing + [nom_ing.get(ing, ing)] %}{% endif %}
+  {% elif b and b.accion in ("remover", "calentar", "servir", "si") and b.accion not in pz.vistes %}
+    {% set pz.vistes = pz.vistes + [b.accion] %}
+    {% if b.accion == "remover" %}{% set pz.acc = pz.acc + [("bowl", "Batre" if b.texto == "Batre" else "Remenar")] %}
+    {% elif b.accion == "calentar" %}{% set pz.acc = pz.acc + [("pan", "Escalfar")] %}
+    {% elif b.accion == "si" %}{% set pz.acc = pz.acc + [("choice", "Triar segons el client")] %}
+    {% else %}{% set pz.acc = pz.acc + [("glass" if receta.id.startswith("batuts") else "plate", "Servir")] %}{% endif %}
+  {% endif %}
+{% endfor %}
 
-    <nav class="mode-switch" role="tablist" aria-label="Mode de joc">
-      <button type="button" role="tab" aria-selected="true" class="mode-btn active"
-              data-action="modo" data-href="/alumno/cocina/{{ receta.id }}">🎓 Lliçons i Exercicis</button>
-      <button type="button" role="tab" aria-selected="false" class="mode-btn inactive"
-              data-action="modo" data-href="/alumno">🍳 Cuina Lliure (Comandes)</button>
-    </nav>
+{# Valor triat al forat, visible a la recepta i al Python (CSS :has, sense JS). #}
+{% if tipo == "completar" %}
+<style>
+  {% for nom, forat in receta.huecos.items() %}{% for o in forat.opciones %}
+  .cocina:has(input[name="hueco-{{ nom }}"][value="{{ o.valor }}"]:checked) .forat-val[data-hueco="{{ nom }}"]::after { content: "{{ o.valor }}"; }
+  {% endfor %}{% endfor %}
+</style>
+{% endif %}
 
-    <div class="header-controls">
-      <span class="star-counter" title="Receptes completades">★ {{ estrellas.actual }}/{{ estrellas.total }}</span>
-      <button type="button" class="sound-btn" data-action="sonido" title="Silencia el so" aria-label="Silencia el so">🔊</button>
-    </div>
-  </header>
-
-  <nav class="roadmap-bar" aria-label="Progrés de lliçons">
-    {% for num, nom in [(1, 'Bucles'), (2, 'Condicions i Funcions'), (3, 'Repte del Xef')] %}
-      <div class="roadmap-group">
-        <span class="lesson-tag">Lliçó {{ num }}: {{ nom }}</span>
-        {% for e in nav_ejercicios %}
-          {% if e.numero and e.numero.startswith(num ~ '.') %}
-            {% set classes = 'ex-pill' ~ (' current' if e.activa else '') ~ (' done' if e.estado == 'completada' else '') %}
-            {% if e.estado == 'bloqueada' %}
-              <button type="button" class="{{ classes }}" disabled>🔒 {{ e.numero }} {{ e.titulo }}</button>
-            {% else %}
-              <a class="{{ classes }}" href="/alumno/cocina/{{ e.receta_id }}">
-                <span>{{ '✓' if e.estado == 'completada' else e.numero }}</span>
-                <span>{{ e.titulo }}</span>
-              </a>
-            {% endif %}
-          {% endif %}
-        {% endfor %}
-        {% if num == 2 %}
-          <button type="button" class="ex-pill" disabled>2.1 · Properament</button>
-          <button type="button" class="ex-pill" disabled>2.2 · Properament</button>
-        {% elif num == 3 %}
-          <button type="button" class="ex-pill" disabled>3.1 · Properament</button>
-        {% endif %}
-      </div>
+<div class="cocina cocina--{{ tipo }}">
+  {# Barra de nivells #}
+  <nav class="nivells" aria-label="Nivells">
+    <a class="boto boto--suau boto--petit" href="/alumno">← Comandes</a>
+    <span class="nivells__dia">{% if leccion %}{{ leccion.icona }} {{ leccion.titulo }}{% else %}⭐ Comanda especial{% endif %}</span>
+    {% set barra = (comandas | rejectattr("especial") | list) + (comandas | selectattr("especial") | list) %}
+    {% for c in barra %}
+      {% set actual = c.receta_id == receta.id %}
+      {% set marca = "✓" if c.estado == "completada" else ("🔒" if c.estado == "bloqueada" else (("⭐" if c.especial else c.nivel))) %}
+      {% set classes = "nivell" ~ (" nivell--actual" if actual else "") ~ (" nivell--fet" if c.estado == "completada" else "") ~ (" nivell--bloquejat" if c.estado == "bloqueada" else "") ~ (" nivell--especial" if c.especial else "") %}
+      {% if c.estado == "bloqueada" %}
+      <span class="{{ classes }}" title="Encara bloquejat"><span class="nivell__marca">{{ marca }}</span> {{ c.titulo }} · {{ "Especial" if c.especial else "Nivell " ~ c.nivel }}</span>
+      {% else %}
+      <a class="{{ classes }}" href="/alumno/cocina/{{ c.receta_id }}"{% if actual %} aria-current="page"{% endif %}><span class="nivell__marca">{{ marca }}</span> {{ c.titulo }} · {{ "Especial" if c.especial else "Nivell " ~ c.nivel }}</a>
+      {% endif %}
     {% endfor %}
-    <div class="roadmap-group comandes-live">
-      <span class="lesson-tag">📋 Comandes del professor</span>
-      <div id="comandas" hx-get="/alumno" hx-select="#comandas" hx-target="#comandas"
-           hx-swap="innerHTML" hx-trigger="refrescar-comandas from:body">
-        {% for c in comandas if c.especial %}
-          <a class="ex-pill ex-pill--special" href="/alumno/cocina/{{ c.receta_id }}">⭐ {{ c.titulo }}</a>
-        {% else %}
-          <span class="muted">Cap comanda especial ara mateix.</span>
-        {% endfor %}
-      </div>
-    </div>
+    <a class="nivells__ajuda" href="?tutorial=1" title="Tornar a veure el tutorial">❓</a>
   </nav>
 
-  <div id="estat-llicio" class="lesson-status" role="status" hidden></div>
+  <div class="cocina__graella">
+    {# COLUMNA 1: pissarra, xef, olla i pistes #}
+    <section class="columna columna--xef targeta" aria-label="El xef i la cuina">
+      <div class="pissarra">
+        <div class="pissarra__cap">
+          <h1 class="pissarra__titol">{{ receta.titulo }} · Nivell {{ receta.nivel }}</h1>
+          <span class="insignia insignia--{{ tipo }}">{{ insignies.get(tipo, tipo) }}</span>
+        </div>
+        <p class="pissarra__subtitol">{{ "Què necessites (sense ordre)" if tipo == "ordenar" else "La recepta en dibuixos" }}</p>
+        <ul class="pissarra__passos">
+          {% if pz.ing %}<li class="guixada">{{ icona_pissarra("ingr") }}<span>{{ pz.ing | join(", ") }}</span></li>{% endif %}
+          {% if pz.sal %}<li class="guixada">{{ icona_pissarra("salt") }}<span>Sal</span></li>{% endif %}
+          {% for ic, cap in pz.acc %}<li class="guixada">{{ icona_pissarra(ic) }}<span>{{ cap }}</span></li>{% endfor %}
+        </ul>
+        {% if receta.clientes %}
+        <p class="pissarra__clients">👥 {% for c in receta.clientes %}{{ c.nom }} vol {{ nom_ing.get(c.vol, c.vol) }}{{ " · " if not loop.last }}{% endfor %}</p>
+        {% endif %}
+        <p class="pissarra__objectiu">{{ receta.enunciado }}</p>
+      </div>
 
-  <main class="workspace-grid">
-    <form id="formulario-cuina" hx-post="/api/intentos" hx-target="#resultado" hx-swap="innerHTML"
-          data-tipo="{{ receta.tipo }}" data-receta-id="{{ receta.id }}" data-num-bloques="{{ bloques|length }}"
-          data-velocidad="1"
-          {% if receta.tipo == 'completar' %}data-hueco-id="{{ receta.huecos.keys()|first }}"{% endif %}>
-      <input type="hidden" name="receta_id" value="{{ receta.id }}">
-      <input type="hidden" name="respuesta_json" value="">
-      <input type="hidden" name="segundos" value="0">
+      <div id="pista" class="bombolla" aria-live="polite">
+        <p class="bombolla__titol">👨‍🍳 El xef diu: <button type="button" class="veu" data-veu aria-label="Escoltar el xef" title="Escoltar el xef">🔊</button></p>
+        <p class="bombolla__text">
+          {% if tipo == "ordenar" %}Els passos s'han barrejat! Posa'ls en ordre amb ▲ i ▼ i prem Cuinar.
+          {% elif tipo == "completar" %}Tria el que falta dins dels blocs i prem Cuinar.
+          {% elif tipo == "encaixar" %}Arrossega cada bloc al seu forat. Compte: n'hi ha que no fan falta!
+          {% else %}Llegeix el programa pas a pas i imagina què passa a cada pas.{% endif %}
+        </p>
+      </div>
 
-      <!-- Columna 1: pissarra, xef i taulell -->
-      <section class="panel-card" aria-label="El xef i la cuina">
-        <div class="chalkboard">
-          <div class="chalk-header">
-            <h1 class="chalk-title">Exercici {{ actual.numero if actual else '' }}: {{ receta.titulo }}</h1>
-            <span class="kind-badge">{{ modo }}</span>
-          </div>
-          <div class="chalk-steps" aria-hidden="true">
-            <div class="chalk-step">🥣<div>Ingredients</div></div>
-            <div class="chalk-step">🥄<div>Remena</div></div>
-            <div class="chalk-step">🔥<div>Escalfa</div></div>
-            <div class="chalk-step">🍽️<div>Serveix</div></div>
-          </div>
-          <div class="chalk-goal">{{ receta.enunciado }}</div>
+      <div class="estacio">
+        <div class="estacio__xef">{{ xef() }}</div>
+        <div id="olla" class="estacio__olla">
+          {{ olla("vacia", "A punt per cuinar") }}
+          <p class="estacio__etiqueta">A punt per cuinar</p>
+        </div>
+        <div class="estacio__taulell" aria-hidden="true"></div>
+      </div>
+
+      <div class="barra-pistes">
+        {{ comptador("inicial") }}
+        <label class="interruptor"><input type="checkbox" id="veure-python"> <span>Veure Python</span></label>
+      </div>
+
+      <div id="resultado" class="resultat-zona" aria-live="polite"></div>
+    </section>
+
+    {# COLUMNA 2: la recepta en paper de llibreta + Python #}
+    <section class="columna columna--paper llibreta" aria-label="La teva recepta escrita">
+      <div class="llibreta__forats" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="llibreta__cap">
+        <h2 class="llibreta__titol">La teva recepta</h2>
+        <p class="llibreta__sub">{% if receta.clientes %}Es cuina un cop per a cada client{% else %}Lectura pas a pas, de dalt a baix{% endif %}</p>
+      </div>
+      <ol id="llibreta" class="paper">
+        {% set ns = namespace(grup="") %}
+        {% for l in lineas %}
+        {% if l.sangria == 0 %}{% set ns.grup = l.bloque_id %}{% endif %}
+        {% set b = bloques.get(l.bloque_id) %}
+        <li class="paper__linia{% if l.bloque_id.endswith('__sino') %} paper__linia--sino{% endif %}" data-bloque-id="{{ l.bloque_id }}" data-grup="{{ ns.grup }}" style="--sangria: {{ l.sangria }}">
+          {% if b and b.accion == "hueco" %}
+          <span class="pas"><span class="paper-forat" data-hueco-linia="{{ b.args.hueco }}">[ arrossega un bloc ]</span></span>
+          {% else %}
+          <span class="pas">{{ text_linia(l.texto, l.hueco) }}</span>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+
+      <div class="python python--programa">
+        <p class="python__titol"><span>🐍 El teu programa en Python</span></p>
+        {% set extra = 1 if receta.clientes else 0 %}
+        <pre class="python__codi" id="python-programa">{% if extra %}<span class="py"><span class="pas">for client in clients:</span></span>{% endif %}{% set ns = namespace(grup="") %}{% for l in lineas %}{% if l.sangria == 0 %}{% set ns.grup = l.bloque_id %}{% endif %}{% set b = bloques.get(l.bloque_id) %}<span class="py" data-bloque-id="{{ l.bloque_id }}" data-grup="{{ ns.grup }}"><span class="pas">{{ "    " * (l.sangria + extra) }}{% if l.bloque_id.endswith("__sino") %}else:{% elif b %}{{ python(b) }}{% else %}{{ l.texto }}{% endif %}</span></span>{% endfor %}</pre>
+      </div>
+      <div id="python-real"></div>
+    </section>
+
+    {# COLUMNA 3: els blocs del programa i el botó Cuinar #}
+    <section class="columna columna--programa targeta" aria-label="El teu programa">
+      <form id="form-cuinar" class="programa"
+            hx-post="/api/intentos" hx-target="#resultado" hx-swap="innerHTML"
+            data-tipo="{{ tipo }}">
+        <input type="hidden" name="receta_id" value="{{ receta.id }}">
+        <input type="hidden" name="respuesta_json" value="{}">
+        <input type="hidden" name="segundos" value="0">
+
+        <div class="programa__cap">
+          <h2 class="programa__titol">El teu programa</h2>
+          <label class="velocitat" title="Velocitat de l'animació">
+            <input type="checkbox" id="velocitat">
+            <span class="velocitat__1x">🐢 1x</span><span class="velocitat__2x">⚡ 2x</span>
+          </label>
+          <button type="submit" class="boto boto--cuinar">👨‍🍳 Cuinar</button>
         </div>
 
-        <div id="resultado" class="speech-bubble" aria-live="polite">
-          <div class="speech-title">👨‍🍳 El Xef</div>
-          <div class="speech-text">{{ guia }}</div>
+        {% if tipo == "depurar" %}
+        <ol class="etapes" aria-label="Com depurar">
+          <li class="etapa etapa--1">1. Executa i observa</li>
+          <li class="etapa etapa--2">2. Troba el bloc erroni</li>
+          <li class="etapa etapa--3">3. Arregla</li>
+        </ol>
+        {% endif %}
+
+        <div id="receta" class="blocs">
+          {% for b in receta.programa %}{{ bloc(b, true) }}{% endfor %}
         </div>
 
-        <div id="pista" class="pistas" aria-live="polite"></div>
-
-        <div class="kitchen-stage">
-          <svg class="chef-figure anim-float" viewBox="0 0 150 230" role="img" aria-label="El cuiner">
-            <path d="M40 66q-26-4-20-30 6-20 30-14 6-20 28-18t26 20q28-6 30 18t-24 24v16H40z" fill="#fff" stroke="#142b42" stroke-width="4" stroke-linejoin="round"/>
-            <path d="M58 52v28M76 48v32M94 52v28" stroke="#c6dbe4" stroke-width="3" stroke-linecap="round"/>
-            <circle cx="75" cy="112" r="38" fill="#f3c59b" stroke="#142b42" stroke-width="4"/>
-            <ellipse cx="52" cy="118" rx="6" ry="3.5" fill="#ea907a" opacity=".7"/>
-            <ellipse cx="98" cy="118" rx="6" ry="3.5" fill="#ea907a" opacity=".7"/>
-            <circle cx="61" cy="104" r="4.5" fill="#142b42"/><circle cx="89" cy="104" r="4.5" fill="#142b42"/>
-            <path d="M60 123q15 17 30 0" fill="none" stroke="#142b42" stroke-width="4" stroke-linecap="round"/>
-            <path d="M22 228q2-70 33-79l20 12 20-12q31 9 33 79z" fill="#fff" stroke="#142b42" stroke-width="4" stroke-linejoin="round"/>
-            <path d="M55 149l20 28 20-28-20 12z" fill="#d63a2f" stroke="#142b42" stroke-width="3" stroke-linejoin="round"/>
-          </svg>
-          <div id="olla" class="olla olla--vacia" role="img" aria-label="L'olla està a punt">
-            <svg viewBox="0 0 220 180" aria-hidden="true">
-              <g class="s-bowl">
-                <path d="M45 78h130q-6 66-65 66T45 78z" fill="#8ba3b5" stroke="#142b42" stroke-width="4"/>
-                <ellipse cx="110" cy="78" rx="65" ry="16" fill="#f3d27a" stroke="#142b42" stroke-width="4"/>
-                <g class="s-spoon"><path d="M76 78c8-13 66-13 70 0s-44 12-44 1c0-6 20-7 23-1" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
-                  <path d="M140 22l-30 52" stroke="#142b42" stroke-width="7" stroke-linecap="round"/></g>
-              </g>
-              <g class="s-pan">
-                <path class="s-flame" d="M70 164q-14-16 4-26 2 12 12 12-2-18 14-26 0 18 14 22 6-2 8-10 18 16 2 30z" fill="#f2792b"/>
-                <ellipse cx="102" cy="100" rx="70" ry="24" fill="#4a5c6a" stroke="#142b42" stroke-width="4"/>
-                <ellipse cx="102" cy="97" rx="54" ry="16" fill="#e8ab45"/>
-                <path d="M170 98h44" stroke="#142b42" stroke-width="11" stroke-linecap="round"/>
-                <path class="s-steam" d="M76 66c-12-14 10-20-2-36" fill="none" stroke="#7d93a3" stroke-width="5" stroke-linecap="round"/>
-                <path class="s-steam" d="M136 66c-12-14 10-20-2-36" fill="none" stroke="#7d93a3" stroke-width="5" stroke-linecap="round"/>
-              </g>
-              <g class="s-plate">
-                <ellipse cx="110" cy="122" rx="100" ry="30" fill="#fff" stroke="#142b42" stroke-width="4"/>
-                <ellipse cx="110" cy="119" rx="74" ry="19" fill="none" stroke="#c6dbe4" stroke-width="3"/>
-                <g fill="#e8ab45" stroke="#8a5a1c" stroke-width="3">
-                  <ellipse cx="110" cy="116" rx="60" ry="15"/><ellipse cx="106" cy="104" rx="56" ry="14"/>
-                </g>
-              </g>
-            </svg>
-            <span class="olla__label">A punt per cuinar</span>
+        {% if tipo == "encaixar" %}
+        <div class="peces">
+          <p class="peces__titol">🧲 Blocs per arrossegar</p>
+          <div id="peces" class="peces__llista">
+            {% for p in receta.piezas %}{{ bloc(p, false, true) }}{% endfor %}
           </div>
-          <div class="counter-surface" aria-hidden="true"></div>
+          <p class="peces__avis" id="avis-forats" role="status" hidden>Encara hi ha forats buits: omple'ls tots abans de cuinar.</p>
         </div>
+        {% endif %}
 
-        <div class="hint-bar">
-          <div class="hint-bar__group">
-            <button type="button" id="btn-pista" class="hint-btn" data-action="pista" disabled
-                    title="Necessites una pista?" aria-label="Demanar una pista">3</button>
-            <div>
-              <div class="hint-bar__title">Necessites una pista?</div>
-              <div class="muted">Et queden <b data-pistes-restants>3</b> pistes disponibles</div>
-            </div>
-          </div>
-          <button type="button" class="ver-python" data-ver-python disabled
-                  title="Disponible quan acabis la recepta">🐍 Veure Python</button>
-        </div>
-        <p class="aviso-js error" hidden></p>
-      </section>
+        <p class="programa__ajuda">
+          {% if tipo == "ordenar" %}💡 Fes servir ▲ i ▼ per moure els blocs. El que hi ha dins d'un bloc es mou amb ell.
+          {% elif tipo == "completar" %}💡 Tria el que falta dins dels blocs.
+          {% elif tipo == "encaixar" %}💡 Arrossega un bloc fins a un forat. També pots tocar un bloc i després el forat. Toca un bloc ja posat per treure'l.
+          {% else %}💡 Llegeix la recepta i el resultat que esperes. Prem «Falla aquí» al bloc que creus que falla.{% endif %}
+        </p>
 
-      <!-- Columna 2: full de la recepta -->
-      <section class="notepad-card" aria-label="La teva recepta escrita">
-          <div class="notepad-holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
-          <div class="notepad-head">
-            <h2>La teva recepta</h2>
-            <span class="muted">Lectura pas a pas, de dalt a baix</span>
-          </div>
-          <div id="receta" class="recipe-paper">
-            {% for linea in lineas %}
-              <div class="recipe-line linea{% if linea.hueco %} linea--hueco{% endif %}" data-bloque="{{ linea.bloque_id }}"
-                   style="--sangria:{{ linea.sangria }}">
-                <span class="linea__num">{{ '%02d'|format(linea.numero) }}</span>
-                <span class="linea__texto">{{ linea.texto }}</span>
-              </div>
-            {% endfor %}
-          </div>
-        </section>
-
-        <!-- Columna 3: constructor de blocs i paleta -->
-        <section class="col-program" aria-label="Constructor de blocs">
-          <div class="panel-card program-card">
-            <div class="program-head">
-              <h2>El teu programa</h2>
-              <button type="button" class="speed-pill" data-action="velocidad" title="Canvia la velocitat d'execució">🐢 1x</button>
-              <button type="button" class="btn btn--small" data-action="reiniciar">↺ Reinicia</button>
-              <button type="button" class="btn btn--small" data-action="buidar">🗑 Buida</button>
-              <button type="button" class="cook-btn" data-action="cuinar"><span>👨‍🍳 Cuinar</span></button>
-            </div>
-
-            {% if receta.tipo == 'depurar' %}
-              <div class="debug-steps" aria-label="Passos de depuració">
-                <div>1. Executa i observa</div><div>2. Troba el bloc erroni</div><div>3. Arregla el codi</div>
-              </div>
-            {% endif %}
-
-            <div id="programa" class="programa" aria-label="Blocs del programa">
-              {% if receta.tipo == 'ordenar' %}
-                {% for b in bloques %}
-                  <div class="bloque bloque--{{ b.accion }}" data-bloque="{{ b.id }}"
-                       data-texto="{{ b.texto }}" data-accion="{{ b.accion }}">
-                    <span class="bloque__icono" aria-hidden="true">{{ '🥣' if b.accion == 'anadir' else ('🔥' if b.accion == 'calentar' else ('🍽️' if b.accion == 'servir' else '🔁')) }}</span>
-                    <span class="bloque__texto">{{ b.texto }}</span>
-                    <span class="bloque__actions">
-                      <button type="button" class="icon-btn" data-action="mover" data-dir="up" aria-label="Pujar">↑</button>
-                      <button type="button" class="icon-btn" data-action="mover" data-dir="down" aria-label="Baixar">↓</button>
-                      <button type="button" class="icon-btn" data-action="quitar" aria-label="Treure">✕</button>
-                    </span>
-                  </div>
-                {% endfor %}
-              {% elif receta.tipo == 'completar' %}
-                {% for linea in lineas %}
-                  {% if linea.hueco and receta.huecos[linea.hueco] %}
-                    {% set vals = receta.huecos[linea.hueco].opciones|map(attribute='valor')|list %}
-                    <div class="bloque bloque--repetir bloque--hueco" data-bloque="{{ linea.bloque_id }}"
-                         data-hueco="{{ linea.hueco }}" data-valor="{{ vals[0] }}" data-opciones='{{ vals|tojson }}'>
-                      <span class="bloque__icono" aria-hidden="true">🔁</span>
-                      <span class="bloque__texto">Repetir [
-                        <button type="button" class="icon-btn" data-action="valor" data-dir="down" aria-label="Menys">−</button>
-                        <b data-valor-texto>{{ vals[0] }}</b>
-                        <button type="button" class="icon-btn" data-action="valor" data-dir="up" aria-label="Més">+</button>
-                        ] vegades</span>
-                    </div>
-                  {% else %}
-                    <div class="bloque bloque--hijo{% if linea.sangria %} bloque--inside{% endif %}"
-                         data-bloque="{{ linea.bloque_id }}" data-texto="{{ linea.texto }}">
-                      <span class="bloque__icono" aria-hidden="true">🧩</span>
-                      <span class="bloque__texto">{{ linea.texto }}</span>
-                    </div>
-                  {% endif %}
-                {% endfor %}
-              {% else %}
-                {% for linea in lineas %}
-                  <button type="button" class="bloque bloque--select{% if linea.sangria %} bloque--inside{% endif %}"
-                          data-action="elegir" data-grupo="linea" data-linea="{{ linea.bloque_id }}" aria-pressed="false">
-                    <span class="bloque__icono" aria-hidden="true">🧩</span>
-                    <span class="bloque__texto">{{ linea.texto }}</span>
-                  </button>
-                {% endfor %}
-              {% endif %}
-            </div>
-
-            {% if receta.tipo == 'depurar' and receta.depurar %}
-              <p class="opts-label">Com vols arreglar-ho?</p>
-              <div class="arreglos" role="group" aria-label="Tria com arreglar la recepta">
-                {% for arreglo in receta.depurar.arreglos %}
-                  <button type="button" class="opt" data-action="elegir" data-grupo="arreglo"
-                          data-arreglo="{{ arreglo.id }}" aria-pressed="false">{{ arreglo.texto }}</button>
-                {% endfor %}
-              </div>
-            {% endif %}
-          </div>
-
-          <div class="palette-box">
-            <div class="palette-tabs" role="tablist" aria-label="Categories de blocs">
-              <button type="button" class="tab-btn is-on" data-palette-tab="ingredients">Ingredients</button>
-              <button type="button" class="tab-btn" data-palette-tab="actions">Accions</button>
-              <button type="button" class="tab-btn" data-palette-tab="loops">Bucles</button>
-              <button type="button" class="tab-btn" disabled title="Lliçó 2">🔒 Condicions</button>
-            </div>
-            <div class="palette-items">
-              {% if receta.tipo == 'ordenar' %}
-                {% for b in bloques %}{{ tile(b) }}{% endfor %}
-              {% else %}
-                {% for b in receta.programa %}
-                  {{ tile(b) }}
-                  {% for h in b.hijos %}{{ tile(h) }}{% endfor %}
-                {% endfor %}
-              {% endif %}
-            </div>
-          </div>
-        </section>
-    </form>
-  </main>
+        {% if tipo == "depurar" %}
+        <fieldset class="arreglos">
+          <legend>3. Com l'arreglaries?</legend>
+          {% for a in receta.depurar.arreglos %}
+          <label class="arreglo"><input type="radio" name="arreglo" value="{{ a.id }}" required><span>{{ a.texto }}</span></label>
+          {% endfor %}
+        </fieldset>
+        {% endif %}
+      </form>
+    </section>
+  </div>
 </div>
+
+{% if tutorial %}
+{{ tutorial_macro("alumno_cocina", [
+  {"icona": "🧑‍🏫", "titol": "La pissarra i el xef", "text": "A l'esquerra tens què demana la comanda. El xef t'explicarà cada pas mentre cuina i, si t'encalles, et donarà pistes (el cercle groc diu quantes te'n queden)."},
+  {"icona": "📜", "titol": "La recepta", "text": "Al mig, la recepta escrita en paper: és el teu programa. Marca «Veure Python» per veure com s'escriu en un llenguatge de programació de veritat."},
+  {"icona": "🧩", "titol": "El teu programa", "text": "A la dreta, els blocs de colors. Segons el repte, els ordenes, tries el que falta, els arrossegues als forats o busques el que falla."},
+  {"icona": "🔥", "titol": "Cuina i observa", "text": "Prem «Cuinar» i mira l'olla pas a pas. Si alguna cosa surt malament, el bloc on la cuina s'ha queixat es posarà en vermell."},
+]) }}
+{% endif %}
 {% endblock %}

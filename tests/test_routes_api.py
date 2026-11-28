@@ -46,6 +46,7 @@ def api(tmp_path, monkeypatch):
             pass
 
     asyncio.run(arrancar())
+    db.asegurar_clase("3RB")  # v2.1: l'alumne només entra a classes que existeixen
     http = ASGIClient(app)
     cookies = http.post(
         "/login", {"nombre": "Marc", "class_code": "3rb", "rol": "alumno"}

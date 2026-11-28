@@ -1,10 +1,106 @@
-<section class="card">
-  <h2>Informe i pla de demà</h2>
-  <p class="muted">La IA interpreta les dades agregades i proposa. El professor accepta, canvia o descarta.</p>
-  <div id="informe">
-    {% include "profesor/fragmentos/informe_contenido.html" %}
+{# Propietari: P4 — pestanya "Informe i pla de demà".
+   Variables (§5.7): informe (dict de la §6C o null), origen ("ia"/"fallback"), alumnos_clase [{id, nombre}],
+   recetas_refuerzo [{id, titulo}], mensaje_ok (str o null). Extra: pestanya.
+   POST /api/profesor/informe i /api/profesor/asignaciones tornen aquesta plantilla; els botons
+   en seleccionen només #informe (hx-select). #}
+{% from "profesor/_comu.html" import pestanyes %}
+{% if pestanya %}{{ pestanyes("informe", oob=True) }}{% endif %}
+{% set ids = {} %}{% for a in alumnos_clase %}{% set _ = ids.update({a.nombre: a.id}) %}{% endfor %}
+
+<div id="panel" class="panel panel--informe">
+  <div id="informe" class="informe">
+    <section class="col col--w">
+      <div class="col__cap">
+        <h2>Informe de la classe i pla de demà</h2>
+        <button type="button" class="btn"
+                hx-post="/api/profesor/informe" hx-target="#informe" hx-select="#informe" hx-swap="outerHTML">
+          {{ "🔄 Tornar a generar" if informe else "✨ Generar informe" }}
+        </button>
+      </div>
+      {% if informe is none %}
+      <p class="mut">L'informe llegeix els errors de la classe (comptats per la base de dades) i et proposa què repassar i a qui donar un reforç. Ningú rep res fins que tu ho acceptis.</p>
+      {% else %}
+      <p class="origen origen--{{ origen }}">
+        {% if origen == "ia" %}🤖 Redactat per la IA a partir de les dades agregades de la classe.
+        {% else %}📘 Pla B: construït amb el catàleg de conceptes (sense IA). Les dades són les mateixes.{% endif %}
+        <span>Són suggeriments: tu decideixes.</span>
+      </p>
+      {% endif %}
+    </section>
+
+    {% if informe %}
+    <section class="col col--w ai">
+      <h3>Què repassar i com explicar-ho</h3>
+      {% for p in informe.problemas %}
+      <div class="problema">
+        <p><b>{{ p.concepto_erroneo | concepte }}</b>
+          {% if p.alumnos %}<small>({{ p.alumnos | length }} {{ "alumne" if p.alumnos | length == 1 else "alumnes" }}: {{ p.alumnos | join(", ") }})</small>{% endif %}</p>
+        {% if p.explicacion_probable %}<p>{{ p.explicacion_probable }}</p>{% endif %}
+        {% if p.idea_pizarra %}<div class="idea">💡 <b>Idea per a la pissarra:</b> {{ p.idea_pizarra }}</div>{% endif %}
+      </div>
+      {% else %}
+      <p class="mut">No hi ha cap error destacat a la classe.</p>
+      {% endfor %}
+    </section>
+
+    <section class="col">
+      <h3>🆘 Necessiten suport</h3>
+      {% if informe.necesitan_apoyo %}<ul class="noms">{% for n in informe.necesitan_apoyo %}<li class="nom nom--suport">{{ n }}</li>{% endfor %}</ul>
+      {% else %}<p class="mut">Ningú, de moment.</p>{% endif %}
+    </section>
+    <section class="col">
+      <h3>🚀 Poden avançar</h3>
+      {% if informe.pueden_avanzar %}<ul class="noms">{% for n in informe.pueden_avanzar %}<li class="nom nom--avanca">{{ n }}</li>{% endfor %}</ul>
+      {% else %}<p class="mut">Ningú, de moment.</p>{% endif %}
+    </section>
+
+    <section class="col col--w proposta">
+      <h3>Proposta de reforç per a demà</h3>
+      {% set prop = informe.propuesta_refuerzo %}
+      {% if mensaje_ok %}
+      <p class="avis-ok" role="status">✅ {{ mensaje_ok }}</p>
+      {% endif %}
+      {% if prop %}
+      {% set titol = (recetas_refuerzo | selectattr("id", "equalto", prop.receta_id) | map(attribute="titulo") | first) or prop.receta_id %}
+      <input type="checkbox" id="descartar-proposta" class="descartar__check" hidden>
+      <div class="proposta__cos">
+        <p>Reforç <b>{{ titol }}</b> per a: <b>{{ prop.grupo | join(", ") if prop.grupo else "cap alumne" }}</b>.</p>
+        {% if prop.motivo %}<p class="mut">{{ prop.motivo }}</p>{% endif %}
+
+        <div class="row">
+          <form hx-post="/api/profesor/asignaciones" hx-target="#informe" hx-select="#informe" hx-swap="outerHTML">
+            {% for n in prop.grupo if ids.get(n) %}<input type="hidden" name="alumno_ids" value="{{ ids[n] }}">{% endfor %}
+            <input type="hidden" name="receta_id" value="{{ prop.receta_id }}">
+            <input type="hidden" name="origen" value="ia_aceptada">
+            <button type="submit" class="btn btn--ok"{% if not prop.grupo %} disabled{% endif %}>✅ Acceptar</button>
+          </form>
+          <label for="descartar-proposta" class="btn btn--l">🗑️ Descartar</label>
+        </div>
+
+        <details class="canviar">
+          <summary class="btn">✏️ Canviar</summary>
+          <form class="idea" hx-post="/api/profesor/asignaciones" hx-target="#informe" hx-select="#informe" hx-swap="outerHTML">
+            <p><b>Quins alumnes?</b></p>
+            <div class="caselles">
+              {% for a in alumnos_clase %}
+              <label class="casella"><input type="checkbox" name="alumno_ids" value="{{ a.id }}"{% if a.nombre in prop.grupo %} checked{% endif %}> {{ a.nombre }}</label>
+              {% endfor %}
+            </div>
+            <label class="camp-recepta"><b>Quina recepta?</b>
+              <select name="receta_id">
+                {% for r in recetas_refuerzo %}<option value="{{ r.id }}"{% if r.id == prop.receta_id %} selected{% endif %}>{{ r.titulo }}</option>{% endfor %}
+              </select>
+            </label>
+            <input type="hidden" name="origen" value="profesor">
+            <button type="submit" class="btn btn--ok">Assignar la selecció</button>
+          </form>
+        </details>
+      </div>
+      <p class="proposta__descartada">Proposta descartada: tothom segueix el pla normal. <label for="descartar-proposta" class="link">Desfer</label></p>
+      {% else %}
+      <p class="mut">Ara mateix no hi ha cap proposta de reforç.</p>
+      {% endif %}
+    </section>
+    {% endif %}
   </div>
-  <div class="result-actions">
-    <button type="button" class="tab" data-tab="clase">← Veure la classe</button>
-  </div>
-</section>
+</div>
