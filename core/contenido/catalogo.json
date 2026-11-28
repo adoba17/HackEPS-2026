@@ -1,1 +1,38 @@
-{}
+{
+  "ORDEN_SECUENCIA": {
+    "nombre": "No té clar que l'ordre dels passos importa",
+    "descripcion_profesor": "Col·loca els passos sense pensar en les dependències: escalfa o serveix abans de tenir la massa feta.",
+    "idea_pizarra": "Escriu a la pissarra com vestir-se: posar-se les sabates i després els mitjons. Funciona? Què passa si canviem l'ordre?",
+    "receta_refuerzo": "crepes_n1"
+  },
+  "PASO_OLVIDADO": {
+    "nombre": "Deixa la seqüència incompleta",
+    "descripcion_profesor": "El programa acaba sense fer tots els passos necessaris: falta algun ingredient o no arriba a servir.",
+    "idea_pizarra": "Munteu un moble d'instruccions saltant-vos un pas: el moble queda coix. Un programa també necessita tots els passos.",
+    "receta_refuerzo": "crepes_n1"
+  },
+  "BUCLE_DE_MAS": {
+    "nombre": "Repeteix més vegades de les necessàries",
+    "descripcion_profesor": "Probablement creu que 'repetir N' fa N+1 voltes, o compta el límit com a inclòs.",
+    "idea_pizarra": "Si et dic que facis 5 salts, quants en fas? Compta'ls en veu alta amb la classe.",
+    "receta_refuerzo": "batuts_2b"
+  },
+  "BUCLE_DE_MENOS": {
+    "nombre": "Repeteix menys vegades de les necessàries",
+    "descripcion_profesor": "Probablement no relaciona el número del bucle amb les voltes que demana l'enunciat, o compta des de zero.",
+    "idea_pizarra": "Demana a la classe que piqui de mans 6 cops i atura-la a la meitat: s'ha acabat la feina? El número del bucle diu quantes voltes cal fer.",
+    "receta_refuerzo": "batuts_2b"
+  },
+  "DENTRO_FUERA_BUCLE": {
+    "nombre": "No distingeix què va dins i què va fora del bucle",
+    "descripcion_profesor": "Posa dins del bucle accions que només s'han de fer un cop, i per això es repeteixen a cada volta.",
+    "idea_pizarra": "Per pujar una escala fas un pas a cada graó, però l'abric te'l poses un sol cop abans de sortir, no a cada graó.",
+    "receta_refuerzo": "batuts_2b"
+  },
+  "DESPISTE": {
+    "nombre": "Error puntual sense patró clar",
+    "descripcion_profesor": "Un error aïllat que no es repeteix; probablement ha triat sense llegir amb calma.",
+    "idea_pizarra": "Proposa llegir el programa en veu alta, línia a línia, abans de prémer Cuinar.",
+    "receta_refuerzo": null
+  }
+}

@@ -1,1 +1,221 @@
-{"version": 1, "recetas": [], "proximos_dias": []}
+{
+  "version": 1,
+  "recetas": [
+    {
+      "id": "crepes_n1",
+      "dia": 2,
+      "concepto": "bucles",
+      "titulo": "Crepes",
+      "nivel": 1,
+      "tipo": "ordenar",
+      "enunciado": "Els passos de la recepta s'han barrejat. Posa'ls en l'ordre que té sentit.",
+      "ingredientes_requeridos": {"harina": 1, "huevo": 2, "leche": 1},
+      "programa": [
+        {"id": "b1", "accion": "anadir", "args": {"ingrediente": "harina", "cantidad": 1}, "texto": "Afegir 1 farina"},
+        {"id": "b2", "accion": "anadir", "args": {"ingrediente": "huevo", "cantidad": 2}, "texto": "Afegir 2 ous"},
+        {"id": "b3", "accion": "anadir", "args": {"ingrediente": "leche", "cantidad": 1}, "texto": "Afegir 1 llet"},
+        {"id": "b4", "accion": "repetir", "args": {"veces": 3}, "texto": "Repetir 3 vegades",
+         "hijos": [{"id": "b4a", "accion": "remover", "args": {}, "texto": "Remenar la massa"}]},
+        {"id": "b5", "accion": "calentar", "args": {"grados": 180}, "texto": "Escalfar a 180 graus"},
+        {"id": "b6", "accion": "servir", "args": {}, "texto": "Servir"}
+      ],
+      "orden_inicial": ["b5", "b2", "b6", "b4", "b1", "b3"],
+      "reglas": [
+        {"cuando": "paso", "accion": "servir", "si": {"campo": "pasos_restantes", "op": ">", "valor": 0}, "resultado": "crudo", "concepto_erroneo": "ORDEN_SECUENCIA"},
+        {"cuando": "paso", "accion": "calentar", "si": {"campo": "ingredientes_faltan", "op": ">", "valor": 0}, "resultado": "crudo", "concepto_erroneo": "ORDEN_SECUENCIA"},
+        {"cuando": "paso", "accion": "calentar", "si": {"campo": "vueltas", "op": "==", "valor": 0}, "resultado": "crudo", "concepto_erroneo": "ORDEN_SECUENCIA"},
+        {"cuando": "final", "si": {"campo": "ingredientes_faltan", "op": ">", "valor": 0}, "resultado": "incompleto", "concepto_erroneo": "PASO_OLVIDADO", "culpable": "b6"},
+        {"cuando": "final", "si": {"campo": "vueltas", "op": "<", "valor": 3}, "resultado": "grumos", "concepto_erroneo": "BUCLE_DE_MENOS", "culpable": "b4"},
+        {"cuando": "final", "si": {"campo": "vueltas", "op": ">", "valor": 3}, "resultado": "aguado", "concepto_erroneo": "BUCLE_DE_MAS", "culpable": "b4"},
+        {"cuando": "final", "si": {"campo": "ing:sal", "op": ">", "valor": 1}, "resultado": "salado", "concepto_erroneo": "DENTRO_FUERA_BUCLE", "culpable": "b6"}
+      ],
+      "mensajes": {
+        "perfecto": "Crepes perfectes!",
+        "grumos": "Ui! La massa té grums...",
+        "aguado": "Uf! La massa ha quedat aigualida.",
+        "salado": "Puaj! Les crepes estan salades!",
+        "crudo": "Ep! Has escalfat o servit massa aviat: encara estan crues.",
+        "incompleto": "Les crepes no han sortit bé... Falta alguna cosa?"
+      },
+      "pistas_fallback": [
+        "Pensa com ho faries a la cuina real: què cal tenir abans de poder escalfar?",
+        "Mira on has posat 'servir': et sembla el moment de servir?",
+        "Una recepta es llegeix de dalt a baix, com un llibre: cada pas depèn dels anteriors."
+      ],
+      "prohibidas": ["l'ordre correcte es", "el primer pas es", "servir va l'ultim"],
+      "explicacion_acierto": {
+        "concepto": "Has ordenat una seqüència: un programa s'executa de dalt a baix i l'ordre canvia el resultat.",
+        "python": "afegir(farina)\nafegir(ous)\nafegir(llet)\nfor i in range(3):\n    remenar()\nescalfar(180)\nservir()"
+      }
+    },
+    {
+      "id": "crepes_n2",
+      "dia": 2,
+      "concepto": "bucles",
+      "titulo": "Crepes",
+      "nivel": 2,
+      "tipo": "completar",
+      "enunciado": "La recepta diu: remena la massa 3 vegades. Completa el programa perquè la massa quedi fina.",
+      "ingredientes_requeridos": {"harina": 1, "huevo": 2, "leche": 1},
+      "programa": [
+        {"id": "b1", "accion": "anadir", "args": {"ingrediente": "harina", "cantidad": 1}, "texto": "Afegir 1 farina"},
+        {"id": "b2", "accion": "anadir", "args": {"ingrediente": "huevo", "cantidad": 2}, "texto": "Afegir 2 ous"},
+        {"id": "b3", "accion": "anadir", "args": {"ingrediente": "leche", "cantidad": 1}, "texto": "Afegir 1 llet"},
+        {"id": "b4", "accion": "repetir", "args": {"veces": "@H1"}, "texto": "Repetir [ ? ] vegades",
+         "hijos": [{"id": "b4a", "accion": "remover", "args": {}, "texto": "Remenar la massa"}]},
+        {"id": "b5", "accion": "calentar", "args": {"grados": 180}, "texto": "Escalfar a 180 graus"},
+        {"id": "b6", "accion": "servir", "args": {}, "texto": "Servir"}
+      ],
+      "huecos": {
+        "H1": {"opciones": [
+          {"valor": 1, "concepto_erroneo": "BUCLE_DE_MENOS"},
+          {"valor": 3, "correcto": true},
+          {"valor": 4, "concepto_erroneo": "BUCLE_DE_MAS"}
+        ]}
+      },
+      "reglas": [
+        {"cuando": "paso", "accion": "servir", "si": {"campo": "pasos_restantes", "op": ">", "valor": 0}, "resultado": "crudo", "concepto_erroneo": "ORDEN_SECUENCIA"},
+        {"cuando": "paso", "accion": "calentar", "si": {"campo": "ingredientes_faltan", "op": ">", "valor": 0}, "resultado": "crudo", "concepto_erroneo": "ORDEN_SECUENCIA"},
+        {"cuando": "paso", "accion": "calentar", "si": {"campo": "vueltas", "op": "==", "valor": 0}, "resultado": "crudo", "concepto_erroneo": "ORDEN_SECUENCIA"},
+        {"cuando": "final", "si": {"campo": "ingredientes_faltan", "op": ">", "valor": 0}, "resultado": "incompleto", "concepto_erroneo": "PASO_OLVIDADO", "culpable": "b6"},
+        {"cuando": "final", "si": {"campo": "vueltas", "op": "<", "valor": 3}, "resultado": "grumos", "concepto_erroneo": "BUCLE_DE_MENOS", "culpable": "b4"},
+        {"cuando": "final", "si": {"campo": "vueltas", "op": ">", "valor": 3}, "resultado": "aguado", "concepto_erroneo": "BUCLE_DE_MAS", "culpable": "b4"},
+        {"cuando": "final", "si": {"campo": "ing:sal", "op": ">", "valor": 1}, "resultado": "salado", "concepto_erroneo": "DENTRO_FUERA_BUCLE", "culpable": "b6"}
+      ],
+      "mensajes": {
+        "perfecto": "Crepes perfectes!",
+        "grumos": "Ui! La massa té grums...",
+        "aguado": "Uf! La massa ha quedat aigualida.",
+        "salado": "Puaj! Les crepes estan salades!",
+        "crudo": "Ep! Has escalfat o servit massa aviat: encara estan crues.",
+        "incompleto": "Les crepes no han sortit bé... Falta alguna cosa?"
+      },
+      "pistas_fallback": [
+        "Mira la massa: què ha passat? Quantes vegades l'has remenat comparat amb el que demana la recepta?",
+        "Fixa't en la línia 4: el número que hi poses decideix quantes vegades es repeteix el que hi ha a sota.",
+        "Si et demanen fer 5 salts, en fas exactament 5: ni 4 ni 6. Un bucle fa el mateix amb el que té a dins."
+      ],
+      "prohibidas": ["repetir 3", "repeteix 3", "repetir tres", "tria el 3", "posa el 3", "opcio 3", "la resposta es 3"],
+      "explicacion_acierto": {
+        "concepto": "Has fet servir un bucle: en lloc d'escriure 'remenar' tres cops, escrius 'repetir 3'. Els programadors ho fan per no repetir codi.",
+        "python": "for i in range(3):\n    remenar()"
+      }
+    },
+    {
+      "id": "crepes_n3",
+      "dia": 2,
+      "concepto": "bucles",
+      "titulo": "Crepes",
+      "nivel": 3,
+      "tipo": "depurar",
+      "enunciado": "Aquest programa fa les crepes massa salades. Troba la línia que falla i tria com arreglar-la.",
+      "ingredientes_requeridos": {"harina": 1, "huevo": 2, "leche": 1},
+      "programa": [
+        {"id": "b1", "accion": "anadir", "args": {"ingrediente": "harina", "cantidad": 1}, "texto": "Afegir 1 farina"},
+        {"id": "b2", "accion": "anadir", "args": {"ingrediente": "huevo", "cantidad": 2}, "texto": "Afegir 2 ous"},
+        {"id": "b3", "accion": "anadir", "args": {"ingrediente": "leche", "cantidad": 1}, "texto": "Afegir 1 llet"},
+        {"id": "b4", "accion": "repetir", "args": {"veces": 3}, "texto": "Repetir 3 vegades",
+         "hijos": [
+           {"id": "b4s", "accion": "anadir", "args": {"ingrediente": "sal", "cantidad": 1}, "texto": "Afegir 1 sal"},
+           {"id": "b4a", "accion": "remover", "args": {}, "texto": "Remenar la massa"}
+         ]},
+        {"id": "b5", "accion": "calentar", "args": {"grados": 180}, "texto": "Escalfar a 180 graus"},
+        {"id": "b6", "accion": "servir", "args": {}, "texto": "Servir"}
+      ],
+      "depurar": {
+        "linea_erronea": "b4s",
+        "arreglos": [
+          {"id": "a1", "texto": "Moure 'afegir sal' fora del bucle, abans de remenar", "correcto": true},
+          {"id": "a2", "texto": "Canviar el 3 del bucle per un 1", "concepto_erroneo": "BUCLE_DE_MENOS"},
+          {"id": "a3", "texto": "Treure 'remenar' del bucle", "concepto_erroneo": "DESPISTE"}
+        ],
+        "programa_corregido": [
+          {"id": "b1", "accion": "anadir", "args": {"ingrediente": "harina", "cantidad": 1}, "texto": "Afegir 1 farina"},
+          {"id": "b2", "accion": "anadir", "args": {"ingrediente": "huevo", "cantidad": 2}, "texto": "Afegir 2 ous"},
+          {"id": "b3", "accion": "anadir", "args": {"ingrediente": "leche", "cantidad": 1}, "texto": "Afegir 1 llet"},
+          {"id": "b3s", "accion": "anadir", "args": {"ingrediente": "sal", "cantidad": 1}, "texto": "Afegir 1 sal"},
+          {"id": "b4", "accion": "repetir", "args": {"veces": 3}, "texto": "Repetir 3 vegades",
+           "hijos": [{"id": "b4a", "accion": "remover", "args": {}, "texto": "Remenar la massa"}]},
+          {"id": "b5", "accion": "calentar", "args": {"grados": 180}, "texto": "Escalfar a 180 graus"},
+          {"id": "b6", "accion": "servir", "args": {}, "texto": "Servir"}
+        ]
+      },
+      "reglas": [
+        {"cuando": "paso", "accion": "servir", "si": {"campo": "pasos_restantes", "op": ">", "valor": 0}, "resultado": "crudo", "concepto_erroneo": "ORDEN_SECUENCIA"},
+        {"cuando": "paso", "accion": "calentar", "si": {"campo": "ingredientes_faltan", "op": ">", "valor": 0}, "resultado": "crudo", "concepto_erroneo": "ORDEN_SECUENCIA"},
+        {"cuando": "paso", "accion": "calentar", "si": {"campo": "vueltas", "op": "==", "valor": 0}, "resultado": "crudo", "concepto_erroneo": "ORDEN_SECUENCIA"},
+        {"cuando": "final", "si": {"campo": "ingredientes_faltan", "op": ">", "valor": 0}, "resultado": "incompleto", "concepto_erroneo": "PASO_OLVIDADO", "culpable": "b6"},
+        {"cuando": "final", "si": {"campo": "vueltas", "op": "<", "valor": 3}, "resultado": "grumos", "concepto_erroneo": "BUCLE_DE_MENOS", "culpable": "b4"},
+        {"cuando": "final", "si": {"campo": "vueltas", "op": ">", "valor": 3}, "resultado": "aguado", "concepto_erroneo": "BUCLE_DE_MAS", "culpable": "b4"},
+        {"cuando": "final", "si": {"campo": "ing:sal", "op": ">", "valor": 1}, "resultado": "salado", "concepto_erroneo": "DENTRO_FUERA_BUCLE", "culpable": "b4s"}
+      ],
+      "mensajes": {
+        "perfecto": "Crepes perfectes!",
+        "grumos": "Ui! La massa té grums...",
+        "aguado": "Uf! La massa ha quedat aigualida.",
+        "salado": "Puaj! Les crepes estan salades!",
+        "crudo": "Ep! Has escalfat o servit massa aviat: encara estan crues.",
+        "incompleto": "Les crepes no han sortit bé... Falta alguna cosa?"
+      },
+      "pistas_fallback": [
+        "Les crepes surten salades. Quantes vegades creus que s'ha afegit la sal?",
+        "Observa què es repeteix a cada volta del bucle: tot el que hi ha a dins es fa cada cop.",
+        "Si cada cop que remenes una sopa hi tires sal, al final serà salada. La sal només cal posar-la un cop."
+      ],
+      "prohibidas": ["linia 5", "linea 5", "la linia de la sal", "opcio a1", "treu la sal del bucle"],
+      "explicacion_acierto": {
+        "concepto": "Tot el que va dins d'un bucle es repeteix a cada volta. El que només s'ha de fer un cop va fora.",
+        "python": "sal = 1\nfor i in range(3):\n    remenar()"
+      }
+    },
+    {
+      "id": "batuts_2b",
+      "dia": 2,
+      "concepto": "bucles",
+      "titulo": "Batuts",
+      "nivel": 2,
+      "tipo": "completar",
+      "enunciado": "El batut s'ha de batre 4 vegades a la batedora. Completa el programa.",
+      "ingredientes_requeridos": {"leche": 1, "fruta": 2},
+      "programa": [
+        {"id": "b1", "accion": "anadir", "args": {"ingrediente": "leche", "cantidad": 1}, "texto": "Afegir 1 got de llet"},
+        {"id": "b2", "accion": "anadir", "args": {"ingrediente": "fruta", "cantidad": 2}, "texto": "Afegir 2 peces de fruita"},
+        {"id": "b3", "accion": "repetir", "args": {"veces": "@H1"}, "texto": "Repetir [ ? ] vegades",
+         "hijos": [{"id": "b3a", "accion": "remover", "args": {}, "texto": "Batre"}]},
+        {"id": "b4", "accion": "servir", "args": {}, "texto": "Servir"}
+      ],
+      "huecos": {
+        "H1": {"opciones": [
+          {"valor": 2, "concepto_erroneo": "BUCLE_DE_MENOS"},
+          {"valor": 4, "correcto": true},
+          {"valor": 5, "concepto_erroneo": "BUCLE_DE_MAS"}
+        ]}
+      },
+      "reglas": [
+        {"cuando": "final", "si": {"campo": "ingredientes_faltan", "op": ">", "valor": 0}, "resultado": "incompleto", "concepto_erroneo": "PASO_OLVIDADO", "culpable": "b4"},
+        {"cuando": "final", "si": {"campo": "vueltas", "op": "<", "valor": 4}, "resultado": "grumos", "concepto_erroneo": "BUCLE_DE_MENOS", "culpable": "b3"},
+        {"cuando": "final", "si": {"campo": "vueltas", "op": ">", "valor": 4}, "resultado": "aguado", "concepto_erroneo": "BUCLE_DE_MAS", "culpable": "b3"}
+      ],
+      "mensajes": {
+        "perfecto": "Batut perfecte!",
+        "grumos": "El batut encara té trossos...",
+        "aguado": "El batut ha quedat massa líquid.",
+        "incompleto": "Al batut li falta alguna cosa..."
+      },
+      "pistas_fallback": [
+        "Compara quantes vegades has batut amb el que demana la recepta.",
+        "Fixa't en la línia 3: el número decideix quantes vegades es repeteix el que hi ha a sota.",
+        "Si et diuen que piquis de mans 6 cops, en piques 6, ni més ni menys. El bucle funciona igual."
+      ],
+      "prohibidas": ["repetir 4", "repeteix 4", "repetir quatre", "tria el 4", "posa el 4", "opcio 4", "la resposta es 4"],
+      "explicacion_acierto": {
+        "concepto": "Has aplicat el bucle a una recepta nova: el número del bucle és el nombre de voltes, sigui quina sigui la recepta.",
+        "python": "for i in range(4):\n    batre()"
+      }
+    }
+  ],
+  "proximos_dias": [
+    {"dia": 1, "titulo": "Entrepà", "concepto": "seqüència", "bloqueada": true},
+    {"dia": 3, "titulo": "Pasta", "concepto": "condicions", "bloqueada": true}
+  ]
+}
