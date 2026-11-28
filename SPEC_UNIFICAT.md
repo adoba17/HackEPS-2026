@@ -15,6 +15,7 @@
 | Canvi | Motiu |
 | :--- | :--- |
 | Afegit el **format exacte de `recetas.json`**, la sortida de `motor.ejecutar()` (`frames`) i el format del formulari d'intents (Secció 5) | Era el major risc d'integració entre P1, P2 i P3. |
+| Nova **Secció 5.7**: cookies, camps de formularis, variables de cada plantilla, ids HTMX, events SSE i classes CSS | Que backend i vistes es puguin fer en paral·lel sense inventar noms. |
 | Filtre de pistes basat en una llista `prohibidas` per recepta, **sense bloquejar números de línia** | A la v1 el filtre descartava les pistes de nivell 2, que han d'assenyalar una línia. |
 | Analogia de la pista 3 amb **un altre número** (5, no 3) | A la v1 l'exemple regalava la resposta. |
 | `main.py` només munta rutes; cada persona té el seu fitxer de rutes | Evitar conflictes de Git entre P2 i P4. |
@@ -554,7 +555,88 @@ historial_alumno(alumno_id, limite=20) -> [ {fila d'intentos} ]
 
 **`backend/ai.py`** (P2): vegeu la Secció 6.
 
-**`core/motor.py`** (P1): `ejecutar(receta, respuesta)` (Secció 5.3) i `cargar_recetas()`, `cargar_catalogo()`, `obtener_receta(id)`.
+**`core/motor.py`** (P1): `ejecutar(receta, respuesta)` (Secció 5.3) i `cargar_recetas()`, `cargar_catalogo()`, `obtener_receta(id)`, més els dos ajudants de vista de la Secció 5.7: `receta_publica(receta)` i `aplanar(programa)`.
+
+### 5.7 Contracte entre backend i vistes (noms exactes)
+
+Amb Jinja2 + HTMX, el contracte entre "backend" i "frontend" són **les variables que rep cada plantilla, els ids HTMX, els camps dels formularis i els events SSE**. Ningú no inventa noms fora d'aquesta secció. Qui consumeix una dada que encara no existeix treballa amb **dades falses amb aquesta mateixa forma**.
+
+#### Cookies (les escriu `POST /login`)
+
+| Cookie | Valor |
+| :--- | :--- |
+| `user_id` | id de `usuarios` |
+| `nombre` | nom de l'usuari |
+| `role` | `alumno` o `profesor` |
+| `class_code` | p. ex. `3RB` (sempre en majúscules) |
+
+#### Formularis (`name` exacte dels camps)
+
+| Formulari | Mètode i ruta | Camps |
+| :--- | :--- | :--- |
+| Login | `POST /login` | `nombre`, `class_code`, `rol` (`alumno`/`profesor`) |
+| Cuinar | `POST /api/intentos` | `receta_id`, `respuesta_json`, `segundos` (Secció 5.4) |
+| Pista | `POST /api/intentos/{intento_id}/pista` | cap |
+| Generar informe | `POST /api/profesor/informe` | cap (la classe surt de la cookie) |
+| Assignar reforç | `POST /api/profesor/asignaciones` | `alumno_ids` (repetit, un per alumne marcat), `receta_id`, `origen` (`ia_aceptada`/`profesor`) |
+
+#### Ajudants de vista (P1, a `core/motor.py`)
+
+- `receta_publica(receta) -> dict`: còpia de la recepta **sense** `reglas`, `prohibidas`, `pistas_fallback`, `explicacion_acierto` ni `mensajes`; a `huecos` cada opció només té `valor`; a `depurar` només queda `arreglos` amb `id` i `texto` (sense `correcto`, `concepto_erroneo`, `linea_erronea` ni `programa_corregido`). **És l'única versió de la recepta que arriba a una plantilla d'alumne.**
+- `aplanar(programa) -> list[Linea]`: el programa en línies per pintar-lo i per traduir `bloque_id` a número de línia.
+
+```json
+[
+  {"numero": 1, "bloque_id": "b1", "texto": "Afegir 1 farina", "sangria": 0, "hueco": null},
+  {"numero": 4, "bloque_id": "b4", "texto": "Repetir [ ? ] vegades", "sangria": 0, "hueco": "H1"},
+  {"numero": 5, "bloque_id": "b4a", "texto": "Remenar la massa", "sangria": 1, "hueco": null}
+]
+```
+
+#### Variables de cada plantilla
+
+| Plantilla | La pinta | Variables (nom exacte i forma) |
+| :--- | :--- | :--- |
+| `base.html` | tothom | `usuario` (opcional): `{"id", "nombre", "role", "class_code"}`. Al `<body>`: `data-user-id`, `data-role`, `data-class-code`. |
+| `login.html` | `GET /` sense cookie | `error`: str o `null` |
+| `alumno/inicio.html` | `GET /alumno` | `usuario`; `comandas`: `[{"receta_id", "titulo", "nivel", "tipo", "estado": "bloqueada"\|"disponible"\|"completada", "especial": bool}]` (`especial` = assignació activa del professor); `proximos_dias` (de `recetas.json`) |
+| `alumno/cocina.html` | `GET /alumno/cocina/{receta_id}` | `usuario`; `receta` = `receta_publica(...)`; `lineas` = `aplanar(...)` (per a `ordenar`, en l'ordre de `orden_inicial`) |
+| `alumno/fragmentos/resultado.html` | `POST /api/intentos` | `intento_id`; `resultado` = sortida de `ejecutar` (Secció 5.3); `linea_error_num`: int o `null`; `siguiente_receta_id`: str o `null` (només si `ok`) |
+| `alumno/fragmentos/burbuja_pista.html` | `POST /api/intentos/{id}/pista` | `intento_id`; `texto`; `nivel_pista` (1–3); `quedan` (pistes que encara pot demanar, 0–2) |
+| `profesor/dashboard.html` | `GET /profesor` | `usuario`; `tab` = `"clase"` |
+| `profesor/fragmentos/panel_clase.html` | `GET /profesor/fragmento/clase` | `resumen` = `resumen_platos()`; `conceptos` = `conceptos_por_alumnos()`; `atascados` = `atascados()` |
+| `profesor/fragmentos/panel_alumnos.html` | `GET /profesor/fragmento/alumnos` | `alumnos` = `alumnos_tabla()`; `historiales`: `{alumno_id: historial_alumno(id)}` |
+| `profesor/fragmentos/panel_informe.html` | `GET /profesor/fragmento/informe` i `POST /api/profesor/informe` | `informe`: dict de la Secció 6C o `null` (encara no generat); `origen`: `"ia"`/`"fallback"`; `alumnos_clase`: `[{"id", "nombre"}]`; `recetas_refuerzo`: `[{"id", "titulo"}]`; `mensaje_ok`: str o `null` (després d'assignar) |
+
+Els noms de concepte es mostren sempre amb el `nombre` de `catalogo.json`, mai amb el codi.
+
+#### Ids HTMX (destinacions fixes)
+
+| Pantalla | Id | Contingut |
+| :--- | :--- | :--- |
+| Inici alumne | `#comandas` | llista de tiquets; es refresca amb l'event `refrescar-comandas` |
+| Cuina | `#receta` | les línies del programa (blocs, forats, selecció de línia) |
+| Cuina | `#olla` | l'olla SVG |
+| Cuina | `#resultado` | destinació de `POST /api/intentos` |
+| Cuina | `#pista` | destinació de `POST /api/intentos/{id}/pista` |
+| Dashboard | `#panel` | contingut de la pestanya activa; es refresca amb l'event `refrescar-panel` |
+| Dashboard | `#informe` | destinació de `POST /api/profesor/informe` i `POST /api/profesor/asignaciones` |
+
+#### Events SSE (`/api/stream?class_code=...`)
+
+| Event | `data` (JSON) | Què fa `static/app.js` |
+| :--- | :--- | :--- |
+| `nuevo_intento` | `{"alumno_id", "nombre", "receta_id", "correcto", "resultado", "concepto_erroneo"}` | Si `data-role="profesor"`: `htmx.trigger(document.body, "refrescar-panel")` |
+| `nueva_asignacion` | `{"alumno_ids": [...], "receta_id", "titulo"}` | Si `data-role="alumno"` i el seu `data-user-id` hi és: `htmx.trigger(document.body, "refrescar-comandas")` |
+
+Exemple: `<div id="panel" hx-get="/profesor/fragmento/clase" hx-trigger="refrescar-panel from:body">`. Amb `POLLING=1`, el trigger passa a ser `refrescar-panel from:body, every 5s` (pla B de la Secció 8).
+
+#### Classes CSS compartides
+
+- Olla: `olla olla--<estat>`, on `<estat>` és un dels valors de `olla` de la Secció 5.3 (`vacia`, `ingredientes`, `mezclando`, `cocinando`, `perfecto`, `grumos`, `aguado`, `salado`, `crudo`, `incompleto`).
+- Línies: `linea`, `linea--activa` (pas que s'està executant), `linea--error` (`linea_error`), `linea--hueco`.
+- Animació sense JS: `resultado.html` pinta cada frame com a `<li class="frame olla--{{ f.olla }}" style="--i: {{ loop.index0 }}">` i el CSS el mostra amb `animation-delay: calc(var(--i) * 0.6s)`.
+- Dashboard: P4 posa els seus estils al final de `style.css`, dins d'un bloc comentat `/* === Dashboard (P4) === */`.
 
 ---
 
@@ -634,7 +716,8 @@ Cadascú treballa a la **seva branca** (`p1-core`, `p2-backend`, `p3-alumno`, `p
 
 ### P1: Core, motor i tests (`core/`, `tests/test_motor.py`)
 
-- **Hora 0–6:** `models.py`, `catalogo.json`, `recetas.json` (les 4 receptes de la Secció 5.2), `motor.ejecutar()` per als 3 tipus, i `tests/test_motor.py` en verd.
+- **Primers 30 minuts (desbloqueja l'equip):** `recetas.json` complet (Secció 5.2), `catalogo.json`, `receta_publica()` i `aplanar()` (Secció 5.7), i un `ejecutar()` **provisional** que retorni una sortida fixa amb la forma de la Secció 5.3. Push a `main`.
+- **Hora 0–6:** `models.py`, `motor.ejecutar()` real per als 3 tipus, i `tests/test_motor.py` en verd.
 - **Tests mínims (han de passar):**
 
 | Cas | Resposta | Resultat esperat |
@@ -657,7 +740,7 @@ Cadascú treballa a la **seva branca** (`p1-core`, `p2-backend`, `p3-alumno`, `p
 
 ### P2: Backend, BD, SSE i IA (`backend/db.py`, `bus.py`, `estadisticas.py`, `ai.py`, `seed.py`, `routes_auth.py`, `routes_api.py`, `main.py`)
 
-- **Hora 0–2:** `main.py` (munta routers i `/static`; **després queda congelat**), `db.py` amb les 4 taules, `/login`, i `.env`.
+- **Hora 0–2:** `main.py` (munta routers i `/static`; **després queda congelat**), `db.py` amb les 4 taules, `/login`, i `.env.example`.
 - **Hora 2–6:** `POST /api/intentos`, `seed.py`, `estadisticas.py` amb les funcions de la Secció 5.6.
 - **Hora 6–10:** `ai.py` (A i C amb *fallback* i filtre), `bus.py` i `/api/stream`.
 - **Tests:** `tests/test_ai_filtro.py`.
