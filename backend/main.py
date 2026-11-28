@@ -6,6 +6,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
@@ -13,7 +14,12 @@ from backend.db import crear_tablas
 from backend.routes_alumno import router as router_alumno
 from backend.routes_api import router as router_api
 from backend.routes_auth import router as router_auth
+from backend.routes_extra import router as router_extra
 from backend.routes_profesor import router as router_profesor
+
+# Les claus (OPENAI_API_KEY, ELEVENLABS_API_KEY) viuen a .env i només es carreguen
+# a l'entorn en temps d'execució (SPEC §1, regla 4). No sobreescriu l'entorn existent.
+load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
@@ -41,3 +47,4 @@ app.include_router(router_auth)
 app.include_router(router_api)
 app.include_router(router_alumno)  # P3
 app.include_router(router_profesor)  # P4
+app.include_router(router_extra)  # v2.1: tutorial i veu

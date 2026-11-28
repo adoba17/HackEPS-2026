@@ -22,8 +22,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 router = APIRouter()
 
-# Progressió de la Secció 3: encertar desbloqueja el nivell següent.
-_SIGUIENTE = {"crepes_n1": "crepes_n2", "crepes_n2": "crepes_n3"}
+def _siguiente(receta_id: str) -> str | None:
+    """Progressió (Secció 3 i 5.9): el nivell següent dins la mateixa lliçó."""
+    funcion = getattr(motor, "siguiente_receta", None)
+    return funcion(receta_id) if callable(funcion) else None
+
+
+def _receta(receta_id: str) -> dict:
+    try:
+        receta = _funcion_motor("obtener_receta")(receta_id)
+    except KeyError:
+        receta = None
+    if receta is None:
+        raise HTTPException(status_code=404, detail="Recepta no trobada.")
+    return receta
 
 
 def _funcion_motor(nombre: str):
@@ -76,10 +88,7 @@ def crear_intento(
     alumno = _alumno(request)
     respuesta = _respuesta(respuesta_json)
 
-    obtener_receta = _funcion_motor("obtener_receta")
-    receta = obtener_receta(receta_id)
-    if receta is None:
-        raise HTTPException(status_code=404, detail="Recepta no trobada.")
+    receta = _receta(receta_id)
 
     try:
         resultado = _funcion_motor("ejecutar")(receta, respuesta)
@@ -122,7 +131,7 @@ def crear_intento(
             "resultado": resultado,
             "linea_error_num": _numero_linea(receta, resultado.get("linea_error")),
             "siguiente_receta_id": (
-                _SIGUIENTE.get(receta_id) if resultado.get("ok") else None
+                _siguiente(receta_id) if resultado.get("ok") else None
             ),
         },
     )
@@ -142,9 +151,7 @@ def nueva_pista(intento_id: int, request: Request) -> Response:
     if nivel > 3:
         raise HTTPException(status_code=409, detail="Màxim 3 pistes per intent.")
 
-    receta = _funcion_motor("obtener_receta")(intento["receta_id"])
-    if receta is None:
-        raise HTTPException(status_code=404, detail="Recepta no trobada.")
+    receta = _receta(intento["receta_id"])
     try:
         respuesta = json.loads(intento["respuesta_json"])
     except (TypeError, ValueError):

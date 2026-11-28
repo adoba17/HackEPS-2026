@@ -21,7 +21,7 @@ DEFAULT_DB_PATH = BASE_DIR / "cuina.db"
 # RLock per si un helper crida un altre helper dins del mateix fil.
 _DB_LOCK = threading.RLock()
 
-RESULTADOS = ("perfecto", "grumos", "aguado", "salado", "crudo", "incompleto")
+RESULTADOS = ("perfecto", "grumos", "aguado", "salado", "crudo", "incompleto", "equivocado")  # v2.1: equivocado
 ORIGENES_PISTA = ("ia", "fallback")
 ORIGENES_ASIGNACION = ("ia_aceptada", "profesor")
 
@@ -125,6 +125,57 @@ def crear_tablas() -> None:
           profesor_id INTEGER REFERENCES usuarios(id),
           estado TEXT NOT NULL DEFAULT 'preparada'
             CHECK (estado IN ('preparada','activa','cerrada')),
+          creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """,
+        # v2.1 (Secció 5.9): lliçons del dia de cada classe.
+        """
+        CREATE TABLE IF NOT EXISTS clase_lecciones (
+          clase_codigo TEXT NOT NULL,
+          leccion_id TEXT NOT NULL,
+          orden INTEGER NOT NULL DEFAULT 0,
+          PRIMARY KEY (clase_codigo, leccion_id)
+        )
+        """,
+        # v2.1: comptes d'usuari (usuari + contrasenya); el rol es tria en registrar-se.
+        """
+        CREATE TABLE IF NOT EXISTS cuentas (
+          id INTEGER PRIMARY KEY,
+          usuario TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          nombre TEXT NOT NULL,
+          rol TEXT NOT NULL CHECK (rol IN ('alumno','profesor')),
+          password_hash TEXT NOT NULL,
+          tutoriales TEXT NOT NULL DEFAULT '[]',
+          creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """,
+        # Un compte té un usuari (fila d'usuarios) per classe a la qual s'ha unit.
+        """
+        CREATE TABLE IF NOT EXISTS cuentas_usuarios (
+          cuenta_id INTEGER NOT NULL REFERENCES cuentas(id),
+          usuario_id INTEGER NOT NULL UNIQUE REFERENCES usuarios(id)
+        )
+        """,
+        # v2.1: resum de final de classe (IA o pla B).
+        """
+        CREATE TABLE IF NOT EXISTS resumenes_clase (
+          id INTEGER PRIMARY KEY,
+          clase_codigo TEXT NOT NULL,
+          datos TEXT NOT NULL,
+          origen TEXT NOT NULL,
+          creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """,
+        # v2.1: classe adaptada per a un alumne (proposta per la IA, revisada pel professor).
+        """
+        CREATE TABLE IF NOT EXISTS clases_adaptadas (
+          id INTEGER PRIMARY KEY,
+          alumno_id INTEGER NOT NULL REFERENCES usuarios(id),
+          clase_codigo TEXT NOT NULL,
+          datos TEXT NOT NULL,
+          origen TEXT NOT NULL,
+          estado TEXT NOT NULL DEFAULT 'propuesta'
+            CHECK (estado IN ('propuesta','aceptada','descartada')),
           creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
         """,
@@ -375,6 +426,8 @@ def borrar_datos_clase(class_code: str) -> dict:
         asignaciones = conn.execute(
             f"DELETE FROM asignaciones WHERE alumno_id IN ({alumnos})", (clase,)
         ).rowcount
+        conn.execute("DELETE FROM clases_adaptadas WHERE clase_codigo = ?", (clase,))
+        conn.execute("DELETE FROM resumenes_clase WHERE clase_codigo = ?", (clase,))
     return {"intentos": intentos, "pistas": pistas, "asignaciones": asignaciones}
 
 
@@ -522,6 +575,33 @@ def abrir_clase_profesor(profesor_id: int, codigo: str) -> None:
             "UPDATE usuarios SET class_code = ? WHERE id = ? AND rol = 'profesor'",
             (normalizar_class_code(codigo), int(profesor_id)),
         )
+
+
+# --- Lliçons de cada classe (v2.1, Secció 5.9) --------------------------------
+
+LECCIONES_POR_DEFECTO = ("bucles_crepes",)
+
+
+def lecciones_de_clase(codigo: str) -> list[str]:
+    """Lliçons triades per a la classe, en ordre. Sense tria: la de bucles (MVP)."""
+    with _conexion(escritura=False) as conn:
+        filas = conn.execute(
+            "SELECT leccion_id FROM clase_lecciones WHERE clase_codigo = ? ORDER BY orden, leccion_id",
+            (normalizar_class_code(codigo),),
+        ).fetchall()
+    return [f["leccion_id"] for f in filas] or list(LECCIONES_POR_DEFECTO)
+
+
+def fijar_lecciones_clase(codigo: str, lecciones: list[str]) -> None:
+    """Substitueix les lliçons de la classe (l'ordre de la llista és l'ordre del dia)."""
+    clase = normalizar_class_code(codigo)
+    with _conexion() as conn:
+        conn.execute("DELETE FROM clase_lecciones WHERE clase_codigo = ?", (clase,))
+        for orden, leccion in enumerate(dict.fromkeys(lecciones)):
+            conn.execute(
+                "INSERT INTO clase_lecciones (clase_codigo, leccion_id, orden) VALUES (?, ?, ?)",
+                (clase, leccion, orden),
+            )
 
 
 # Compatibilitat amb els noms anteriors per si ja hi ha imports a routes_auth.py.

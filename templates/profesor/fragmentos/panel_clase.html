@@ -3,7 +3,7 @@
    Es refresca amb l'event refrescar-panel (SSE) i, amb POLLING=1, cada 5 s. #}
 {% from "profesor/_comu.html" import pestanyes, obrir_alumne, avatar %}
 {% if pestanya %}{{ pestanyes("clase", oob=True) }}{% endif %}
-{% set emo = {"perfecto": "🥞", "grumos": "🫧", "aguado": "💧", "salado": "🧂", "crudo": "🥶", "incompleto": "❓"} %}
+{% set emo = {"perfecto": "🥞", "grumos": "🫧", "aguado": "💧", "salado": "🧂", "crudo": "🥶", "incompleto": "❓", "equivocado": "🙅"} %}
 {% set total = alumnos | length %}
 {% set n_intents = alumnos | sum(attribute="intentos") %}
 {% set n_encerts = alumnos | sum(attribute="aciertos") %}
@@ -46,7 +46,13 @@
         <div class="al al--crit">
           <b>🚨 {{ a.nombre }} està encallat/da</b>
           <p>Porta {{ a.fallos_seguidos }} fallades seguides a {{ a.receta_id | recepta }}.</p>
-          <div class="row">{{ obrir_alumne(a.alumno_id) }}</div>
+          <div class="row">
+            {{ obrir_alumne(a.alumno_id) }}
+            <form hx-post="/api/profesor/adaptada" hx-target="#panel" hx-swap="outerHTML">
+              <input type="hidden" name="alumno_id" value="{{ a.alumno_id }}">
+              <button type="submit" class="btn btn--s">🎯 Proposar una classe adaptada</button>
+            </form>
+          </div>
         </div>
         {% endfor %}
         {% for c in conceptos if c.n_alumnos >= 3 %}

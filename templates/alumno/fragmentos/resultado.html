@@ -10,11 +10,15 @@
 {% set n = frames | length %}
 {% set k = intento_id %}
 {% set fi = "calc(" ~ n ~ " * var(--pas))" %}
-{% set noms = {"perfecto": "Plat perfecte!", "grumos": "Amb grums", "aguado": "Aigualit", "salado": "Massa salat", "crudo": "Encara cru", "incompleto": "Incomplet"} %}
+{% set noms = {"perfecto": "Plat perfecte!", "grumos": "Amb grums", "aguado": "Aigualit", "salado": "Massa salat", "crudo": "Encara cru", "incompleto": "Incomplet", "equivocado": "Plat equivocat"} %}
 
 {% macro frase(f) -%}
 {%- set t = f.texto -%}
-{%- if t.startswith("Afegir ") -%}Hi afegeixo {{ t[7:] }}
+{%- if f.cliente %}Per a {{ f.cliente }}: {% endif -%}
+{%- if t.startswith("Afegir-hi ") -%}Hi afegeixo {{ t[10:] }}
+{%- elif t.startswith("Afegir ") -%}Hi afegeixo {{ t[7:] }}
+{%- elif t.startswith("Emplatar") -%}Emplato{{ t[8:] }}
+{%- elif t.startswith("Posar ") -%}Poso {{ t[6:] }}
 {%- elif t == "Remenar la massa" -%}Remeno la massa
 {%- elif t == "Batre" -%}Bato a la batedora
 {%- elif t.startswith("Escalfar") -%}Escalfo la paella{{ t[8:] }}
@@ -96,7 +100,7 @@
 
 {# #pista: el xef diu què fa a cada pas i, al final, què ha passat #}
 <div id="pista" class="bombolla" hx-swap-oob="true" aria-live="polite" style="--fi: {{ fi }}">
-  <p class="bombolla__titol">👨‍🍳 El xef diu:</p>
+  <p class="bombolla__titol">👨‍🍳 El xef diu: <button type="button" class="veu" data-veu aria-label="Escoltar el xef" title="Escoltar el xef">🔊</button></p>
   <div class="narracio">
     {% for f in frames %}
     <p class="narracio__pas" style="--i: {{ loop.index0 }}">{{ frase(f) }}…</p>

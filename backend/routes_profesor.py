@@ -19,25 +19,24 @@ from fastapi.responses import RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 import core.motor as motor
-from backend import ai, bus, db, estadisticas, seed
-from backend.routes_auth import usuario_desde_cookies
+from backend import adaptadas, ai, ai_classe, bus, cuentas, db, estadisticas, seed
+from backend.routes_auth import cuenta_desde_cookies, usuario_desde_cookies
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 router = APIRouter()
 
-PESTANYES = ("clase", "alumnos", "informe")
-NIVELES = ("crepes_n1", "crepes_n2", "crepes_n3")
+PESTANYES = ("clase", "alumnos", "informe", "resum")
 PLATS = {
     "perfecto": "Perfecte", "grumos": "Amb grums", "aguado": "Aigualit",
-    "salado": "Salat", "crudo": "Cru", "incompleto": "Incomplet",
+    "salado": "Salat", "crudo": "Cru", "incompleto": "Incomplet", "equivocado": "Equivocat",
 }
 
 
 # --- Ajudants de vista (filtres Jinja): codis -> text humà en català --------
 
 def _recetas() -> dict[str, dict]:
-    return {r["id"]: r for r in motor.cargar_recetas()["recetas"]}
+    return {r["id"]: r for r in motor.todas_las_recetas()}  # v2.1: també les de lecciones.json
 
 
 def _nom_concepte(codigo: str | None) -> str:
@@ -46,10 +45,19 @@ def _nom_concepte(codigo: str | None) -> str:
     return ai.cargar_catalogo().get(codigo, {}).get("nombre", codigo)
 
 
+def _receta(receta_id: str | None) -> dict | None:
+    try:
+        return motor.obtener_receta(receta_id or "")
+    except KeyError:
+        return None
+
+
 def _nom_recepta(receta_id: str | None) -> str:
-    receta = _recetas().get(receta_id or "")
+    receta = _receta(receta_id)
     if receta is None:
         return receta_id or "—"
+    if (receta_id or "").startswith("adapt"):
+        return f"{receta['titulo']} · adaptada"
     if receta_id == "batuts_2b":
         return f"{receta['titulo']} (reforç)"
     return f"{receta['titulo']} · nivell {receta['nivel']}"
@@ -67,10 +75,13 @@ def _texto_bloque(receta: dict, bloque_id: str | None) -> str:
 
 def _describir_respuesta(receta_id: str, respuesta: dict | None) -> str:
     """Què va fer l'alumne, en paraules (el professor sí que pot veure-ho tot)."""
-    receta = _recetas().get(receta_id)
+    receta = _receta(receta_id)
     respuesta = respuesta if isinstance(respuesta, dict) else {}
     if receta is None:
         return "—"
+    if "encaixar" in respuesta:
+        piezas = {p["id"]: p["texto"] for p in receta.get("piezas") or []}
+        return "Ha arrossegat: " + " → ".join(piezas.get(v, v) for v in respuesta["encaixar"].values())
     if "huecos" in respuesta:
         valores = ", ".join(str(v) for v in respuesta["huecos"].values())
         return f"Ha posat «{valores}» al forat del bucle"
@@ -89,6 +100,7 @@ templates.env.filters["plat"] = lambda r: PLATS.get(r, r or "—")
 templates.env.filters["explicacio"] = lambda c: ai.cargar_catalogo().get(c or "", {}).get("descripcion_profesor", "")
 templates.env.filters["idea"] = lambda c: ai.cargar_catalogo().get(c or "", {}).get("idea_pizarra", "")
 templates.env.globals["describir_respuesta"] = _describir_respuesta
+templates.env.globals["aplanar"] = motor.aplanar
 
 
 def _desde_json(texto: str | None) -> dict:
@@ -160,11 +172,12 @@ def _polling() -> bool:
 def _tarjetas(clase: str) -> list[dict]:
     """Targetes de la classe: taula d'alumnes + progrés pels 3 nivells."""
     encallats = {a["alumno_id"] for a in estadisticas.atascados(clase)}
+    niveles = _niveles_clase(clase)
     targetes = []
     for fila in estadisticas.alumnos_tabla(clase):
         historial = estadisticas.historial_alumno(fila["id"], limite=1000)
         fets = {h["receta_id"] for h in historial if h["correcto"]}
-        actual = next((r for r in NIVELES if r not in fets), None)
+        actual = next((r for r in niveles if r not in fets), None)
         if fila["id"] in encallats:
             estat = "encallat"
         elif actual is None:
@@ -176,10 +189,24 @@ def _tarjetas(clase: str) -> list[dict]:
         targetes.append({
             **fila,
             "estat": estat,
-            "niveles": [{"receta_id": r, "fet": r in fets, "actual": r == actual} for r in NIVELES],
+            "niveles": [{"receta_id": r, "fet": r in fets, "actual": r == actual} for r in niveles],
             "ultim_concepte": next((h["concepto_erroneo"] for h in historial if h["concepto_erroneo"]), None),
         })
     return targetes
+
+
+def _lecciones_clase(clase: str) -> list[dict]:
+    lecciones = []
+    for leccion_id in db.lecciones_de_clase(clase):
+        try:
+            lecciones.append(motor.obtener_leccion(leccion_id))
+        except KeyError:
+            continue
+    return lecciones
+
+
+def _niveles_clase(clase: str) -> list[str]:
+    return [r for l in _lecciones_clase(clase) for r in l["recetas"]]
 
 
 def _contexto_clase(clase: str) -> dict:
@@ -255,7 +282,10 @@ def dashboard(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="profesor/dashboard.html",
-        context={"usuario": usuario, "tab": "clase", "polling": _polling(), "clase": clase},
+        context={"usuario": usuario, "tab": "clase", "polling": _polling(), "clase": clase,
+                 "lecciones_clase": db.lecciones_de_clase(clase["codigo"]),
+                 "lecciones": motor.cargar_lecciones()["lecciones"],
+                 "tutorial": _tutorial(request, "profesor_dashboard")},
     )
 
 
@@ -273,6 +303,8 @@ def fragmento(tab: str, request: Request, alumno_id: Annotated[int | None, Query
         context = _contexto_clase(clase)
     elif tab == "alumnos":
         context = {**_contexto_alumnos(clase), "obert": alumno_id}
+    elif tab == "resum":
+        context = _contexto_resum(clase)
     else:
         context = _contexto_informe(clase, None, None)
     context.update({"pestanya": tab, "polling": _polling()})
@@ -386,29 +418,38 @@ def mis_clases(request: Request):
         name="profesor/clases.html",
         context={
             "usuario": usuario,
-            "clases": db.clases_de_profesor(usuario["id"]),
+            "clases": _clases_amb_lliçons(usuario),
             "actual": oberta["codigo"] if oberta else None,
             "error": None,
+            "lecciones": motor.cargar_lecciones()["lecciones"],
+            "tutorial": _tutorial(request, "profesor_clases"),
         },
     )
 
 
 @router.post("/profesor/clases")
-def crear_clase(request: Request, nombre: Annotated[str, Form()] = ""):
+def crear_clase(request: Request, nombre: Annotated[str, Form()] = "",
+                lecciones: Annotated[list[str] | None, Form()] = None):
     usuario = _profesor(request)
     if usuario is None:
         return RedirectResponse("/", status_code=303)
+    escollides = _lliçons_valides(lecciones)
     try:
+        if lecciones is not None and not escollides:
+            raise ValueError("Tria almenys una lliçó per a la classe.")
         clase = db.crear_clase(usuario["id"], nombre)
     except ValueError as exc:
         oberta = _clase_oberta(usuario)
         return templates.TemplateResponse(
             request=request,
             name="profesor/clases.html",
-            context={"usuario": usuario, "clases": db.clases_de_profesor(usuario["id"]),
-                     "actual": oberta["codigo"] if oberta else None, "error": str(exc)},
+            context={"usuario": usuario, "clases": _clases_amb_lliçons(usuario),
+                     "actual": oberta["codigo"] if oberta else None, "error": str(exc),
+                     "lecciones": motor.cargar_lecciones()["lecciones"], "tutorial": False},
             status_code=422,
         )
+    if escollides:
+        db.fijar_lecciones_clase(clase["codigo"], escollides)
     db.abrir_clase_profesor(usuario["id"], clase["codigo"])
     return _a_dashboard(clase["codigo"])
 
@@ -449,3 +490,141 @@ def _a_dashboard(codigo: str, request: Request | None = None) -> Response:
         response = RedirectResponse("/profesor", status_code=303)
     response.set_cookie("class_code", codigo)
     return response
+
+
+# --- v2.1 (Secció 5.9): lliçons del dia, comptes, resum i classes adaptades ---------
+
+def _tutorial(request: Request, clau: str) -> bool:
+    if request.query_params.get("tutorial") == "1":
+        return True
+    return cuentas.tutorial_pendiente(cuenta_desde_cookies(request), clau)
+
+
+def _lliçons_valides(lecciones: list[str] | None) -> list[str]:
+    existents = {l["id"] for l in motor.cargar_lecciones()["lecciones"]}
+    return [l for l in dict.fromkeys(lecciones or []) if l in existents]
+
+
+def _clases_amb_lliçons(usuario: dict) -> list[dict]:
+    titols = {l["id"]: l for l in motor.cargar_lecciones()["lecciones"]}
+    return [{**c, "lecciones": [titols[l] for l in db.lecciones_de_clase(c["codigo"]) if l in titols]}
+            for c in db.clases_de_profesor(usuario["id"])]
+
+
+@router.post("/profesor/clases/{codigo}/lecciones")
+def lecciones_clase(codigo: str, request: Request, lecciones: Annotated[list[str] | None, Form()] = None):
+    """El professor tria (o canvia) les lliçons del dia. Els alumnes connectats ho veuen al moment."""
+    usuario = _profesor(request)
+    if usuario is None:
+        return RedirectResponse("/", status_code=303)
+    clase = _clase_propia(usuario, codigo)
+    escollides = _lliçons_valides(lecciones)
+    if not escollides:
+        raise HTTPException(status_code=422, detail="Tria almenys una lliçó.")
+    db.fijar_lecciones_clase(clase["codigo"], escollides)
+    bus.publicar(clase["codigo"], "lecciones_cambiadas", {"lecciones": escollides})
+    return _a_dashboard(clase["codigo"], request)
+
+
+@router.post("/api/profesor/comptes")
+def crear_comptes(request: Request, noms: Annotated[str, Form()] = ""):
+    """Crea comptes d'alumne en bloc (un nom per línia), ja units a la classe oberta."""
+    usuario = _profesor_api(request)
+    nombres = [n.strip() for n in noms.splitlines() if n.strip()][:40]
+    try:
+        creats = cuentas.crear_cuentas_alumnos(nombres, usuario["class_code"])
+    except ValueError as exc:
+        creats, error = [], str(exc)
+    else:
+        error = None if creats else "Escriu almenys un nom (un per línia)."
+    return templates.TemplateResponse(
+        request=request, name="profesor/fragmentos/comptes.html",
+        context={"creats": creats, "error": error, "clase": usuario["class_code"]},
+    )
+
+
+def _resum_guardat(clase: str) -> tuple[dict | None, str | None, str | None]:
+    with db._conexion(escritura=False) as conn:
+        fila = conn.execute(
+            "SELECT datos, origen, creado_en FROM resumenes_clase WHERE clase_codigo = ? ORDER BY id DESC LIMIT 1",
+            (clase,),
+        ).fetchone()
+    if fila is None:
+        return None, None, None
+    return json.loads(fila["datos"]), fila["origen"], fila["creado_en"]
+
+
+def _contexto_resum(clase: str, obert: int | None = None) -> dict:
+    resum, origen, creado = _resum_guardat(clase)
+    titols = {l["id"]: l for l in motor.cargar_lecciones()["lecciones"]}
+    return {
+        "clase": db.obtener_clase(clase),
+        "resum": resum, "origen": origen, "creado_en": creado,
+        "lecciones": titols,
+        "adaptadas": adaptadas.de_clase(clase),
+        "alumnos_clase": {a["id"]: a["nombre"] for a in estadisticas.alumnos_tabla(clase)},
+        "encallats": {a["alumno_id"] for a in estadisticas.atascados(clase)},
+        "obert": obert,
+    }
+
+
+def _panel_resum(request: Request, clase: str, obert: int | None = None):
+    context = {**_contexto_resum(clase, obert), "pestanya": "resum", "polling": _polling()}
+    return templates.TemplateResponse(request=request, name="profesor/fragmentos/panel_resum.html", context=context)
+
+
+@router.post("/api/profesor/resum")
+def generar_resum(request: Request):
+    """Resum de final de classe (general i per alumne). IA si n'hi ha; si no, pla B."""
+    usuario = _profesor_api(request)
+    clase = usuario["class_code"]
+    resum, origen = ai_classe.generar_resumen_clase(clase, db.lecciones_de_clase(clase))
+    with db._conexion() as conn:
+        conn.execute("INSERT INTO resumenes_clase (clase_codigo, datos, origen) VALUES (?, ?, ?)",
+                     (clase, json.dumps(resum, ensure_ascii=False), origen))
+    return _panel_resum(request, clase)
+
+
+@router.post("/api/profesor/adaptada")
+def proponer_adaptada(request: Request, alumno_id: Annotated[int, Form()]):
+    """La IA proposa una classe adaptada per a l'alumne; queda pendent de revisió."""
+    usuario = _profesor_api(request)
+    clase = usuario["class_code"]
+    alumne = {a["id"]: a for a in estadisticas.alumnos_tabla(clase)}.get(alumno_id)
+    if alumne is None:
+        raise HTTPException(status_code=404, detail="Aquest alumne no és de la classe.")
+    propuesta = adaptadas.proponer({"id": alumne["id"], "nombre": alumne["nombre"]}, clase)
+    return _panel_resum(request, clase, obert=propuesta["id"])
+
+
+def _adaptada_propia(usuario: dict, adaptada_id: int) -> dict:
+    adaptada = adaptadas.obtener(adaptada_id)
+    if adaptada is None or adaptada["clase_codigo"] != usuario["class_code"]:
+        raise HTTPException(status_code=404, detail="Proposta no trobada.")
+    return adaptada
+
+
+@router.post("/api/profesor/adaptada/{adaptada_id}/{accio}")
+def decidir_adaptada(adaptada_id: int, accio: str, request: Request):
+    """El professor decideix: acceptar (l'alumne la rep), descartar o tornar a generar."""
+    usuario = _profesor_api(request)
+    adaptada = _adaptada_propia(usuario, adaptada_id)
+    clase = usuario["class_code"]
+    if accio == "acceptar":
+        adaptadas.cambiar_estado(adaptada_id, "aceptada")
+        receptes = adaptada["datos"].get("receptes", [])
+        if receptes:
+            bus.publicar(clase, "nueva_asignacion", {
+                "alumno_ids": [adaptada["alumno_id"]], "receta_id": receptes[0]["id"],
+                "titulo": adaptada["datos"].get("titol", "Classe adaptada"),
+            })
+        return _panel_resum(request, clase, obert=adaptada_id)
+    if accio == "descartar":
+        adaptadas.cambiar_estado(adaptada_id, "descartada")
+        return _panel_resum(request, clase)
+    if accio == "regenerar":
+        adaptadas.cambiar_estado(adaptada_id, "descartada")
+        nom = {a["id"]: a["nombre"] for a in estadisticas.alumnos_tabla(clase)}.get(adaptada["alumno_id"], "")
+        nova = adaptadas.proponer({"id": adaptada["alumno_id"], "nombre": nom}, clase)
+        return _panel_resum(request, clase, obert=nova["id"])
+    raise HTTPException(status_code=404, detail="Acció desconeguda.")

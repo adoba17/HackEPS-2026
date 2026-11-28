@@ -101,4 +101,18 @@ def seed_clase(class_code: str = "3RB") -> dict:
             )
             creados += 1
 
+    _comptes_demo(clase)
     return {"ok": True, "creado": True, "alumnos": 12, "intentos": creados}
+
+
+def _comptes_demo(clase: str) -> None:
+    """v2.1: comptes de demostració (contrasenya «cuina») per als usuaris del seed."""
+    from backend import cuentas
+
+    with db._conexion(escritura=False) as conn:
+        filas = conn.execute(
+            "SELECT id, nombre, rol FROM usuarios WHERE class_code = ?", (clase,)
+        ).fetchall()
+    for fila in filas:
+        usuario = cuentas._slug(fila["nombre"])
+        cuentas.asegurar_cuenta_demo(usuario, fila["nombre"], fila["rol"], fila["id"])

@@ -1,6 +1,8 @@
-{# Propietari: P3 #}
+{# Propietari: P3 — inici de l'alumne. Variables: usuario, comandas (§5.7), especiales, lecciones,
+   altres_lecciones, polling, tutorial (bool). #}
 {% extends "base.html" %}
 {% from "alumno/_dibujos.html" import xef %}
+{% from "_tutorial.html" import tutorial as tutorial_macro %}
 {% block titulo %}Les meves comandes · Cuina de Codi{% endblock %}
 {% block contenido %}
 <section class="inici">
@@ -8,11 +10,15 @@
     <div class="inici__xef">{{ xef() }}</div>
     <div>
       <h1 class="pissarra__titol">Hola, {{ usuario.nombre }}!</h1>
-      <p class="pissarra__text">Avui cuinem amb <strong>bucles</strong>. Tria una comanda. Sense presses: el que compta és entendre la recepta.</p>
+      <p class="pissarra__text">
+        {% if lecciones %}Avui cuinem: {{ lecciones | map(attribute="titulo") | join(" · ") }}.{% endif %}
+        Tria una comanda. Sense presses: el que compta és entendre la recepta.
+      </p>
     </div>
+    <a class="inici__ajuda" href="/alumno?tutorial=1" title="Tornar a veure el tutorial">❓</a>
   </div>
 
-  <h2 class="seccio">🧾 Comandes d'avui · Dia 2</h2>
+  <h2 class="seccio">🧾 Comandes d'avui</h2>
   <div id="comandas"
        hx-get="/alumno"
        hx-trigger="refrescar-comandas from:body{% if polling %}, every 5s{% endif %}"
@@ -20,15 +26,25 @@
     {% include "alumno/_comandas.html" %}
   </div>
 
+  {% if altres_lecciones %}
   <h2 class="seccio">📖 Llibre de receptes</h2>
   <ul class="tiquets tiquets--propers">
-    {% for d in proximos_dias %}
+    {% for l in altres_lecciones %}
     <li class="tiquet tiquet--bloqueada">
-      <div class="tiquet__cap"><span class="tiquet__nivell">Dia {{ d.dia }}</span><span class="tiquet__estat">⏳ Properament</span></div>
-      <h3 class="tiquet__titol">{{ d.titulo }}</h3>
-      <p class="tiquet__tipus">Concepte: {{ d.concepto }}</p>
+      <div class="tiquet__cap"><span class="tiquet__nivell">{{ l.icona }} {{ l.recetas | length }} nivells</span><span class="tiquet__estat">⏳ Properament</span></div>
+      <h3 class="tiquet__titol">{{ l.titulo }}</h3>
+      <p class="tiquet__tipus">{{ l.descripcion }}</p>
     </li>
     {% endfor %}
   </ul>
+  {% endif %}
 </section>
+
+{% if tutorial %}
+{{ tutorial_macro("alumno_inicio", [
+  {"icona": "👨‍🍳", "titol": "Benvingut a la Cuina de Codi!", "text": "Aquí les receptes són programes: llistes d'instruccions que el xef segueix pas a pas, de dalt a baix."},
+  {"icona": "🧾", "titol": "Tria una comanda", "text": "Cada lliçó té nivells. Quan n'encertes un, s'obre el següent. Les comandes daurades te les envia el professor, només per a tu."},
+  {"icona": "🐢", "titol": "Sense presses", "text": "No hi ha rellotge ni rànquings: equivocar-se forma part d'aprendre. A la cuina veuràs què ha passat i podràs demanar pistes al xef."},
+]) }}
+{% endif %}
 {% endblock %}

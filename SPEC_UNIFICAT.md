@@ -25,6 +25,7 @@
 | P1 passa a ajudar P3 a partir de l'hora 6 | Equilibrar càrrega. |
 | Recepta de reforç anomenada `batuts_2b` (abans `crepes_2b`) | Evitar confusió amb Crepes. |
 | **v2.1 · Sistema de classes**: taula `clases`, el professor crea i inicia classes, els alumnes s'hi uneixen (Secció 5.8) | Un professor té diverses classes; ja no s'accepta qualsevol codi. |
+| **v2.2 · Lliçons, comptes i IA de final de classe** (Secció 5.9): 4 lliçons triables, funcions amb paràmetres, condicions, arrossegar blocs, comptes amb contrasenya, resum de classe, classes adaptades, tutorial i veu | Ensenyar més conceptes de programació; el professor tria les lliçons i decideix sobre les propostes de la IA. |
 
 ---
 
@@ -668,6 +669,31 @@ Exemple: `<div id="panel" hx-get="/profesor/fragmento/clase" hx-trigger="refresc
 - **Login de professor:** només amb el nom (seguretat de demo). El codi de classe és opcional: si és d'una classe seva (o sense propietari) l'obre; si està lliure, crea aquella classe; si és d'un altre professor, error. Sense classe oberta, `/profesor` redirigeix a `/profesor/clases`.
 - **Funcions de `db.py` (P2):** `obtener_o_crear_profesor(nombre)`, `crear_clase(profesor_id, nombre, codigo=None, estado="preparada")`, `obtener_clase(codigo)`, `clases_de_profesor(profesor_id)` (amb `n_alumnos`), `cambiar_estado_clase(codigo, estado)`, `abrir_clase_profesor(profesor_id, codigo)`, `asegurar_clase(codigo, ...)` (seed i tests), `borrar_datos_clase(codigo)`.
 - **Seed:** crea la classe `3RB` (activa) del professor `Professor`.
+
+### 5.9 Lliçons, comptes, resum i classes adaptades (v2.2)
+
+**Lliçons (`core/contenido/lecciones.json`, generat amb `core/contenido/generar_lecciones.py`).** `{"version", "lecciones": [{"id", "titulo", "concepto", "icona", "descripcion", "recetas": [ids]}], "recetas": [...]}`. `recetas.json` no canvia (4 receptes). Lliçons: `seq_entrepa` (entrepa_n1 ordenar, entrepa_n2 **encaixar**), `bucles_crepes` (crepes_n1..n3), `funcions_esmorzar` (esmorzar_n1 completar, n2 encaixar, n3 depurar), `condicions_pasta` (pasta_n1 completar, n2 depurar). Dins una lliçó, cada nivell es desbloqueja en encertar l'anterior.
+
+**Motor (ampliació compatible: les 4 receptes antigues donen exactament la mateixa sortida).**
+- Accions noves: `funcion` (`args: {nombre, parametros}`, `hijos` = cos; defineix, no genera frame), `llamar` (`args: {funcion, <param>: valor}`; executa el cos substituint `@param` als args i `{param}` als textos), `emplatar` (`args: {plat, amb?, per?}` → `platos["per:plat_amb"] += 1`), `si` (`args: {condicion: {campo, op, valor}}`, `hijos` = llavors, `sino` = si no), `hueco` (`args: {hueco: "H1"}`, forat de `encaixar`).
+- Tipus nou `encaixar`: la recepta porta `piezas` (blocs per arrossegar, alguns sobren); resposta `{"encaixar": {"H1": "p1", ...}}` (cada peça un cop, tots els forats plens; si no, `ValueError`).
+- `clientes: [{nom, vol, espera}]`: el programa es cuina un cop per client (s'atura al primer que falla); camps `cliente:<attr>`, `plat_esperado`, `platos_total`, `plat:<clau>`.
+- `Regla.bloque` (regla `paso` només per a aquell bloc), `Opcion.valor` pot ser text, `depurar.concepto_linea` (concepte si la línia marcada és equivocada; per defecte `DENTRO_FUERA_BUCLE`).
+- Frames: `cliente` i `estado.platos` només apareixen si la recepta els fa servir. Resultat nou: **`equivocado`** (plat equivocat).
+- Funcions noves: `cargar_lecciones`, `obtener_leccion`, `leccion_de_receta`, `siguiente_receta`, `todas_las_recetas`, `registrar_proveedor` (fonts externes de receptes; el backend hi registra les classes adaptades).
+- Conceptes nous al catàleg: `PARAMETRO_EQUIVOCADO`, `FUNCION_NO_REUTILIZADA`, `VALOR_FIJO_EN_FUNCION`, `CONDICION_INVERTIDA`.
+
+**Comptes (`backend/cuentas.py`).** Taules noves `cuentas` (usuari únic, nom, rol, `password_hash` PBKDF2, `tutoriales`) i `cuentas_usuarios`. El rol es tria **només en registrar-se**. Un compte d'alumne té una fila d'`usuarios` per classe; un de professor, una sola. Cookie nova `cuenta_id`. L'entrada antiga (nom + rol) només funciona amb `CUINA_LOGIN_DEMO=1` (tests). El seed crea comptes de demo amb contrasenya `cuina` (`professor`, `marc`, `julia`...).
+
+**Taules noves:** `clase_lecciones` (lliçons del dia; per defecte `bucles_crepes`), `resumenes_clase`, `clases_adaptadas` (`estado`: `propuesta`/`aceptada`/`descartada`).
+
+**Rutes noves.** `GET/POST /registre`, `GET/POST /unir` (alumne amb compte s'uneix amb un codi), `POST /profesor/clases` amb camp múltiple `lecciones`, `POST /profesor/clases/{codigo}/lecciones` (emet SSE `lecciones_cambiadas` → l'alumne refresca les comandes), `POST /api/profesor/comptes` (camp `noms`, un per línia), `GET /profesor/fragmento/resum`, `POST /api/profesor/resum`, `POST /api/profesor/adaptada` (camp `alumno_id`), `POST /api/profesor/adaptada/{id}/{acceptar|descartar|regenerar}`, `POST /api/tutorial/{clau}`, `GET /api/veu?text=`.
+
+**IA (§6D i §6E, `backend/ai_classe.py`).** *Resum de final de classe*: l'SQL compta (per alumne i per recepta) i la IA només redacta textos; noms que no són de la classe es descarten; pla B amb estadístiques + catàleg. *Classe adaptada*: la IA només tria **paràmetres** de plantilles tancades (`backend/plantillas.py`: `bucle_completar`, `sequencia_ordenar`, `funcio_completar`, `condicio_completar`); el backend munta les receptes i el motor comprova que la solució surt perfecta i que totes les opcions equivocades fallen; si no, pla B per a aquella recepta. El professor la revisa (amb solució i pistes) i l'accepta; aleshores l'alumne la veu com a «Comanda especial del xef» en aquesta classe o la propera on entri (segueix el compte). `_solucion` no arriba mai a l'alumne.
+
+**Veu (ElevenLabs).** `ELEVENLABS_API_KEY` (i opcionals `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL`) a `.env`, carregat en temps d'execució per `load_dotenv()` a `main.py`. Sense clau o amb error, `/api/veu` respon 204 i el navegador fa servir Web Speech (`ca-ES`).
+
+**Tutorial.** Plantilla `_tutorial.html` (només CSS); claus `alumno_inicio`, `alumno_cocina`, `profesor_dashboard`, `profesor_clases`; es mostra fins que el compte el marca com a vist; `?tutorial=1` el torna a obrir.
 
 ---
 

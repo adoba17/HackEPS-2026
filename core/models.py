@@ -8,7 +8,11 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 Operador = Literal["<", "<=", ">", ">=", "==", "!="]
-Accion = Literal["anadir", "remover", "calentar", "repetir", "servir"]
+Accion = Literal[
+    "anadir", "remover", "calentar", "repetir", "servir",
+    # v2.1 (lliçons noves): funcions amb paràmetres, condicions i forats per arrossegar.
+    "funcion", "llamar", "emplatar", "si", "hueco",
+]
 
 
 class _Base(BaseModel):
@@ -23,12 +27,13 @@ class Bloque(_Base):
     args: dict[str, Any] = Field(default_factory=dict)
     texto: str
     hijos: list[Bloque] = Field(default_factory=list)
+    sino: list[Bloque] = Field(default_factory=list)  # branca "si no" d'un bloc 'si'
 
 
 class Condicion(_Base):
     campo: str
     op: Operador
-    valor: int | bool
+    valor: int | bool | str
 
 
 class Regla(_Base):
@@ -38,10 +43,11 @@ class Regla(_Base):
     resultado: str
     concepto_erroneo: str
     culpable: str | None = None
+    bloque: str | None = None  # 'paso': només s'avalua abans d'aquest bloc concret
 
 
 class Opcion(_Base):
-    valor: int
+    valor: int | str
     correcto: bool = False
     concepto_erroneo: str | None = None
 
@@ -61,6 +67,7 @@ class Depurar(_Base):
     linea_erronea: str
     arreglos: list[Arreglo]
     programa_corregido: list[Bloque]
+    concepto_linea: str = "DENTRO_FUERA_BUCLE"  # concepte si l'alumne marca una línia equivocada
 
 
 class ExplicacionAcierto(_Base):
@@ -75,12 +82,14 @@ class Receta(_Base):
     concepto: str
     titulo: str
     enunciado: str
-    tipo: Literal["ordenar", "completar", "depurar"]
+    tipo: Literal["ordenar", "completar", "depurar", "encaixar"]
     ingredientes_requeridos: dict[str, int] = Field(default_factory=dict)
     programa: list[Bloque]
     huecos: dict[str, Hueco] | None = None
     orden_inicial: list[str] | None = None
     depurar: Depurar | None = None
+    piezas: list[Bloque] | None = None  # 'encaixar': blocs per arrossegar als forats
+    clientes: list[dict[str, Any]] | None = None  # el programa es cuina per a cada client
     reglas: list[Regla] = Field(default_factory=list)
     mensajes: dict[str, str] = Field(default_factory=dict)
     pistas_fallback: list[str] = Field(default_factory=list)
@@ -95,6 +104,8 @@ class Estado(_Base):
     vueltas: int = 0
     temperatura: int = 0
     servido: bool = False
+    platos: dict[str, int] = Field(default_factory=dict)
+    cliente: str | None = None
 
 
 class Frame(_Base):
@@ -104,6 +115,7 @@ class Frame(_Base):
     iteracion: int | None
     estado: Estado
     olla: str
+    cliente: str | None = None
 
 
 class Resultado(_Base):

@@ -1,4 +1,4 @@
-{# Propietari: P3 #}
+{# Propietari: P3 — entrada amb compte (v2.1, Secció 5.9). Variables: error, datos {usuario, class_code}, modo_demo. #}
 {% extends "base.html" %}
 {% block titulo %}Entra a la cuina · Cuina de Codi{% endblock %}
 {% block contenido %}
@@ -6,26 +6,26 @@
   <div class="login__pissarra pissarra">
     <h1 class="pissarra__titol">Benvinguda a la cuina!</h1>
     <p class="pissarra__text">Aquí les receptes són programes. Cuina, equivoca't, prova-ho de nou i aprèn.</p>
+    <p class="pissarra__text login__nou">Primer cop aquí? <a href="/registre">Crea't un compte</a>.</p>
   </div>
   <form class="login__form targeta" method="post" action="/login">
     <h2 class="targeta__titol">Entra</h2>
     {% if error %}<p class="avis avis--error" role="alert">{{ error }}</p>{% endif %}
     <label class="camp">
-      <span>El teu nom</span>
-      <input name="nombre" required maxlength="40" autocomplete="given-name" placeholder="Laia">
+      <span>Usuari</span>
+      <input name="usuario" required maxlength="30" autocomplete="username" autocapitalize="none" value="{{ datos.usuario or '' }}" placeholder="laia">
     </label>
-    <label class="camp camp--classe">
-      <span>Codi de classe</span>
-      <input name="class_code" maxlength="12" placeholder="K7P2" class="camp__codi" autocomplete="off">
-      <small class="camp__ajuda camp__ajuda--alumne">El codi que el professor projecta a la pissarra.</small>
-      <small class="camp__ajuda camp__ajuda--professor">Opcional: deixa'l buit per veure les teves classes i crear-ne de noves.</small>
+    <label class="camp">
+      <span>Contrasenya</span>
+      <input name="password" type="password" required autocomplete="current-password">
     </label>
-    <fieldset class="camp camp--rol">
-      <legend>Soc…</legend>
-      <label class="rol"><input type="radio" name="rol" value="alumno" checked> <span>🧑‍🍳 Alumne</span></label>
-      <label class="rol"><input type="radio" name="rol" value="profesor"> <span>👩‍🏫 Professor/a</span></label>
-    </fieldset>
+    <label class="camp">
+      <span>Codi de classe <small class="mut">(opcional)</small></span>
+      <input name="class_code" maxlength="12" placeholder="K7P2" class="camp__codi" autocomplete="off" value="{{ datos.class_code or '' }}">
+      <small class="camp__ajuda">Alumnes: el codi que projecta el professor. Si el deixes buit, tornes a la teva última classe.</small>
+    </label>
     <button type="submit" class="boto boto--verd boto--gran">Entrar a la cuina</button>
+    <p class="login__peu">No tens compte? <a href="/registre">Registra't</a></p>
   </form>
 </section>
 {% endblock %}
