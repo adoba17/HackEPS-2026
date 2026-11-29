@@ -115,7 +115,7 @@ def _abrir_clase_profesor(usuario: dict, clase_net: str) -> dict:
     return {**usuario, "class_code": clase_net}
 
 
-def _entrar_amb_compte(cuenta: dict, clase_net: str) -> Response:
+def _entrar_amb_compte(cuenta: dict, clase_net: str, avatar: str = "") -> Response:
     if cuenta["rol"] == "profesor":
         usuario = _abrir_clase_profesor(cuentas.usuario_profesor(cuenta), clase_net)
         return _sessio(usuario, cuenta)
@@ -132,6 +132,7 @@ def _entrar_amb_compte(cuenta: dict, clase_net: str) -> Response:
         return response
     _clase_para_alumno(clase_net)
     usuario = cuentas.usuario_en_clase(cuenta, clase_net)
+    db.fijar_avatar(usuario["id"], avatar)
     _anunciar(usuario)
     return _sessio(usuario, cuenta)
 
@@ -146,22 +147,23 @@ def login(
     class_code: str = Form(""),
     nombre: str = Form(""),
     rol: str = Form(""),
+    avatar: str = Form(""),
 ):
     """Entrada amb compte. Mode demo (CUINA_LOGIN_DEMO=1): també amb nom + rol, com a la v2."""
     clase_net = db.normalizar_class_code(class_code)
     datos = {"usuario": usuario, "class_code": class_code}
     if rol and modo_demo() and not usuario:
-        return _login_demo(request, nombre, clase_net, rol)
+        return _login_demo(request, nombre, clase_net, rol, avatar)
     cuenta = cuentas.autenticar(usuario, password)
     if cuenta is None:
         return _render_login(request, "Usuari o contrasenya incorrectes.", datos)
     try:
-        return _entrar_amb_compte(cuenta, clase_net)
+        return _entrar_amb_compte(cuenta, clase_net, avatar)
     except ValueError as exc:
         return _render_login(request, str(exc), datos)
 
 
-def _login_demo(request: Request, nombre: str, clase_net: str, rol: str) -> Response:
+def _login_demo(request: Request, nombre: str, clase_net: str, rol: str, avatar: str = "") -> Response:
     rol_net = str(rol or "").strip().lower()
     try:
         if rol_net == "alumno":
@@ -169,6 +171,7 @@ def _login_demo(request: Request, nombre: str, clase_net: str, rol: str) -> Resp
             if not str(nombre or "").strip():
                 raise ValueError("El nom és obligatori.")
             usuario = obtener_o_crear_usuario(nombre, "alumno", clase_net)
+            db.fijar_avatar(usuario["id"], avatar)
             _anunciar(usuario)
         elif rol_net == "profesor":
             usuario = _abrir_clase_profesor(db.obtener_o_crear_profesor(nombre), clase_net)
@@ -195,6 +198,7 @@ def registre(
     password2: str = Form(""),
     rol: str = Form(""),
     class_code: str = Form(""),
+    avatar: str = Form(""),
 ):
     datos = {"nombre": nombre, "usuario": usuario, "rol": rol, "class_code": class_code}
     if password != password2:
@@ -204,7 +208,7 @@ def registre(
         if rol == "alumno" and clase_net:
             _clase_para_alumno(clase_net)  # abans de crear el compte, per no deixar-lo a mitges
         cuenta = cuentas.crear_cuenta(usuario, nombre, rol, password)
-        return _entrar_amb_compte(cuenta, clase_net)
+        return _entrar_amb_compte(cuenta, clase_net, avatar)
     except ValueError as exc:
         return _render(request, "registre.html", {"error": str(exc), "datos": datos}, 400)
 
@@ -221,7 +225,7 @@ def unir_form(request: Request):
 
 
 @router.post("/unir")
-def unir(request: Request, class_code: str = Form("")):
+def unir(request: Request, class_code: str = Form(""), avatar: str = Form("")):
     cuenta = cuenta_desde_cookies(request)
     if cuenta is None or cuenta["rol"] != "alumno":
         return RedirectResponse("/", status_code=303)
@@ -231,7 +235,7 @@ def unir(request: Request, class_code: str = Form("")):
     except ValueError as exc:
         return _render(request, "unir.html", {"cuenta": cuenta, "error": str(exc),
                                               "usuario": usuario_desde_cookies(request)}, 400)
-    return _entrar_amb_compte(cuenta, clase_net)
+    return _entrar_amb_compte(cuenta, clase_net, avatar)
 
 
 @router.get("/logout")

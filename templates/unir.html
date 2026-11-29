@@ -4,6 +4,7 @@
 {% from "alumno/_dibujos.html" import xef %}
 {% block titulo %}Uneix-te a una classe · Cuina de Codi{% endblock %}
 {% block contenido %}
+{% from "_avatar.html" import selector_avatar %}
 <section class="login">
   <div class="login__pissarra pissarra espera__pissarra">
     <div class="espera__xef">{{ xef("content") }}</div>
@@ -19,6 +20,7 @@
       <span>Codi de classe</span>
       <input name="class_code" required maxlength="12" placeholder="K7P2" class="camp__codi" autocomplete="off" autofocus>
     </label>
+    {{ selector_avatar() }}
     <button type="submit" class="boto boto--verd boto--gran">Entrar a la classe</button>
     <p class="login__peu"><a href="/logout">Sortir</a></p>
   </form>

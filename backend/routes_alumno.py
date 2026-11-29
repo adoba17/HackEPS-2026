@@ -80,7 +80,9 @@ def _estado_clase(usuario: dict) -> str:
 def _espera(request: Request, usuario: dict, estado: str):
     """Sala d'espera (classe preparada) o pantalla de classe acabada."""
     clase = db.obtener_clase(usuario["class_code"]) or {"codigo": usuario["class_code"], "nombre": usuario["class_code"]}
-    companys = [a["nombre"] for a in estadisticas.alumnos_tabla(usuario["class_code"])]
+    avatares = db.avatares_clase(usuario["class_code"])
+    companys = [{"id": a["id"], "nombre": a["nombre"], "avatar": avatares.get(a["id"])}
+                for a in estadisticas.alumnos_tabla(usuario["class_code"])]
     return templates.TemplateResponse(
         request=request,
         name="alumno/espera.html",

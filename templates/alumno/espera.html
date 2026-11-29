@@ -4,6 +4,7 @@
 {% extends "base.html" %}
 {% block fons %}sala_espera{% endblock %}
 {% from "alumno/_dibujos.html" import xef %}
+{% from "_avatar.html" import avatar %}
 {% block titulo %}{{ "Sala d'espera" if estado == "preparada" else "Classe acabada" }} · Cuina de Codi{% endblock %}
 {% block cap %}{% if estado == "preparada" %}<meta http-equiv="refresh" content="8">{% endif %}{% endblock %}
 {% block contenido %}
@@ -26,7 +27,7 @@
   <div class="targeta">
     <h2 class="targeta__titol">👩‍🍳 A la cuina ja hi sou {{ companys | length }}</h2>
     <ul class="espera__companys">
-      {% for nom in companys %}<li class="xip{% if nom == usuario.nombre %} xip--tu{% endif %}">{{ nom }}{% if nom == usuario.nombre %} (tu){% endif %}</li>{% endfor %}
+      {% for c in companys %}<li class="xip entrada{% if c.id == usuario.id %} xip--tu{% endif %}" data-entrada="{{ c.id }}">{{ avatar(c.id, c.nombre, c.avatar, "av--gran") }} {{ c.nombre }}{% if c.id == usuario.id %} (tu){% endif %}</li>{% endfor %}
     </ul>
     <p class="mut">Quan el professor premi «Iniciar», les comandes s'obriran soles.</p>
   </div>

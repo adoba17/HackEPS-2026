@@ -3,6 +3,7 @@
 {% block fons %}login{% endblock %}
 {% block titulo %}Entra a la cuina · Cuina de Codi{% endblock %}
 {% block contenido %}
+{% from "_avatar.html" import selector_avatar %}
 <section class="login">
   <div class="login__pissarra pissarra">
     <h1 class="pissarra__titol">Benvinguda a la cuina!</h1>
@@ -25,6 +26,10 @@
       <input name="class_code" maxlength="12" placeholder="K7P2" class="camp__codi" autocomplete="off" value="{{ datos.class_code or '' }}">
       <small class="camp__ajuda">Alumnes: el codi que projecta el professor. Si el deixes buit, tornes a la teva última classe.</small>
     </label>
+    <details class="avatars-plegat">
+      <summary>Alumnes: tria o canvia el teu avatar</summary>
+      {{ selector_avatar() }}
+    </details>
     <button type="submit" class="boto boto--verd boto--gran">Entrar a la cuina</button>
     <p class="login__peu">No tens compte? <a href="/registre">Registra't</a></p>
   </form>

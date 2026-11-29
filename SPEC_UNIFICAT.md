@@ -182,8 +182,9 @@ HackEPS-2026/
 CREATE TABLE usuarios (
   id INTEGER PRIMARY KEY, nombre TEXT NOT NULL,
   rol TEXT NOT NULL CHECK (rol IN ('alumno','profesor')),
-  class_code TEXT NOT NULL
-);
+  class_code TEXT NOT NULL,
+  avatar TEXT                          -- alumnes: 'alumne_1'…'alumne_8' (db.AVATARES); professor: NULL
+);                                     -- una cuina.db antiga l'obté amb ALTER TABLE a crear_tablas()
 CREATE TABLE intentos (
   id INTEGER PRIMARY KEY, alumno_id INTEGER NOT NULL REFERENCES usuarios(id),
   receta_id TEXT NOT NULL, nivel INTEGER NOT NULL,
@@ -516,6 +517,7 @@ def ejecutar(receta: dict, respuesta: dict) -> dict: ...
 - `frames`: un per cada acció de fulla executada (`repetir` no genera frame propi; les accions de dins porten `iteracion` 1..N, i les de fora `null`). L'últim frame té `olla` igual al `resultado` final (`perfecto`, `grumos`, `aguado`, `salado`, `crudo`, `incompleto`).
 - `olla` (estat visual per a l'SVG): `vacia`, `ingredientes` (hi ha ingredients, `vueltas == 0`), `mezclando` (`vueltas > 0` i `temperatura == 0`), `cocinando` (`temperatura > 0`), i els resultats finals.
 - Si una regla `paso` atura l'execució, l'últim frame és el de l'acció **anterior** i `linea_error` és el bloc que ha provocat l'aturada; `olla` = `resultado`.
+- A les receptes `depurar`, `linea_error` es desa a la BD però `POST /api/intentos` passa `null` a la plantilla: seria la resposta del repte.
 - `linea_error`: id de bloc a ressaltar en vermell a la interfície. L'UI el converteix en número de línia aplanant el programa (`b1=1, b2=2, b3=3, b4=4, b4a=5...`).
 - `explicacion_acierto`: només si `ok` és `true`; és el camp `explicacion_acierto` de la recepta.
 - El motor **no** toca BD ni xarxa i és determinista.
@@ -594,6 +596,8 @@ Amb Jinja2 + HTMX, el contracte entre "backend" i "frontend" són **les variable
 | `role` | `alumno` o `profesor` |
 | `class_code` | p. ex. `3RB` (sempre en majúscules) |
 
+L'avatar **no** va en cap cookie: és a `usuarios.avatar` i arriba a les plantilles dins `usuario`. S'assigna en crear l'alumne (el menys repetit de la classe; un compte conserva el de la classe anterior) i l'alumne el pot triar amb el camp opcional `avatar` (`alumne_1`…`alumne_8`; buit o desconegut no canvia res) a `POST /login`, `POST /registre` i `POST /unir`.
+
 #### Formularis (`name` exacte dels camps)
 
 | Formulari | Mètode i ruta | Camps |
@@ -621,7 +625,7 @@ Amb Jinja2 + HTMX, el contracte entre "backend" i "frontend" són **les variable
 
 | Plantilla | La pinta | Variables (nom exacte i forma) |
 | :--- | :--- | :--- |
-| `base.html` | tothom | `usuario` (opcional): `{"id", "nombre", "role", "class_code"}`. Al `<body>`: `data-user-id`, `data-role`, `data-class-code`. |
+| `base.html` | tothom | `usuario` (opcional): `{"id", "nombre", "role", "class_code", "avatar"}` (el professor es pinta amb `professor.png`). Al `<body>`: `data-user-id`, `data-role`, `data-class-code`. |
 | `login.html` | `GET /` sense cookie | `error`: str o `null` |
 | `alumno/inicio.html` | `GET /alumno` | `usuario`; `comandas`: `[{"receta_id", "titulo", "nivel", "tipo", "estado": "bloqueada"\|"disponible"\|"completada", "especial": bool}]` (`especial` = assignació activa del professor); `proximos_dias` (de `recetas.json`) |
 | `alumno/cocina.html` | `GET /alumno/cocina/{receta_id}` | `usuario`; `receta` = `receta_publica(...)`; `lineas` = `aplanar(...)` (per a `ordenar`, en l'ordre de `orden_inicial`) |
@@ -631,6 +635,8 @@ Amb Jinja2 + HTMX, el contracte entre "backend" i "frontend" són **les variable
 | `profesor/fragmentos/panel_clase.html` | `GET /profesor/fragmento/clase` | `resumen` = `resumen_platos()`; `conceptos` = `conceptos_por_alumnos()`; `atascados` = `atascados()`; `predicciones` (v2.3) = `predicciones_clase()` |
 | `profesor/fragmentos/panel_alumnos.html` | `GET /profesor/fragmento/alumnos` | `alumnos` = `alumnos_tabla()`; `historiales`: `{alumno_id: historial_alumno(id)}` |
 | `profesor/fragmentos/panel_informe.html` | `GET /profesor/fragmento/informe` i `POST /api/profesor/informe` | `informe`: dict de la Secció 6C o `null` (encara no generat); `origen`: `"ia"`/`"fallback"`; `alumnos_clase`: `[{"id", "nombre"}]`; `recetas_refuerzo`: `[{"id", "titulo"}]`; `mensaje_ok`: str o `null` (després d'assignar) |
+
+Avatars (`templates/_avatar.html`: `avatar`, `avatar_client`, `selector_avatar`; sense fitxer a `static/img/persones/`, el cercle `.av` amb la lletra): `alumno/espera.html` rep `companys`: `[{"id", "nombre", "avatar"}]`; els fragments `panel_clase`, `panel_alumnos` i `panel_resum` reben `avatares`: `{alumno_id: avatar}` (`db.avatares_clase`). Clients de les condicions: `Anna` = `alumne_6`, `Pau` = `alumne_5` (altres noms, per ordre: `alumne_2`, `alumne_3`); surten a `.pissarra__clients`, a cada frame (`.client--frame`) i a `ul.clients` del resultat (el plat de cada client). L'animació d'entrada és `.entrada[data-entrada]` (`app.js` la treu a qui ja s'havia vist).
 
 Els noms de concepte es mostren sempre amb el `nombre` de `catalogo.json`, mai amb el codi.
 

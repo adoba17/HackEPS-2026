@@ -140,6 +140,10 @@ def crear_intento(
         },
     )
 
+    if receta.get("tipo") == "depurar":
+        # La línia culpable és la resposta del repte: es desa, però no arriba al navegador.
+        resultado = {**resultado, "linea_error": None}
+
     return templates.TemplateResponse(
         request=request,
         name="alumno/fragmentos/resultado.html",

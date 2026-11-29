@@ -655,7 +655,7 @@ details.idea summary { cursor: pointer; font-weight: 800; }
 @media (max-width: 800px) { .sala { grid-template-columns: 1fr; } }
 .sala__codi { font: 500 52px/1 var(--font-codi); background: var(--bar, #4a2814); color: var(--gold); border-radius: 10px; padding: 14px 18px; text-align: center; letter-spacing: 8px; margin-top: 8px; }
 .sala__noms { display: flex; flex-wrap: wrap; gap: 6px; min-height: 60px; margin: 6px 0 14px; }
-.sala__nom { display: inline-flex; gap: 6px; align-items: center; background: var(--t1, #fceccb); border-radius: 99px; padding: 2px 10px 2px 3px; font-weight: 700; animation: in 0.4s; }
+.sala__nom { display: inline-flex; gap: 6px; align-items: center; background: var(--t1, #fceccb); border-radius: 99px; padding: 2px 10px 2px 3px; font-weight: 700; }
 .avis-tancada { background: var(--t2, #f4d9a0); border-radius: 8px; padding: 8px 12px; font-weight: 700; margin-bottom: 12px; }
 
 .classes { display: grid; grid-template-columns: minmax(260px, 0.8fr) 1.2fr; gap: 14px; align-items: start; }
@@ -794,3 +794,41 @@ img.xef { object-fit: contain; }
 .galeria-guixos .guixada { flex: 0 0 150px; }
 /* Els PNG de guix tenen el traç prim i marge: una mica més grans i amb més guix. */
 img.guix { height: 58px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+
+/* === Avatars (static/img/persones) === */
+.av--img { background: #fff; object-fit: cover; border: 2px solid var(--gold); }
+.av--petit { width: 22px; height: 22px; font-size: 11px; }
+.av--gran { width: 44px; height: 44px; }
+.xip--usuari { padding-left: 4px; }
+.xip--usuari .av { width: 28px; height: 28px; }
+.al__qui { display: flex; align-items: center; gap: 6px; }
+.al__cares, .bar__nom { display: inline-flex; align-items: center; gap: 4px; }
+.al__cares { display: flex; flex-wrap: wrap; }
+.bar__noms { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+.espera__companys .xip { padding-left: 4px; }
+.entrada { animation: entrada 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes entrada { from { transform: translateY(18px) scale(0.3); opacity: 0; } }
+
+/* Selector d'avatar: les cares són els ràdios */
+.avatars { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.avatars legend { width: 100%; margin-bottom: 4px; }
+.avatars__opcio { position: relative; cursor: pointer; border-radius: 50%; }
+.avatars__opcio input { position: absolute; opacity: 0; }
+.avatars__opcio .av { width: 56px; height: 56px; display: grid; border: 3px solid #c6dbe4; }
+.avatars__opcio input:checked + .av { border-color: var(--navy); box-shadow: 0 0 0 4px var(--gold); transform: scale(1.06); }
+.avatars__opcio input:focus-visible + .av { outline: 3px solid var(--c-act); outline-offset: 3px; }
+.avatars-plegat summary { cursor: pointer; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.login__form:has(input[name="rol"][value="profesor"]:checked) .avatars { display: none; }
+
+/* Clients de les condicions */
+.client { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; }
+.pissarra__clients { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
+.client--frame { justify-content: center; margin: 4px 0 0; width: 100%; font-size: 13px; }
+.clients { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.clients__un { flex: 1 1 130px; display: flex; flex-direction: column; align-items: center; background: #fff; border: 2px solid #c6dbe4; border-radius: 12px; padding: 6px; }
+.clients__un .olla { width: 100%; height: 90px; display: block; }
+.clients__estat { font-size: 13px; font-weight: 800; }
+/* El PNG porta molt marge: s'amplia la cara (on no hi ha object-view-box, es veu sencera). */
+.av--img { object-view-box: inset(12%); }
+/* El títol del dashboard va sobre una targeta perquè es llegeixi damunt del fons. */
+body.amb-fons .dash__cap { background: var(--cream); border-radius: 12px; padding: 10px 14px; }

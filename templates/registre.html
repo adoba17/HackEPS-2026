@@ -3,6 +3,7 @@
 {% block fons %}login{% endblock %}
 {% block titulo %}Crea't un compte · Cuina de Codi{% endblock %}
 {% block contenido %}
+{% from "_avatar.html" import selector_avatar %}
 <section class="login">
   <div class="login__pissarra pissarra">
     <h1 class="pissarra__titol">Fes-te un compte de cuiner</h1>
@@ -40,6 +41,7 @@
       <small class="camp__ajuda camp__ajuda--alumne">Si el professor ja t'ha donat el codi, entraràs directament a la classe.</small>
       <small class="camp__ajuda camp__ajuda--professor">Deixa'l buit: després crearàs les teves classes.</small>
     </label>
+    {{ selector_avatar() }}
     <button type="submit" class="boto boto--verd boto--gran">Crear el compte</button>
   </form>
 </section>

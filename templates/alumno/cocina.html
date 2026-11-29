@@ -6,6 +6,7 @@
 {% block titulo %}{{ receta.titulo }} · Nivell {{ receta.nivel }} · Cuina de Codi{% endblock %}
 {% block fons %}cuina_alumne{% endblock %}
 {% block contenido %}
+{% from "_avatar.html" import avatar_client %}
 {% from "alumno/_dibujos.html" import xef_cuina, passos_pissarra %}
 {% from "alumno/_plats.html" import escena, NOM_ING as nom_ing, PNG_ING as png_ing %}
 {% from "alumno/_pistes.html" import comptador %}
@@ -169,7 +170,7 @@
         <p class="pissarra__subtitol">{{ "Què necessites (sense ordre)" if tipo == "ordenar" else "La recepta en dibuixos" }}</p>
         {{ passos_pissarra(receta, lineas, bloques, nom_ing) }}
         {% if receta.clientes %}
-        <p class="pissarra__clients">👥 {% for c in receta.clientes %}{{ c.nom }} vol {{ nom_ing.get(c.vol, c.vol) }}{{ " · " if not loop.last }}{% endfor %}</p>
+        <p class="pissarra__clients">{% for c in receta.clientes %}<span class="client">{{ avatar_client(c.nom, loop.index0) }}{{ c.nom }} vol {{ nom_ing.get(c.vol, c.vol) }}</span>{% endfor %}</p>
         {% endif %}
         <p class="pissarra__objectiu">{{ receta.enunciado }}</p>
       </div>

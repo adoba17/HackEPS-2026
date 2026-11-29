@@ -1,4 +1,5 @@
 {# Propietari: P3 #}
+{% from "_avatar.html" import avatar %}
 <!doctype html>
 <html lang="ca">
 <head>
@@ -27,7 +28,7 @@
       </a>
       {% if usuario %}
       <div class="barra__usuari">
-        <span class="xip">👤 {{ usuario.nombre }}</span>
+        <span class="xip xip--usuari">{{ avatar(usuario.id, usuario.nombre, "professor" if usuario.role == "profesor" else usuario.avatar) }} {{ usuario.nombre }}</span>
         <span class="xip xip--classe">Classe {{ usuario.class_code }}</span>
         <a class="xip xip--sortir" href="/logout">🚪 Sortir</a>
       </div>

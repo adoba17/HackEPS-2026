@@ -17,10 +17,6 @@
         hx-get="/profesor/fragmento/alumnos?alumno_id={{ alumno_id }}" hx-target="#panel" hx-swap="outerHTML">{{ text }}</button>
 {%- endmacro %}
 
-{% macro avatar(id, nombre) -%}
-<span class="av" style="--h: {{ (id * 47) % 360 }}" aria-hidden="true">{{ nombre[:1] }}</span>
-{%- endmacro %}
-
 
 {# Caselles de lliçons (crear classe i canviar les lliçons del dia). #}
 {% macro caselles_llicons(lecciones, escollides) -%}

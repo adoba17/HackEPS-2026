@@ -8,6 +8,7 @@
    #comptador (botó de pistes) i #python-real (Python en encertar). #}
 {% from "alumno/_plats.html" import escena, al_plat, NOM_ING %}
 {% from "alumno/_pistes.html" import comptador %}
+{% from "_avatar.html" import avatar_client %}
 {% set frames = resultado.frames %}
 {% set n = frames | length %}
 {% set k = intento_id %}
@@ -60,10 +61,27 @@
   .cocina .xef-capa--{{ "celebra" if resultado.ok else "preocupat" }} { animation: mostra{{ k }} 0.1s {{ fi }} forwards; }
 </style>
 
+{% set clients = {} %}
+{% for f in frames if f.cliente %}{% set _ = clients.update({f.cliente: f}) %}{% endfor %}
+{% set ordre_clients = clients.keys() | list %}
+
 {# #resultado: el plat final i què fer ara (apareix en acabar l'animació) #}
 <div class="escena escena--{{ resultado.resultado }}" style="--fi: {{ fi }}">
   <div class="resultat resultat--{{ 'be' if resultado.ok else 'malament' }}">
     <p class="resultat__plat">{{ noms.get(resultado.resultado, resultado.resultado) }}</p>
+    {% if clients %}
+    {# El plat que ha rebut cada client: els anteriors a l'últim han sortit bé. #}
+    <ul class="clients" aria-label="El plat de cada client">
+      {% for nom, f in clients.items() %}
+      {% set estat = resultado.resultado if loop.last else "perfecto" %}
+      <li class="clients__un">
+        <span class="client">{{ avatar_client(nom, loop.index0) }}{{ nom }}</span>
+        {{ escena(plato, estat, f.estado.ing, nom ~ ": " ~ noms.get(estat, estat), f.estado.get("platos")) }}
+        <span class="clients__estat">{{ noms.get(estat, estat) }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
     {# v2.3: la predicció de l'alumne (opcional) comparada amb el que ha passat. La frase fa pensar, no diu com arreglar-ho. #}
     {% if prediccion %}
     {% set predit = {"perfecto": "que sortiria bé", "grumos": "amb grums", "aguado": "aigualit", "salado": "salat", "crudo": "cru"} %}
@@ -113,6 +131,7 @@
     <li class="frame olla--{{ f.olla }}" style="--i: {{ loop.index0 }}">
       {{ escena(plato, f.olla, f.estado.ing, noms.get(f.olla, f.olla), f.estado.get("platos")) }}
       {{ al_plat(f.estado.ing) }}
+      {% if f.cliente %}<p class="client client--frame">{{ avatar_client(f.cliente, ordre_clients.index(f.cliente)) }}Plat per a {{ f.cliente }}</p>{% endif %}
       <p class="estacio__etiqueta">{% if loop.last %}{{ noms.get(resultado.resultado, resultado.resultado) }}{% else %}Pas {{ loop.index }}{% if f.iteracion %} · volta {{ f.iteracion }}{% endif %}{% endif %}</p>
     </li>
     {% else %}

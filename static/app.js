@@ -32,6 +32,23 @@
     });
   }
 
+  // 1b. Sala d'espera: l'animació d'entrada només per a qui acaba d'arribar (la llista
+  // es torna a pintar sencera; sessionStorage recorda qui ja s'havia vist).
+  function marcaEntrades() {
+    var nous = document.querySelectorAll("[data-entrada]:not([data-vist])");
+    if (!nous.length) return;
+    var vistos = [];
+    try { vistos = JSON.parse(sessionStorage.getItem("cuina-entrades-" + classe) || "[]"); } catch (err) {}
+    Array.prototype.forEach.call(nous, function (n) {
+      n.setAttribute("data-vist", "");
+      if (vistos.indexOf(n.dataset.entrada) === -1) vistos.push(n.dataset.entrada);
+      else n.classList.remove("entrada");
+    });
+    try { sessionStorage.setItem("cuina-entrades-" + classe, JSON.stringify(vistos)); } catch (err) {}
+  }
+  marcaEntrades();
+  document.addEventListener("htmx:afterSwap", marcaEntrades);
+
   // 2. Ordenar: ▲/▼ mouen el bloc (amb els de dins) i la recepta i el Python el segueixen.
   function ordreBlocs() {
     return Array.prototype.map.call(

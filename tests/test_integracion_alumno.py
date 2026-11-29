@@ -138,7 +138,8 @@ def test_flux_complet_alumne(http):
 
     r = _intentar(http, cookies, "crepes_n3", {"linea": "b1", "arreglo": "a1"})
     assert "olla--salado" in r.body
-    assert ".cocina:not(.cocina--depurar)" in r.body  # el ressaltat queda desactivat a depurar
+    # La línia culpable (b4s) no arriba al navegador: ni selector d'error ni llegenda.
+    assert "cocina--depurar" not in r.body and "llegenda" not in r.body
 
     r = _intentar(http, cookies, "crepes_n3", {"linea": "b4s", "arreglo": "a1"})
     assert "olla--perfecto" in r.body
