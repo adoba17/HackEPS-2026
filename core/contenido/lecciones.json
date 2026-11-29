@@ -10,7 +10,17 @@
       "recetas": [
         "entrepa_n1",
         "entrepa_n2"
-      ]
+      ],
+      "intro": {
+        "titol": "Què és una seqüència?",
+        "text": "Un programa és una llista d'instruccions que l'ordinador fa d'una en una, de dalt a baix. Si canvies l'ordre de les línies, canvia el que passa.",
+        "exemple": "print(\"Bon dia\")\nprint(\"Com estàs?\")\nprint(\"Adéu\")",
+        "explicacio": "Primer surt «Bon dia», després «Com estàs?» i al final «Adéu»: sempre en l'ordre en què estan escrites."
+      },
+      "resum": {
+        "frase": "Una seqüència és l'ordre dels passos: el programa fa una línia rere l'altra, i per això el missatge de benvinguda ha d'anar abans que el de comiat.",
+        "exemple": "print(\"Benvinguts a classe!\")\nprint(\"Avui aprenem Python\")\nprint(\"Fins demà!\")"
+      }
     },
     {
       "id": "bucles_crepes",
@@ -22,7 +32,17 @@
         "crepes_n1",
         "crepes_n2",
         "crepes_n3"
-      ]
+      ],
+      "intro": {
+        "titol": "Què és un bucle?",
+        "text": "Un bucle repeteix uns passos diverses vegades sense haver-los d'escriure cada cop. El que està a dins (amb sagnat) es repeteix; el que està a fora es fa una sola vegada.",
+        "exemple": "for i in range(5):\n    print(\"Salta!\")\nprint(\"Prou!\")",
+        "explicacio": "«Salta!» surt cinc vegades perquè és dins del bucle; «Prou!» surt un sol cop perquè és fora."
+      },
+      "resum": {
+        "frase": "Un bucle repeteix el que té a dins: amb dues línies pots escriure la taula del 5 sencera.",
+        "exemple": "for i in range(1, 11):\n    print(5, \"x\", i, \"=\", 5 * i)"
+      }
     },
     {
       "id": "funcions_esmorzar",
@@ -34,7 +54,17 @@
         "esmorzar_n1",
         "esmorzar_n2",
         "esmorzar_n3"
-      ]
+      ],
+      "intro": {
+        "titol": "Què és una funció amb paràmetres?",
+        "text": "Una funció és una recepta amb nom que pots fer servir tantes vegades com vulguis. Els paràmetres són els buits que omples cada vegada que la crides: la mateixa funció, amb dades diferents.",
+        "exemple": "def saludar(nom):\n    print(\"Hola,\", nom)\n\nsaludar(\"Marta\")\nsaludar(\"Joan\")",
+        "explicacio": "La funció s'escriu una vegada i es crida dues: cada crida omple el paràmetre nom amb un valor diferent."
+      },
+      "resum": {
+        "frase": "Una funció amb paràmetres es defineix un cop i es crida amb dades diferents, com una fórmula que calcula l'àrea de qualsevol rectangle.",
+        "exemple": "def area(base, altura):\n    return base * altura\n\nprint(area(3, 4))\nprint(area(5, 2))"
+      }
     },
     {
       "id": "condicions_pasta",
@@ -45,12 +75,23 @@
       "recetas": [
         "pasta_n1",
         "pasta_n2"
-      ]
+      ],
+      "intro": {
+        "titol": "Què és una condició?",
+        "text": "Una condició és una pregunta que el programa es fa: si la resposta és sí, segueix un camí; si no, en segueix un altre. Així el mateix programa es comporta diferent segons les dades.",
+        "exemple": "if plou:\n    print(\"Agafa el paraigua\")\nelse:\n    print(\"Agafa les ulleres de sol\")",
+        "explicacio": "Només s'executa una de les dues línies de print, segons si plou o no."
+      },
+      "resum": {
+        "frase": "Una condició tria el camí segons les dades: el mateix programa diu «Aprovat» o «Suspès» segons la nota.",
+        "exemple": "nota = 7\nif nota >= 5:\n    print(\"Aprovat\")\nelse:\n    print(\"Suspès\")"
+      }
     }
   ],
   "recetas": [
     {
       "id": "entrepa_n1",
+      "plato": "entrepa",
       "dia": 1,
       "nivel": 1,
       "concepto": "seqüència",
@@ -227,6 +268,7 @@
     },
     {
       "id": "entrepa_n2",
+      "plato": "entrepa",
       "dia": 1,
       "nivel": 2,
       "concepto": "seqüència",
@@ -416,6 +458,7 @@
     },
     {
       "id": "esmorzar_n1",
+      "plato": "crepes",
       "dia": 3,
       "nivel": 1,
       "concepto": "funcions",
@@ -587,6 +630,7 @@
     },
     {
       "id": "esmorzar_n2",
+      "plato": "crepes",
       "dia": 3,
       "nivel": 2,
       "concepto": "funcions",
@@ -775,6 +819,7 @@
     },
     {
       "id": "esmorzar_n3",
+      "plato": "crepes",
       "dia": 3,
       "nivel": 3,
       "concepto": "funcions",
@@ -1010,6 +1055,7 @@
     },
     {
       "id": "pasta_n1",
+      "plato": "pasta",
       "dia": 4,
       "nivel": 1,
       "concepto": "condicions",
@@ -1162,6 +1208,7 @@
     },
     {
       "id": "pasta_n2",
+      "plato": "pasta",
       "dia": 4,
       "nivel": 2,
       "concepto": "condicions",

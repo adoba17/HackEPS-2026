@@ -1,10 +1,12 @@
 {# Propietari: P3 — fragment de POST /api/intentos (destinació #resultado).
-   Variables: intento_id, resultado (sortida de ejecutar), linea_error_num, siguiente_receta_id.
+   Variables: intento_id, resultado (sortida de ejecutar), linea_error_num, siguiente_receta_id,
+   plato (v2.2: el plat de la recepta, per dibuixar cada frame), prediccion (v2.3: valor de PREDICCIONES o None),
+   resum_leccion (v2.3: {frase, exemple} de la lliçó, només si ok; o None).
    L'animació és només CSS amb els frames del servidor: el frame i apareix a i * --pas
    (--pas = 0.6s; 0.3s amb la velocitat 2x). A més de #resultado, actualitza amb
    hx-swap-oob: #olla (l'olla pas a pas), #pista (el xef explica cada pas),
    #comptador (botó de pistes) i #python-real (Python en encertar). #}
-{% from "alumno/_dibujos.html" import olla %}
+{% from "alumno/_plats.html" import escena, NOM_ING %}
 {% from "alumno/_pistes.html" import comptador %}
 {% set frames = resultado.frames %}
 {% set n = frames | length %}
@@ -57,9 +59,33 @@
 <div class="escena escena--{{ resultado.resultado }}" style="--fi: {{ fi }}">
   <div class="resultat resultat--{{ 'be' if resultado.ok else 'malament' }}">
     <p class="resultat__plat">{{ noms.get(resultado.resultado, resultado.resultado) }}</p>
+    {# v2.3: la predicció de l'alumne (opcional) comparada amb el que ha passat. La frase fa pensar, no diu com arreglar-ho. #}
+    {% if prediccion %}
+    {% set predit = {"perfecto": "que sortiria bé", "grumos": "amb grums", "aguado": "aigualit", "salado": "salat", "crudo": "cru"} %}
+    {% set encert = prediccion == resultado.resultado %}
+    <div class="prediccio-resultat prediccio-resultat--{{ 'be' if encert else 'malament' }}">
+      {% if encert %}
+      <p class="prediccio-resultat__text">🔮 Has predit <b>{{ predit.get(prediccion, prediccion) }}</b> i ha passat això. Has llegit bé el programa!</p>
+      {% else %}
+      <p class="prediccio-resultat__text">🔮 Havies predit <b>{{ predit.get(prediccion, prediccion) }}</b>, però el resultat ha estat: <b>{{ noms.get(resultado.resultado, resultado.resultado) | lower }}</b>.</p>
+      {% set on = "a la taula de variables" if frames else "al programa" %}
+      <p class="prediccio-resultat__xef">👨‍🍳
+        {% if prediccion == "perfecto" %}Esperaves que sortís bé. En quin pas la cuina ha fet una cosa diferent del que imaginaves? Busca'l {{ on }}.
+        {% elif resultado.ok %}Pensaves que fallaria i ha sortit bé. Quin bloc et feia dubtar? Mira {{ on }} què fa de debò.
+        {% else %}Has vist que alguna cosa fallaria, però no què. Què s'allunya del que esperaves {{ on }}?{% endif %}
+      </p>
+      {% endif %}
+    </div>
+    {% endif %}
     {% if resultado.ok %}
       {% if resultado.explicacion_acierto %}
       <p class="resultat__concepte">💡 {{ resultado.explicacion_acierto.concepto }}</p>
+      {% endif %}
+      {% if resum_leccion %}
+      <div class="concepte-fora">
+        <p class="concepte-fora__frase">🌍 Fora de la cuina: {{ resum_leccion.frase }}</p>
+        <pre class="concepte-fora__codi"><code>{{ resum_leccion.exemple }}</code></pre>
+      </div>
       {% endif %}
       {% if siguiente_receta_id %}
       <a class="boto boto--verd" href="/alumno/cocina/{{ siguiente_receta_id }}">Següent nivell →</a>
@@ -80,16 +106,40 @@
   <ol class="frames">
     {% for f in frames %}
     <li class="frame olla--{{ f.olla }}" style="--i: {{ loop.index0 }}">
-      {{ olla(f.olla, noms.get(f.olla, f.olla)) }}
+      {{ escena(plato, f.olla, f.estado.ing, noms.get(f.olla, f.olla)) }}
       <p class="estacio__etiqueta">{% if loop.last %}{{ noms.get(resultado.resultado, resultado.resultado) }}{% else %}Pas {{ loop.index }}{% if f.iteracion %} · volta {{ f.iteracion }}{% endif %}{% endif %}</p>
     </li>
     {% else %}
     <li class="frame olla--{{ resultado.resultado }}" style="--i: 0">
-      {{ olla(resultado.resultado, noms.get(resultado.resultado)) }}
+      {{ escena(plato, resultado.resultado, none, noms.get(resultado.resultado)) }}
       <p class="estacio__etiqueta">La cuina s'ha aturat abans de començar</p>
     </li>
     {% endfor %}
   </ol>
+  {# Taula de variables: una per frame, a la mateixa cel·la que l'olla (mateix --i), amb el que ha canviat ressaltat.
+     Només ingredients que ja hi són (> 0), en ordre alfabètic, per no revelar els que la recepta espera. #}
+  {% if frames %}
+  <ol class="frames variables" aria-label="Variables de la cuina">
+    {% for f in frames %}
+    {% set e = f.estado %}
+    {# Amb clients, cada client comença de zero: el primer frame d'un client no es compara amb l'anterior. #}
+    {% set ant = frames[loop.index0 - 1].estado if not loop.first and frames[loop.index0 - 1].cliente == f.cliente else none %}
+    {% set ant_ing = ant.ing if ant else {} %}
+    <li class="frame" style="--i: {{ loop.index0 }}">
+      <table class="variables__taula">
+        <caption class="variables__titol">Variables · pas {{ loop.index }}</caption>
+        <tr class="variables__fila{% if e.vueltas != (ant.vueltas if ant else 0) %} variables__fila--canvi{% endif %}"><th scope="row">voltes</th><td>{{ e.vueltas }}</td></tr>
+        <tr class="variables__fila{% if e.temperatura != (ant.temperatura if ant else 0) %} variables__fila--canvi{% endif %}"><th scope="row">temperatura</th><td>{{ e.temperatura }}°</td></tr>
+        {% set presents = [] %}
+        {% for nom, q in e.ing.items() if q and q > 0 %}{% set _ = presents.append((NOM_ING.get(nom, nom), q, ant_ing.get(nom, 0))) %}{% endfor %}
+        {% for nom, q, q_ant in presents | sort(attribute="0") %}
+        <tr class="variables__fila{% if q != q_ant %} variables__fila--canvi{% endif %}"><th scope="row">{{ nom }}</th><td>{{ q }}</td></tr>
+        {% endfor %}
+      </table>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
   {% if resultado.ok %}
   <div class="confeti" aria-hidden="true">
     {% set colors = ["#f5b82e", "#1e824c", "#d63a2f", "#1b6ca8", "#6a3fa0", "#ff7043"] %}

@@ -16,38 +16,38 @@ from core.motor import ejecutar
 # --- Vocabulari tancat (la IA només pot triar d'aquí) --------------------------
 
 TEMAS_BUCLE = {
-    "batut": {"titulo": "Batut", "ings": [("leche", 1, "Afegir 1 got de llet"), ("fruta", 2, "Afegir 2 peces de fruita")],
+    "batut": {"plato": "batut", "titulo": "Batut", "ings": [("leche", 1, "Afegir 1 got de llet"), ("fruta", 2, "Afegir 2 peces de fruita")],
               "accion": "Batre", "nom_accio": "batre", "plat": "batut", "py": "batre()"},
-    "sopa": {"titulo": "Sopa", "ings": [("aigua", 1, "Posar 1 olla d'aigua"), ("verdura", 2, "Afegir 2 grapats de verdura")],
+    "sopa": {"plato": "sopa", "titulo": "Sopa", "ings": [("aigua", 1, "Posar 1 olla d'aigua"), ("verdura", 2, "Afegir 2 grapats de verdura")],
              "accion": "Remenar la sopa", "nom_accio": "remenar", "plat": "sopa", "py": "remenar()"},
-    "pa": {"titulo": "Pa", "ings": [("harina", 2, "Afegir 2 tasses de farina"), ("aigua", 1, "Afegir 1 got d'aigua")],
+    "pa": {"plato": "pa", "titulo": "Pa", "ings": [("harina", 2, "Afegir 2 tasses de farina"), ("aigua", 1, "Afegir 1 got d'aigua")],
            "accion": "Pastar la massa", "nom_accio": "pastar", "plat": "pa", "py": "pastar()"},
-    "galetes": {"titulo": "Galetes", "ings": [("harina", 1, "Afegir 1 tassa de farina"), ("sucre", 1, "Afegir 1 cullerada de sucre")],
+    "galetes": {"plato": "galetes", "titulo": "Galetes", "ings": [("harina", 1, "Afegir 1 tassa de farina"), ("sucre", 1, "Afegir 1 cullerada de sucre")],
                 "accion": "Barrejar la massa", "nom_accio": "barrejar", "plat": "galetes", "py": "barrejar()"},
 }
 
 TEMAS_SECUENCIA = {
-    "amanida": {"titulo": "Amanida", "base": ("bol", "Posar un bol a la taula"),
+    "amanida": {"plato": "amanida", "titulo": "Amanida", "base": ("bol", "Posar un bol a la taula"),
                 "passos": [("enciam", "Afegir l'enciam"), ("tomaquet", "Afegir el tomàquet tallat"), ("oli", "Amanir amb oli")]},
-    "torrades": {"titulo": "Torrades", "base": ("pa", "Posar una llesca de pa al plat"),
+    "torrades": {"plato": "torrades", "titulo": "Torrades", "base": ("pa", "Posar una llesca de pa al plat"),
                  "passos": [("mantega", "Untar-hi mantega"), ("melmelada", "Afegir-hi melmelada")]},
-    "pizza": {"titulo": "Pizza", "base": ("massa", "Estirar la massa a la safata"),
+    "pizza": {"plato": "pizza", "titulo": "Pizza", "base": ("massa", "Estirar la massa a la safata"),
               "passos": [("tomaquet", "Posar-hi tomàquet"), ("formatge", "Posar-hi formatge"), ("orenga", "Escampar-hi orenga")]},
 }
 
 TEMAS_FUNCION = {
-    "crepe": {"titulo": "Crepes", "funcion": "fer_crepe", "base": ("massa", "Posar 1 cullerot de massa"),
+    "crepe": {"plato": "crepes", "titulo": "Crepes", "funcion": "fer_crepe", "base": ("massa", "Posar 1 cullerot de massa"),
               "farcits": ["maduixa", "xocolata", "sucre", "platan"]},
-    "entrepa": {"titulo": "Entrepans", "funcion": "fer_entrepa", "base": ("pa", "Obrir un panet"),
+    "entrepa": {"plato": "entrepa", "titulo": "Entrepans", "funcion": "fer_entrepa", "base": ("pa", "Obrir un panet"),
                 "farcits": ["formatge", "pernil", "truita", "tonyina"]},
-    "batut": {"titulo": "Batuts", "funcion": "fer_batut", "base": ("leche", "Posar 1 got de llet"),
+    "batut": {"plato": "batut", "titulo": "Batuts", "funcion": "fer_batut", "base": ("leche", "Posar 1 got de llet"),
               "farcits": ["maduixa", "platan", "mango", "cacau"]},
 }
 
 TEMAS_CONDICION = {
-    "pasta": {"titulo": "Pasta", "base": ("pasta", "Coure 1 ració de pasta"), "opcions": ["formatge", "tomaquet"]},
-    "gelat": {"titulo": "Gelats", "base": ("cucurutxo", "Agafar un cucurutxo"), "opcions": ["xocolata", "vainilla"]},
-    "pizza": {"titulo": "Pizza", "base": ("massa", "Estirar la massa"), "opcions": ["pernil", "verdures"]},
+    "pasta": {"plato": "pasta", "titulo": "Pasta", "base": ("pasta", "Coure 1 ració de pasta"), "opcions": ["formatge", "tomaquet"]},
+    "gelat": {"plato": "gelat", "titulo": "Gelats", "base": ("cucurutxo", "Agafar un cucurutxo"), "opcions": ["xocolata", "vainilla"]},
+    "pizza": {"plato": "pizza", "titulo": "Pizza", "base": ("massa", "Estirar la massa"), "opcions": ["pernil", "verdures"]},
 }
 
 NOMS = ["Laia", "Pau", "Aina", "Biel", "Carla", "Nil", "Júlia", "Marc", "Emma", "Pol"]
@@ -100,7 +100,7 @@ def bucle_completar(tema: str = "batut", veces: int = 4, nivel: int = 1) -> tupl
     bucle = f"b{n + 1}"
     opcions = sorted({veces - 1 if veces > 2 else veces + 2, veces, veces + 1})
     receta = {
-        "dia": 0, "nivel": nivel, "concepto": "bucles", "titulo": t["titulo"], "tipo": "completar",
+        "plato": t["plato"], "dia": 0, "nivel": nivel, "concepto": "bucles", "titulo": t["titulo"], "tipo": "completar",
         "enunciado": f"La recepta diu que cal {t['nom_accio']} {_num_catala(veces)} vegades. Completa el bucle.",
         "ingredientes_requeridos": {ing: q for ing, q, _ in t["ings"]},
         "programa": programa,
@@ -145,7 +145,7 @@ def sequencia_ordenar(tema: str = "amanida", nivel: int = 1) -> tuple[dict, dict
                        "resultado": "equivocado", "concepto_erroneo": "ORDEN_SECUENCIA"})
     orden_inicial = ids[1:-1][::-1] + [ids[-1], ids[0]]
     receta = {
-        "dia": 0, "nivel": nivel, "concepto": "seqüència", "titulo": t["titulo"], "tipo": "ordenar",
+        "plato": t["plato"], "dia": 0, "nivel": nivel, "concepto": "seqüència", "titulo": t["titulo"], "tipo": "ordenar",
         "enunciado": "Els passos s'han barrejat. Posa'ls en l'ordre que té sentit a la cuina.",
         "ingredientes_requeridos": {base_ing: 1, **{ing: 1 for ing, _ in t["passos"]}},
         "programa": programa,
@@ -198,7 +198,7 @@ def funcio_completar(tema: str = "crepe", farcits: list[str] | None = None, noms
             {"valor": v, **({"correcto": True} if v == farcits[i] else {"concepto_erroneo": "PARAMETRO_EQUIVOCADO"})}
             for v in sorted({farcits[0], farcits[1], distractor})]}
     receta = {
-        "dia": 0, "nivel": nivel, "concepto": "funcions", "titulo": t["titulo"], "tipo": "completar",
+        "plato": t["plato"], "dia": 0, "nivel": nivel, "concepto": "funcions", "titulo": t["titulo"], "tipo": "completar",
         "enunciado": (f"{noms[0]} vol {farcits[0]} i {noms[1]} vol {farcits[1]}. "
                       f"Ja tens la recepta {f}: tria què li passes a cada crida."),
         "ingredientes_requeridos": {base_ing: 2},
@@ -236,7 +236,7 @@ def condicio_completar(tema: str = "gelat", noms: list[str] | None = None, nivel
     base_ing, base_text = t["base"]
     clientes = [{"nom": noms[0], "vol": opcio_si, "espera": f"{tema}_{opcio_si}"}, {"nom": noms[1], "vol": opcio_no, "espera": f"{tema}_{opcio_no}"}]
     receta = {
-        "dia": 0, "nivel": nivel, "concepto": "condicions", "titulo": t["titulo"], "tipo": "completar",
+        "plato": t["plato"], "dia": 0, "nivel": nivel, "concepto": "condicions", "titulo": t["titulo"], "tipo": "completar",
         "enunciado": f"{noms[0]} vol {opcio_si} i {noms[1]} vol {opcio_no}. Completa la condició perquè cadascú rebi el seu plat.",
         "ingredientes_requeridos": {base_ing: 1},
         "clientes": clientes,

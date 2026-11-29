@@ -1,5 +1,5 @@
 {# Propietari: P4 — pestanya "La classe ara".
-   Variables (§5.7): resumen, conceptos, atascados. Extres de P4: avanzados, alumnos (targetes), pestanya, polling.
+   Variables (§5.7): resumen, conceptos, atascados, predicciones (v2.3). Extres de P4: avanzados, alumnos (targetes), pestanya, polling.
    Es refresca amb l'event refrescar-panel (SSE) i, amb POLLING=1, cada 5 s. #}
 {% from "profesor/_comu.html" import pestanyes, obrir_alumne, avatar %}
 {% if pestanya %}{{ pestanyes("clase", oob=True) }}{% endif %}
@@ -80,6 +80,12 @@
         <div><b>{{ alumnos | selectattr("estat", "equalto", "acabat") | list | length }}</b><span>han acabat Crepes</span></div>
         <div><b class="kp__vermell">{{ atascados | length }}</b><span>encallats</span></div>
         <div><b>{{ ((n_encerts / n_intents) * 100) | round | int if n_intents else 0 }}%</b><span>d'encert</span></div>
+        {% if predicciones %}
+        <div class="kp__prediccio" title="Intents d'avui en què l'alumne ha predit el resultat abans de cuinar">
+          <b>{{ predicciones.percentatge ~ "%" if predicciones.total else "—" }}</b>
+          <span>prediccions encertades{% if predicciones.total %} ({{ predicciones.encerts }} de {{ predicciones.total }}){% endif %}</span>
+        </div>
+        {% endif %}
       </div>
 
       <h2>Plats d'avui</h2>

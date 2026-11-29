@@ -228,7 +228,8 @@ def cocina(receta_id: str, request: Request):
             # Mateixa forma que a inicio.html (§5.7), per a la barra de nivells:
             # els nivells de la lliçó d'aquesta recepta i les comandes especials.
             "comandas": barra + _especiales(usuario),
-            "leccion": leccion,
+            # v2.3: el resum del concepte només arriba en encertar (resultado.html), mai a la cuina.
+            "leccion": {k: v for k, v in leccion.items() if k != "resum"} if leccion else None,
             "tutorial": _tutorial(request, "alumno_cocina"),
         },
     )

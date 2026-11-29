@@ -22,6 +22,8 @@ DEFAULT_DB_PATH = BASE_DIR / "cuina.db"
 _DB_LOCK = threading.RLock()
 
 RESULTADOS = ("perfecto", "grumos", "aguado", "salado", "crudo", "incompleto", "equivocado")  # v2.1: equivocado
+# v2.3: el que l'alumne pot predir abans de cuinar (sempre les mateixes, per a totes les receptes).
+PREDICCIONES = ("perfecto", "grumos", "aguado", "salado", "crudo")
 ORIGENES_PISTA = ("ia", "fallback")
 ORIGENES_ASIGNACION = ("ia_aceptada", "profesor")
 
@@ -93,7 +95,8 @@ def crear_tablas() -> None:
           linea_error TEXT,                    -- id de bloc o NULL
           pistas_usadas INTEGER NOT NULL DEFAULT 0,
           segundos INTEGER,
-          creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+          creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          prediccion TEXT                      -- v2.3: què creia l'alumne que passaria (PREDICCIONES) o NULL
         )
         """,
         """
@@ -183,6 +186,14 @@ def crear_tablas() -> None:
     with _conexion() as conn:
         for sql in sentencias:
             conn.execute(sql)
+        _migrar_prediccion(conn)
+
+
+def _migrar_prediccion(conn: sqlite3.Connection) -> None:
+    """v2.3: afegeix intentos.prediccion a una cuina.db antiga (idempotent)."""
+    columnas = {fila[1] for fila in conn.execute("PRAGMA table_info(intentos)")}
+    if "prediccion" not in columnas:
+        conn.execute("ALTER TABLE intentos ADD COLUMN prediccion TEXT")
 
 
 def normalizar_class_code(class_code: str) -> str:
@@ -273,18 +284,21 @@ def guardar_intento(
     linea_error: str | None = None,
     pistas_usadas: int = 0,
     segundos: int | None = None,
+    prediccion: str | None = None,
 ) -> int:
     """Desa un intent segons 5.1 i retorna el seu id (creado_en és DEFAULT)."""
     if resultado not in RESULTADOS:
         raise ValueError(f"resultado no vàlid: {resultado}")
+    if prediccion is not None and prediccion not in PREDICCIONES:
+        raise ValueError(f"prediccion no vàlida: {prediccion}")
 
     with _conexion() as conn:
         cursor = conn.execute(
             """
             INSERT INTO intentos
               (alumno_id, receta_id, nivel, respuesta_json, correcto, resultado,
-               concepto_erroneo, linea_error, pistas_usadas, segundos)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               concepto_erroneo, linea_error, pistas_usadas, segundos, prediccion)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 alumno_id,
@@ -297,6 +311,7 @@ def guardar_intento(
                 linea_error,
                 int(pistas_usadas),
                 segundos,
+                prediccion,
             ),
         )
         return int(cursor.lastrowid)

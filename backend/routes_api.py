@@ -28,6 +28,18 @@ def _siguiente(receta_id: str) -> str | None:
     return funcion(receta_id) if callable(funcion) else None
 
 
+def _resum_leccion(receta_id: str) -> dict | None:
+    """v2.3: el resum del concepte de la lliçó (lecciones.json, camp resum), o None."""
+    funcion = getattr(motor, "leccion_de_receta", None)
+    leccion = funcion(receta_id) if callable(funcion) else None
+    return (leccion or {}).get("resum")
+
+
+def _plato(receta: dict) -> str:
+    funcion = getattr(motor, "plato_de", None)
+    return funcion(receta) if callable(funcion) else "generic"
+
+
 def _receta(receta_id: str) -> dict:
     try:
         receta = _funcion_motor("obtener_receta")(receta_id)
@@ -83,10 +95,14 @@ def crear_intento(
     receta_id: str = Form(...),
     respuesta_json: str = Form(...),
     segundos: int = Form(...),
+    prediccion: str = Form(""),
 ) -> Response:
     """Simula la recepta, desa l'intent, emet SSE i torna el fragment resultat."""
     alumno = _alumno(request)
     respuesta = _respuesta(respuesta_json)
+    prediccion = prediccion.strip() or None  # opcional: buit vol dir que no ha predit
+    if prediccion is not None and prediccion not in db.PREDICCIONES:
+        raise HTTPException(status_code=422, detail="prediccion no vàlida.")
 
     receta = _receta(receta_id)
 
@@ -105,6 +121,7 @@ def crear_intento(
         concepto_erroneo=resultado.get("concepto_erroneo"),
         linea_error=resultado.get("linea_error"),
         segundos=segundos,
+        prediccion=prediccion,
     )
 
     if resultado.get("ok"):
@@ -130,6 +147,11 @@ def crear_intento(
             "intento_id": intento_id,
             "resultado": resultado,
             "linea_error_num": _numero_linea(receta, resultado.get("linea_error")),
+            # v2.2 (§5.7): cada recepta dibuixa el seu propi plat.
+            "plato": _plato(receta),
+            "prediccion": prediccion,  # v2.3: es compara amb resultado en acabar l'animació
+            # v2.3: el concepte fora de la cuina només s'envia en encertar.
+            "resum_leccion": _resum_leccion(receta_id) if resultado.get("ok") else None,
             "siguiente_receta_id": (
                 _siguiente(receta_id) if resultado.get("ok") else None
             ),

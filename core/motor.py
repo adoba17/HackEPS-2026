@@ -21,7 +21,13 @@ from core.models import Bloque, Estado, Frame, Receta, Regla, Resultado
 CONTENIDO = Path(__file__).parent / "contenido"
 
 # Camps que mai poden arribar a una plantilla d'alumne (SPEC §5.7).
-_CAMPOS_PRIVADOS = ("reglas", "prohibidas", "pistas_fallback", "explicacion_acierto", "mensajes")
+# ingredientes_requeridos: a 'encaixar' diria quines peces sobren.
+_CAMPOS_PRIVADOS = ("reglas", "prohibidas", "pistas_fallback", "explicacion_acierto", "mensajes",
+                    "ingredientes_requeridos")
+
+# Tipus de plat que es dibuixa per a cada recepta (camp "plato", SPEC §5.2 i §5.9).
+PLATOS = ("crepes", "batut", "entrepa", "torrades", "pasta", "sopa", "pa", "galetes", "pizza",
+          "amanida", "gelat", "generic")
 
 # Proveïdors externs de receptes (p. ex. classes adaptades que el backend desa a la BD).
 # Cada proveïdor rep un id i retorna la recepta (dict) o None. El motor no sap d'on surten.
@@ -46,6 +52,12 @@ def cargar_catalogo() -> dict:
 def cargar_lecciones() -> dict:
     """Retorna lecciones.json: {"version", "lecciones": [...], "recetas": [...]} (v2.1)."""
     return _leer_json("lecciones.json")
+
+
+def plato_de(receta: dict) -> str:
+    """El plat que es dibuixa per a la recepta. Mai un altre plat per defecte: 'generic'."""
+    plato = receta.get("plato")
+    return plato if plato in PLATOS else "generic"
 
 
 def registrar_proveedor(proveedor: Callable[[str], dict | None]) -> None:

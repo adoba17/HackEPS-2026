@@ -218,6 +218,7 @@ def _contexto_clase(clase: str) -> dict:
         # Extres de P4 per a les targetes i els avisos (mateixes fonts de §5.6).
         "avanzados": estadisticas.avanzados(clase),
         "alumnos": _tarjetas(clase),
+        "predicciones": estadisticas.predicciones_clase(clase),  # v2.3
     }
 
 

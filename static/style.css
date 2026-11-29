@@ -283,6 +283,15 @@ a.nivell:hover { border-color: var(--navy); }
 .frame { grid-area: 1 / 1; opacity: 0; visibility: hidden; animation: parpelleja var(--pas) linear calc(var(--i) * var(--pas)); }
 .frame:last-child { animation: apareix 0.12s ease-out calc(var(--i) * var(--pas)) forwards; }
 
+/* Taula de variables: segueix els frames de l'olla; la fila que canvia en aquell pas, ressaltada */
+.variables { margin: 0 auto 10px; max-width: 220px; text-align: left; }
+.variables__taula { width: 100%; border-collapse: collapse; background: #fff; border: 2px solid #c6dbe4; border-radius: 10px; font-size: 13px; }
+.variables__titol { font-family: var(--font-titol); font-weight: 800; font-size: 13px; text-align: left; padding-bottom: 2px; }
+.variables__fila th, .variables__fila td { padding: 2px 8px; border-top: 1px solid #e3edf2; }
+.variables__fila th { font-family: ui-monospace, Consolas, monospace; font-weight: 700; }
+.variables__fila td { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.variables__fila--canvi { background: #ffe082; box-shadow: inset 4px 0 0 var(--gold); }
+
 /* Confeti en encertar */
 .confeti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
 .confeti span { position: absolute; top: -12px; border-radius: 2px; opacity: 0; animation: confettiFall 1.8s ease-out calc(var(--fi, 0s) + var(--d, 0s)) forwards; }
@@ -311,6 +320,31 @@ button.pistes__cercle:hover { transform: translateY(-2px); }
 .resultat__plat { font-family: var(--font-titol); font-weight: 800; font-size: 20px; }
 .resultat__concepte { font-weight: 700; line-height: 1.4; }
 .resultat__ajuda { font-size: 14px; color: #5b6f7c; font-weight: 600; }
+
+/* v2.3: targeta del concepte de la lliçó (abans de començar) i resum fora de la cuina (en encertar) */
+.concepte { background: #fff; border: 3px solid var(--navy); border-radius: 16px; padding: 10px 14px; box-shadow: 0 4px 0 #c2d9e3; }
+.concepte__titol { font-family: var(--font-titol); font-weight: 800; font-size: 17px; cursor: pointer; }
+.concepte[open] .concepte__titol { margin-bottom: 6px; }
+.concepte__text, .concepte__explicacio { font-weight: 600; line-height: 1.45; max-width: 70ch; }
+.concepte__explicacio { font-size: 14px; color: #5b6f7c; }
+.concepte__codi, .concepte-fora__codi { background: var(--navy); color: #fff; border-radius: 10px; padding: 8px 12px; margin: 6px 0; font: 600 14px/1.5 ui-monospace, Consolas, monospace; overflow-x: auto; }
+.concepte-fora { margin: 6px 0; }
+.concepte-fora__frase { font-weight: 700; line-height: 1.4; }
+
+/* v2.3: predicció opcional abans de cuinar i què ha passat amb ella */
+.prediccio { border: 2px dashed #c6dbe4; border-radius: 12px; padding: 8px 10px; margin: 0 0 10px; }
+.prediccio__titol { font-family: var(--font-titol); font-weight: 800; font-size: 15px; padding: 0 4px; }
+.prediccio__opcional { font-family: inherit; font-weight: 600; font-size: 12px; color: #5b6f7c; }
+.prediccio__opcions { display: flex; flex-wrap: wrap; gap: 6px; }
+.prediccio__opcio { position: relative; }
+.prediccio__opcio input { position: absolute; opacity: 0; pointer-events: none; }
+.prediccio__opcio span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 999px; border: 2px solid #c6dbe4; background: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
+.prediccio__opcio input:checked + span { background: var(--gold); border-color: var(--navy); box-shadow: 0 2px 0 var(--navy); }
+.prediccio__opcio input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
+.prediccio-resultat { border-radius: 12px; padding: 8px 12px; margin: 6px 0; font-weight: 600; line-height: 1.4; }
+.prediccio-resultat--be { background: #e3f4ea; border: 2px solid var(--green); }
+.prediccio-resultat--malament { background: #fff4d6; border: 2px solid var(--gold); }
+.prediccio-resultat__xef { margin-top: 4px; font-size: 14px; }
 .llegenda { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
 .llegenda__mostra { display: inline-block; flex: none; width: 22px; height: 16px; border-radius: 4px; }
 .linea--error { background: var(--red-light); box-shadow: 0 0 0 3px var(--red); }
@@ -411,38 +445,19 @@ button.pistes__cercle:hover { transform: translateY(-2px); }
 /* El pas actiu brilla (les animacions concretes les genera resultado.html) */
 .pas { transition: background-color 0.15s; }
 
-/* ---------- Olla SVG: capes per estat (olla--<estat>, Secció 5.3) ---------- */
-svg.olla .capa { display: none; }
-svg.olla .bol__liquid { fill: #e3edf2; }
-svg.olla .crep { fill: #e8ab45; }
-
-svg.olla--vacia .capa--bol,
-svg.olla--ingredientes .capa--bol, svg.olla--ingredientes .capa--ingredientes,
-svg.olla--mezclando .capa--bol, svg.olla--mezclando .capa--cullera,
-svg.olla--cocinando .capa--paella { display: inline; }
-svg.olla--ingredientes .bol__liquid { fill: #e9d8a6; }
-svg.olla--mezclando .bol__liquid { fill: #f3d27a; }
-svg.olla--mezclando .capa--cullera { transform-origin: 110px 78px; animation: stirSpoon 0.55s ease-in-out infinite; }
-svg.olla--cocinando .flama { transform-box: fill-box; transform-origin: 50% 100%; animation: flameFlicker 0.45s ease-in-out infinite; }
-svg.olla--cocinando .vapor { animation: steamRise 1.6s ease-out infinite; }
-svg.olla--cocinando .vapor--2 { animation-delay: 0.5s; }
-svg.olla--cocinando .vapor--3 { animation-delay: 1s; }
-
-/* Plats finals */
-svg.olla--perfecto .capa--plat, svg.olla--grumos .capa--plat, svg.olla--aguado .capa--plat,
-svg.olla--salado .capa--plat, svg.olla--crudo .capa--plat, svg.olla--incompleto .capa--plat,
-svg.olla--equivocado .capa--plat, svg.olla--equivocado .capa--pila, svg.olla--equivocado .capa--creu { display: inline; }
-svg.olla--perfecto .capa--pila, svg.olla--perfecto .capa--estrelles,
-svg.olla--grumos .capa--pila, svg.olla--grumos .capa--grums,
-svg.olla--salado .capa--pila, svg.olla--salado .capa--sal,
-svg.olla--aguado .capa--aigua,
-svg.olla--crudo .capa--cru,
-svg.olla--incompleto .capa--interrogant { display: inline; }
-svg.olla--salado .crep { fill: #d98a5f; }
-svg.olla--perfecto, svg.olla--grumos, svg.olla--aguado, svg.olla--salado, svg.olla--crudo, svg.olla--incompleto { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
-svg.olla--perfecto .capa--estrelles { transform-origin: center; animation: floatSlow 1.4s ease-in-out infinite; }
+/* ---------- Plat de cada recepta (alumno/_plats.html, v2.2) ---------- */
+/* Les capes ja surten triades des de la plantilla: aquí només hi ha animacions. */
+svg.plat .pl-cullera { transform-origin: 110px 78px; animation: stirSpoon 0.55s ease-in-out infinite; }
+svg.plat .pl-gir { transform-origin: 110px 104px; animation: stirSpoon 0.4s linear infinite; }
+svg.plat .pl-flama { transform-box: fill-box; transform-origin: 50% 100%; animation: flameFlicker 0.45s ease-in-out infinite; }
+svg.plat .pl-vapor path { animation: steamRise 1.6s ease-out infinite; }
+svg.plat .pl-vapor--2 { animation-delay: 0.5s !important; }
+svg.plat .pl-vapor--3 { animation-delay: 1s !important; }
+svg.plat .pl-plat--pale { opacity: 0.5; }
+svg.plat .pl-estrelles { transform-origin: center; animation: floatSlow 1.4s ease-in-out infinite; }
+svg.plat text { font-family: var(--font-titol); }
+svg.olla--perfecto, svg.olla--grumos, svg.olla--aguado, svg.olla--salado, svg.olla--crudo, svg.olla--incompleto, svg.olla--equivocado { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
 svg.olla--grumos, svg.olla--salado, svg.olla--crudo, svg.olla--aguado, svg.olla--incompleto, svg.olla--equivocado { animation: shakeError 0.42s ease-in-out; }
-svg.olla--incompleto .capa--interrogant { font-family: var(--font-titol); }
 
 /* === Dashboard (P4) === */
 /* Paleta de la maqueta del professor (fusta i paper), només per al rol professor. */
@@ -502,7 +517,7 @@ details.idea summary { cursor: pointer; font-weight: 800; }
 .al p { margin: 3px 0; font-size: 14px; }
 @keyframes in { from { transform: translateX(-14px); opacity: 0; } }
 
-.kp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.kp { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
 .kp div { background: var(--t1); border-radius: 8px; padding: 8px 10px; }
 .kp b { display: block; font: 800 24px var(--font-titol); }
 .kp span { font-size: 12px; color: var(--mut); }

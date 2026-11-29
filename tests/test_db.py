@@ -41,7 +41,7 @@ def test_crear_tablas_esquema_5_1_idempotent(db_path):
         assert _columnas(conn, "intentos") == [
             "id", "alumno_id", "receta_id", "nivel", "respuesta_json", "correcto",
             "resultado", "concepto_erroneo", "linea_error", "pistas_usadas",
-            "segundos", "creado_en",
+            "segundos", "creado_en", "prediccion",
         ]
         assert _columnas(conn, "pistas") == [
             "id", "intento_id", "nivel", "texto", "origen", "creado_en",
