@@ -1,0 +1,314 @@
+{# Propietari: P3 — dibuix del plat de cada recepta (v2.2, SPEC §5.7 i §5.9).
+   escena(plato, estado, ing): un SVG amb classes "olla olla--<estado> plat plat--<plato>".
+   - Estats de procés (vacia, ingredientes, mezclando, cocinando): l'estri del plat (PNG de static/img/estris o, si no
+     n'hi ha, SVG). Els ingredients posats es llisten a sota amb al_plat().
+   - Estats finals (perfecto, grumos, aguado, salado, crudo, incompleto, equivocado): el plat
+     acabat i la marca de l'estat. Les capes s'emeten amb {% if %}: el plat acabat no és mai
+     a l'HTML de la cuina abans de cuinar. #}
+
+{% set FINALS = ("perfecto", "grumos", "aguado", "salado", "crudo", "incompleto", "equivocado", "cremat") %}
+{% set ESTRI = {"crepes": "bol", "amanida": "bol", "batut": "batedora", "entrepa": "taulell", "torrades": "taulell",
+                "pasta": "olla", "sopa": "olla", "pa": "safata", "galetes": "safata", "pizza": "safata",
+                "gelat": "cucurutxo", "generic": "campana"} %}
+{# Nom visible (català) de cada ingredient; si no hi és, es mostra la clau tal qual. #}
+{% set NOM_ING = {"harina": "farina", "huevo": "ous", "leche": "llet", "sal": "sal", "fruta": "fruita", "pa": "pa",
+                  "tomaquet": "tomàquet", "oli": "oli", "formatge": "formatge", "massa": "massa", "maduixa": "maduixa",
+                  "xocolata": "xocolata", "sucre": "sucre", "pasta": "pasta"} %}
+{% set EMO = {"harina": "🌾", "huevo": "🥚", "leche": "🥛", "sal": "🧂", "fruta": "🍓", "pa": "🍞", "tomaquet": "🍅",
+              "oli": "🫒", "formatge": "🧀", "massa": "🥣", "maduixa": "🍓", "xocolata": "🍫", "sucre": "🍬",
+              "pasta": "🍝", "aigua": "💧", "verdura": "🥬", "enciam": "🥬", "mantega": "🧈", "melmelada": "🍯",
+              "orenga": "🌿", "bol": "🥣", "cucurutxo": "🍦", "pernil": "🥓", "truita": "🍳", "tonyina": "🐟",
+              "platan": "🍌", "mango": "🥭", "cacau": "🍫", "vainilla": "🍨", "verdures": "🥦"} %}
+{% set INK = 'stroke="#142b42" stroke-width="4" stroke-linejoin="round"' %}
+
+{% macro foc() -%}
+<path class="pl-flama" d="M88 158q-12-12 3-20 2 9 9 9-1-14 11-20 0 14 11 17 5-2 6-8 14 12 2 22z" fill="#f2792b"/>
+{%- endmacro %}
+{% macro vapor() -%}
+<g class="pl-vapor" fill="none" stroke="#7d93a3" stroke-width="5" stroke-linecap="round">
+  <path class="pl-vapor--1" d="M80 46c-12-14 10-20-2-36"/><path class="pl-vapor--2" d="M110 42c-12-14 10-22-2-38"/><path class="pl-vapor--3" d="M140 46c-12-14 10-20-2-36"/>
+</g>
+{%- endmacro %}
+{% macro plat_pla() -%}
+<ellipse cx="110" cy="124" rx="100" ry="28" fill="#fff" {{ INK | safe }}/>
+<ellipse cx="110" cy="121" rx="74" ry="18" fill="none" stroke="#c6dbe4" stroke-width="3"/>
+{%- endmacro %}
+
+{# --- Estris (procés) ----------------------------------------------------------- #}
+{% macro estri(nom, estado) -%}
+{% set calent = estado == "cocinando" %}
+{% if nom == "bol" %}
+  {% if calent %}
+  {{ foc() }}
+  <ellipse cx="102" cy="100" rx="70" ry="24" fill="#4a5c6a" {{ INK | safe }}/>
+  <ellipse cx="102" cy="97" rx="54" ry="16" fill="#e8ab45"/>
+  <path d="M170 98h44" stroke="#142b42" stroke-width="11" stroke-linecap="round"/>
+  {{ vapor() }}
+  {% else %}
+  <path d="M45 78h130q-6 66-65 66T45 78z" fill="#8ba3b5" {{ INK | safe }}/>
+  <ellipse cx="110" cy="78" rx="65" ry="16" fill="{{ {'vacia': '#e3edf2', 'ingredientes': '#e9d8a6'}.get(estado, '#f3d27a') }}" {{ INK | safe }}/>
+  {% if estado == "mezclando" %}
+  <g class="pl-cullera"><path d="M76 78c8-13 66-13 70 0s-44 12-44 1c0-6 20-7 23-1" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M140 22l-30 52" stroke="#142b42" stroke-width="7" stroke-linecap="round"/></g>
+  {% endif %}
+  {% endif %}
+{% elif nom == "batedora" %}
+  {% if calent %}{{ foc() }}{% endif %}
+  <rect x="78" y="128" width="64" height="24" rx="5" fill="#4a5c6a" {{ INK | safe }}/>
+  <path d="M74 34h72l-8 94H82z" fill="#eef8fc" {{ INK | safe }}/>
+  {% if estado != "vacia" %}<path d="M78 82h64l-4 44H82z" fill="{{ '#ee9bb0' if estado == 'mezclando' else '#f7d7df' }}"/>{% endif %}
+  {% if estado == "mezclando" %}<path class="pl-gir" d="M88 104q22-16 44 0t-44 14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>{% endif %}
+  <rect x="70" y="26" width="80" height="10" rx="4" fill="#142b42"/>
+{% elif nom == "taulell" %}
+  {% if calent %}{{ foc() }}{% endif %}
+  <rect x="26" y="108" width="168" height="30" rx="10" fill="#c58a4b" {{ INK | safe }}/>
+  <circle cx="182" cy="123" r="5" fill="#8a5627"/>
+  {% if estado != "vacia" %}<rect x="62" y="88" width="96" height="22" rx="8" fill="#f0c27b" stroke="#8a5a1c" stroke-width="3"/>{% endif %}
+{% elif nom == "olla" %}
+  {% if calent %}{{ foc() }}{% endif %}
+  <path d="M50 64h120v58q0 22-22 22H72q-22 0-22-22z" fill="#7d93a3" {{ INK | safe }}/>
+  <path d="M38 72h14M168 72h14" stroke="#142b42" stroke-width="7" stroke-linecap="round"/>
+  {% if estado != "vacia" %}<ellipse cx="110" cy="66" rx="58" ry="10" fill="#9fd3f0" stroke="#142b42" stroke-width="3"/>{% endif %}
+  {% if estado == "mezclando" %}<g class="pl-cullera"><path d="M140 14l-26 50" stroke="#142b42" stroke-width="7" stroke-linecap="round"/></g>{% endif %}
+  {% if calent %}{{ vapor() }}{% endif %}
+{% elif nom == "safata" %}
+  {% if calent %}<rect x="22" y="36" width="176" height="104" rx="14" fill="#ffb26b" opacity="0.35"/>{{ foc() }}{% endif %}
+  <rect x="34" y="112" width="152" height="14" rx="5" fill="#94a3b8" {{ INK | safe }}/>
+  {% if estado != "vacia" %}<ellipse cx="110" cy="104" rx="54" ry="13" fill="#f1d9a6" stroke="#b39a55" stroke-width="3"/>{% endif %}
+  {% if estado == "mezclando" %}<g class="pl-cullera"><path d="M150 40l-30 56" stroke="#142b42" stroke-width="7" stroke-linecap="round"/></g>{% endif %}
+{% elif nom == "cucurutxo" %}
+  {% if calent %}{{ foc() }}{% endif %}
+  <rect x="70" y="138" width="80" height="12" rx="4" fill="#c6dbe4" {{ INK | safe }}/>
+  <path d="M88 64h44l-22 78z" fill="#e8b46a" {{ INK | safe }}/>
+  <path d="M95 78l24 24M121 72l-26 34" stroke="#b07a2c" stroke-width="2"/>
+{% else %}
+  {% if calent %}{{ foc() }}{% endif %}
+  {{ plat_pla() }}
+  <path d="M50 118q0-60 60-60t60 60z" fill="#c6dbe4" {{ INK | safe }}/>
+  <circle cx="110" cy="54" r="6" fill="#142b42"/>
+{% endif %}
+{%- endmacro %}
+
+{# --- Plats acabats ------------------------------------------------------------ #}
+{% macro plat_final(plato, estado, ing) -%}
+{% set ing = ing or {} %}
+{% if plato == "crepes" %}
+  {{ plat_pla() }}
+  <g stroke="#8a5a1c" stroke-width="3" fill="{{ {'salado': '#d98a5f', 'crudo': '#f6e8bd'}.get(estado, '#e8ab45') }}">
+    <ellipse cx="110" cy="116" rx="60" ry="15"/><ellipse cx="106" cy="104" rx="56" ry="14"/><ellipse cx="113" cy="92" rx="52" ry="13"/>
+  </g>
+  {% if ing.get("maduixa") %}<path d="M92 90q20-18 40 0-8 12-20 6t-20-6z" fill="#d63a2f"/>{% endif %}
+  {% if ing.get("xocolata") %}<path d="M80 92q10-12 18 0t18-2 18 4 18-4" fill="none" stroke="#4a2414" stroke-width="7" stroke-linecap="round"/>{% endif %}
+{% elif plato == "batut" %}
+  <path d="M70 26h80l-12 120H82z" fill="#fff" {{ INK | safe }}/>
+  <path d="M75 58h70l-9 84H84z" fill="{{ '#f8d3dc' if estado in ('aguado', 'crudo') else '#ee9bb0' }}"/>
+  <path d="M126 58l22-48" stroke="#d63a2f" stroke-width="8" stroke-linecap="round"/>
+{% elif plato == "entrepa" %}
+  {{ plat_pla() }}
+  <path d="M45 114q0-14 14-14h102q14 0 14 14z" fill="#f0c27b" stroke="#8a5a1c" stroke-width="3"/>
+  {% if ing.get("tomaquet") %}<path d="M50 100q15-8 30 0t30 0 30 0 30 0" fill="none" stroke="#d63a2f" stroke-width="7" stroke-linecap="round"/>{% endif %}
+  {% if ing.get("formatge") %}<path d="M52 94h116l-8 7H60z" fill="#f5d04a" stroke="#c49a1c" stroke-width="2"/>{% endif %}
+  {% if ing.get("pa", 0) >= 2 %}<path d="M45 92q0-30 65-30t65 30z" fill="#f0c27b" stroke="#8a5a1c" stroke-width="3"/><path d="M84 74l4 2M108 70l4 2M132 74l4 2" stroke="#8a5a1c" stroke-width="3" stroke-linecap="round"/>{% endif %}
+{% elif plato == "torrades" %}
+  {{ plat_pla() }}
+  <rect x="62" y="70" width="96" height="52" rx="14" fill="#d9a25a" stroke="#8a5a1c" stroke-width="3"/>
+  {% if ing.get("mantega") %}<rect x="72" y="80" width="76" height="32" rx="10" fill="#fbe7a1"/>{% endif %}
+  {% if ing.get("melmelada") %}<path d="M80 92q14-10 28 0t28 0" fill="none" stroke="#c0392b" stroke-width="9" stroke-linecap="round"/>{% endif %}
+{% elif plato == "pasta" %}
+  {{ plat_pla() }}
+  <path d="M62 114q12-22 24 0t24 0 24 0 24 0M70 102q12-22 24 0t24 0 24 0" fill="none" stroke="#f3c64f" stroke-width="6" stroke-linecap="round"/>
+  {% if ing.get("tomaquet") %}<ellipse cx="110" cy="98" rx="28" ry="10" fill="#d63a2f"/>{% endif %}
+  {% if ing.get("formatge") %}<path d="M92 94h6M104 90h6M116 96h6M128 92h6M98 102h6" stroke="#fff6dc" stroke-width="5" stroke-linecap="round"/>{% endif %}
+{% elif plato == "sopa" %}
+  <path d="M40 82h140q-8 62-70 62T40 82z" fill="#fff" {{ INK | safe }}/>
+  <ellipse cx="110" cy="82" rx="70" ry="16" fill="{{ '#f3dca0' if estado in ('aguado', 'crudo') else '#e9a23b' }}" {{ INK | safe }}/>
+  <g fill="#4caf50"><circle cx="88" cy="80" r="5"/><circle cx="118" cy="84" r="5"/><circle cx="140" cy="78" r="4"/></g>
+  {% if estado == "perfecto" %}{{ vapor() }}{% endif %}
+{% elif plato == "pa" %}
+  <rect x="30" y="118" width="160" height="16" rx="6" fill="#c58a4b" {{ INK | safe }}/>
+  <path d="M48 120q0-56 62-56t62 56z" fill="{{ '#f1d9a6' if estado == 'crudo' else '#c98a45' }}" stroke="#7a4b1e" stroke-width="4"/>
+  <path d="M80 88l14 12M104 82l14 12M128 88l14 12" stroke="#f0c27b" stroke-width="4" stroke-linecap="round"/>
+{% elif plato == "galetes" %}
+  {{ plat_pla() }}
+  <g fill="{{ '#f1d9a6' if estado == 'crudo' else '#d9a25a' }}" stroke="#8a5a1c" stroke-width="3">
+    <circle cx="80" cy="108" r="22"/><circle cx="140" cy="108" r="22"/><circle cx="110" cy="92" r="22"/>
+  </g>
+  <g fill="#4a2414"><circle cx="74" cy="104" r="3"/><circle cx="86" cy="112" r="3"/><circle cx="104" cy="88" r="3"/><circle cx="116" cy="96" r="3"/><circle cx="136" cy="104" r="3"/><circle cx="146" cy="112" r="3"/></g>
+{% elif plato == "pizza" %}
+  {{ plat_pla() }}
+  <ellipse cx="110" cy="104" rx="70" ry="26" fill="{{ '#f1d9a6' if estado == 'crudo' else '#e8b46a' }}" stroke="#8a5a1c" stroke-width="4"/>
+  {% if ing.get("tomaquet") or ing.get("pernil") or ing.get("verdures") %}<ellipse cx="110" cy="102" rx="60" ry="20" fill="#d63a2f"/>{% endif %}
+  {% if ing.get("formatge") %}<ellipse cx="110" cy="101" rx="54" ry="17" fill="#f5d04a" opacity="0.9"/>{% endif %}
+  {% if ing.get("pernil") %}<g fill="#e5737f"><circle cx="88" cy="100" r="6"/><circle cx="124" cy="96" r="6"/><circle cx="110" cy="108" r="6"/></g>{% endif %}
+  {% if ing.get("verdures") or ing.get("orenga") %}<g fill="#2e8b3e"><circle cx="96" cy="94" r="4"/><circle cx="132" cy="104" r="4"/><circle cx="104" cy="110" r="4"/></g>{% endif %}
+{% elif plato == "amanida" %}
+  <path d="M40 84h140q-8 60-70 60T40 84z" fill="#fff" {{ INK | safe }}/>
+  <g fill="#6abf4b" stroke="#2e7d32" stroke-width="2"><ellipse cx="80" cy="78" rx="22" ry="10"/><ellipse cx="114" cy="72" rx="24" ry="11"/><ellipse cx="146" cy="80" rx="20" ry="9"/></g>
+  {% if ing.get("tomaquet") %}<g fill="#d63a2f"><circle cx="98" cy="80" r="7"/><circle cx="130" cy="78" r="7"/></g>{% endif %}
+{% elif plato == "gelat" %}
+  <path d="M88 76h44l-22 70z" fill="#e8b46a" {{ INK | safe }}/>
+  <path d="M95 88l24 24M121 82l-26 34" stroke="#b07a2c" stroke-width="2"/>
+  <circle cx="110" cy="64" r="24" fill="{{ '#6b3a1f' if ing.get('xocolata') else '#fff3cf' }}" {{ INK | safe }}/>
+  {% if ing.get("xocolata") and ing.get("vainilla") %}<circle cx="110" cy="40" r="20" fill="#fff3cf" {{ INK | safe }}/>{% endif %}
+{% else %}
+  {{ plat_pla() }}
+  <path d="M50 118q0-60 60-60t60 60z" fill="#c6dbe4" {{ INK | safe }}/>
+  <circle cx="110" cy="54" r="6" fill="#142b42"/>
+{% endif %}
+{%- endmacro %}
+
+{# --- Marca de cada estat final ------------------------------------------------ #}
+{% macro defecte(estado) -%}
+{% if estado == "perfecto" %}
+  <path class="pl-estrelles" d="M30 40l6 15 15 6-15 6-6 15-6-15-15-6 15-6zM190 24l6 15 15 6-15 6-6 15-6-15-15-6 15-6z" fill="#f5b82e" stroke="#8a5a00" stroke-width="2"/>
+{% elif estado == "grumos" %}
+  <g fill="#fff3cf" stroke="#8a5a1c" stroke-width="3"><circle cx="84" cy="90" r="11"/><circle cx="124" cy="84" r="14"/><circle cx="146" cy="104" r="9"/><circle cx="100" cy="110" r="8"/></g>
+{% elif estado == "aguado" %}
+  <g fill="#7fc3e8" opacity="0.85"><path d="M28 140q22-10 44 0t44 0 44 0 44 0v8H28z"/><path d="M66 118q-6 9 0 13 6-4 0-13zM154 116q-6 9 0 13 6-4 0-13z"/></g>
+{% elif estado == "salado" %}
+  <path d="M72 64l9 9-9 9-9-9zM112 50l11 11-11 11-11-11zM150 66l9 9-9 9-9-9zM132 94l7 7-7 7-7-7zM88 94l7 7-7 7-7-7z" fill="#fff" stroke="#142b42" stroke-width="2.5"/>
+{% elif estado == "crudo" %}
+  <g><circle cx="182" cy="40" r="22" fill="#7fc3e8"/><path d="M182 26v28M170 33l24 14M170 47l24-14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>
+{% elif estado == "incompleto" %}
+  <text x="182" y="58" text-anchor="middle" font-size="52" font-weight="800" fill="#7d93a3">?</text>
+{% elif estado == "equivocado" %}
+  <g><circle cx="182" cy="40" r="22" fill="#d63a2f"/><path d="M171 29l22 22M193 29l-22 22" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>
+{% endif %}
+{%- endmacro %}
+
+{# --- PNG (static/img). Taula completa: docs/taula_imatges.md ------------------ #}
+{# Ingredient -> PNG de static/img/ingredients. Els que no hi són es queden amb l'emoji. #}
+{% set PNG_ING = {"harina": "farina", "huevo": "ous", "leche": "llet", "sal": "sal", "pa": "pa", "tomaquet": "tomaquet",
+                  "oli": "oli", "formatge": "formatge", "maduixa": "maduixa", "xocolata": "xocolata", "sucre": "sucre",
+                  "pasta": "pasta", "aigua": "aigua", "enciam": "enciam", "mantega": "mantega", "melmelada": "melmelada",
+                  "pernil": "pernil", "platan": "platan", "vainilla": "vainilla"} %}
+
+{# Estri de cada plat als quatre passos: (vacia, ingredientes, mezclando, cocinando). "generic" no en té. #}
+{% set ESTRI_PNG = {"crepes": ("bol", "bol_ple", "bol_remenant", "paella"),
+                    "amanida": ("bol", "bol", "bol", "bol"),
+                    "batut": ("batedora", "batedora", "batedora_funcionant", "batedora_funcionant"),
+                    "entrepa": ("taulell", "taulell", "taulell", "forn"),
+                    "torrades": ("taulell", "taulell", "taulell", "torradora"),
+                    "pasta": ("olla", "olla", "olla", "olla_bullint"),
+                    "sopa": ("olla", "olla", "olla", "olla_bullint"),
+                    "pa": ("safata", "safata", "bol_remenant", "forn"),
+                    "galetes": ("safata", "safata", "bol_remenant", "forn"),
+                    "pizza": ("safata", "safata", "safata", "forn"),
+                    "gelat": ("cucurutxo", "cucurutxo_ple", "cucurutxo_ple", "cucurutxo")} %}
+
+{# Què es veu a cada PNG de plat. Només es fa servir si l'alumne ho ha posat tot: un PNG amb
+   ingredients que no hi són no seria el seu plat i revelaria què demana la recepta. #}
+{% set MOSTRA = {"amanida": ("enciam", "tomaquet"), "entrepa": ("pa", "tomaquet", "formatge"),
+                 "torrades": ("mantega", "melmelada"), "pasta": ("tomaquet",), "pasta_formatge": ("formatge",),
+                 "sopa": ("verdura",), "pa": ("harina",), "galetes": ("harina",), "pizza": ("tomaquet", "formatge"),
+                 "gelat": ("maduixa", "vainilla"), "crepe_maduixa": ("maduixa",), "crepe_xocolata": ("xocolata",),
+                 "crepes": ("harina",), "batut": (), "tapat": ()} %}
+
+{# On acaba el dibuix dins de cada PNG (fracció de l'alçada): tots es recolzen a la base del xef (147 de 160).
+   Un fitxer que no sigui aquí fa servir 0.73. #}
+{% set BASE = {"batedora": 0.77, "batedora_funcionant": 0.77, "bol": 0.69, "bol_ple": 0.70, "bol_remenant": 0.74,
+               "cucurutxo": 0.75, "cucurutxo_ple": 0.75, "forn": 0.75, "olla": 0.73, "olla_bullint": 0.75,
+               "paella": 0.72, "safata": 0.68, "taulell": 0.69, "torradora": 0.72, "amanida": 0.72, "batut": 0.78,
+               "crepe_maduixa": 0.70, "crepe_xocolata": 0.70, "crepes": 0.71, "entrepa": 0.73, "galetes": 0.69,
+               "gelat": 0.76, "pa": 0.72, "pasta": 0.73, "pasta_formatge": 0.71, "pizza": 0.71, "sopa": 0.76,
+               "tapat": 0.73, "torrades": 0.72, "plat_fallit": 0.81} %}
+
+{% macro imatge(url, mida=220, classe="") -%}
+{%- set nom = url.rsplit("/", 1)[-1].rsplit(".", 1)[0] -%}
+<image{% if classe %} class="{{ classe }}"{% endif %} href="{{ url }}" x="{{ (220 - mida) // 2 }}" y="{{ (147 - BASE.get(nom, 0.73) * mida) | round | int }}" width="{{ mida }}" height="{{ mida }}"/>
+{%- endmacro %}
+
+{# Efecte de static/img/estats per a cada estat final. #}
+{% set EFECTE = {"perfecto": "perfecte", "grumos": "grums", "aguado": "aigualit", "salado": "salat", "crudo": "cru",
+                 "incompleto": "incomplet", "equivocado": "equivocat"} %}
+
+{# Quin plat ha fet l'alumne (nom del fitxer). L'últim plat emplatat mana sobre els ingredients acumulats. #}
+{% macro nom_plat(plato, ing, platos) -%}
+{%- set ing = ing or {} -%}
+{%- set fets = (platos or {}).keys() | list -%}
+{%- set ultim = fets[-1].split(":")[-1] if fets else "" -%}
+{%- if plato == "generic" -%}tapat
+{%- elif plato == "crepes" -%}
+{#- A les crepes l'etiqueta de l'emplatat només val si aquell farcit s'hi ha posat de debò. #}
+{%- if ultim and ing.get(ultim.split("_")[-1]) -%}{{ ultim }}{%- elif ing.get("xocolata") -%}crepe_xocolata{%- elif ing.get("maduixa") -%}crepe_maduixa{%- elif ing.get("harina") -%}crepes{%- else -%}crepe{%- endif -%}
+{%- elif plato == "pasta" -%}
+{%- if ultim == "pasta_formatge" or (not ultim and ing.get("formatge")) -%}pasta_formatge{%- else -%}pasta{%- endif -%}
+{%- else -%}{{ plato }}{%- endif -%}
+{%- endmacro %}
+
+{# URL del PNG del plat que s'ha fet; buit si no n'hi ha cap que hi correspongui.
+   El que s'emplata (p. ex. "gelat_xocolata") també compta com a posat, i si hi ha un PNG amb aquest nom
+   exacte i no és a MOSTRA, es fa servir directament. #}
+{% macro png_plat(plato, ing=None, platos=None) -%}
+{%- set ing = ing or {} -%}
+{%- set nom = nom_plat(plato, ing, platos) | string -%}
+{%- set fets = (platos or {}).keys() | list -%}
+{%- set ultim = fets[-1].split(":")[-1] if fets else "" -%}
+{%- set emplatat = ultim.split("_", 1)[1] if "_" in ultim else "" -%}
+{%- if plato == "crepes" and not ing.get(emplatat) %}{% set ultim = "" %}{% set emplatat = "" %}{% endif -%}
+{%- set propi = img("plats/" ~ ultim ~ ".png") if img is defined and ultim and ultim not in MOSTRA else none -%}
+{%- if propi -%}{{ propi }}
+{%- elif img is defined and nom in MOSTRA -%}
+{%- set falta = [] -%}
+{%- for i in MOSTRA[nom] if not ing.get(i) and i != emplatat %}{% set _ = falta.append(i) %}{% endfor -%}
+{%- if nom == "entrepa" and ing.get("pa", 0) < 2 %}{% set _ = falta.append("pa de dalt") %}{% endif -%}
+{%- if nom == "batut" and not (ing.get("fruta") or ing.get("maduixa")) %}{% set _ = falta.append("fruita") %}{% endif -%}
+{%- if not falta -%}{{ img("plats/" ~ nom ~ ".png") or "" }}{%- endif -%}
+{%- endif -%}
+{%- endmacro %}
+
+{# Imatge d'un estat final: la del plat fet; plat_fallit si està cremat o si un error no en té cap. #}
+{% macro png_final(plato, estado, ing=None, platos=None) -%}
+{%- set propi = "" if estado == "cremat" else png_plat(plato, ing, platos) | string -%}
+{%- if propi -%}{{ propi }}
+{%- elif estado != "perfecto" and img is defined -%}{{ img("plats/plat_fallit.png") or "" }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro png_estri(plato, estado, ing=None) -%}
+{%- if img is defined and plato in ESTRI_PNG and estado not in FINALS -%}
+{%- set nom = ESTRI_PNG[plato][("vacia", "ingredientes", "mezclando", "cocinando").index(estado)] -%}
+{%- if nom == "cucurutxo_ple" and not (ing or {}).get("vainilla") %}{% set nom = "cucurutxo" %}{% endif -%}
+{{- img("estris/" ~ nom ~ ".png") or "" -}}
+{%- endif -%}
+{%- endmacro %}
+
+{# Filera sota el plat amb el que l'alumne ha posat (sense quantitats), per ordre alfabètic:
+   l'ordre de les claus del motor ve de la recepta. #}
+{% macro al_plat(ing) -%}
+{% set presents = [] %}
+{% for nom, q in (ing or {}).items() if q and q > 0 %}{% set _ = presents.append((NOM_ING.get(nom, nom), nom)) %}{% endfor %}
+{% if presents %}
+<div class="al-plat">
+  <span class="al-plat__titol">Al plat:</span>
+  <ul class="al-plat__llista">
+    {% for visible, nom in presents | sort(attribute="0") %}
+    {% set png = img("ingredients/" ~ PNG_ING[nom] ~ ".png") if img is defined and nom in PNG_ING else none %}
+    <li>{% if png %}<img src="{{ png }}" alt="">{% else %}<span class="al-plat__emoji" aria-hidden="true">{{ EMO.get(nom, "🥣") }}</span>{% endif %}<span>{{ visible }}</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro escena(plato, estado, ing=None, etiqueta=None, platos=None) -%}
+{% set plato = plato if plato in ESTRI else "generic" %}
+<svg class="olla olla--{{ estado }} plat plat--{{ plato }}" data-plato="{{ plato }}" viewBox="0 0 220 160" role="img" aria-label="{{ etiqueta or estado }}">
+  {% if estado in FINALS %}
+  {% set png = png_final(plato, estado, ing, platos) | string %}
+  {# "cremat" no porta capa: el plat cremat ja ho diu. #}
+  {% set capa = img("estats/" ~ EFECTE[estado] ~ ".png") if img is defined and estado in EFECTE else none %}
+  {# Les estrelles van darrere el plat; la resta d'efectes, a la cantonada. Mai tapen el plat. #}
+  {% if capa and estado == "perfecto" %}<image class="pl-capa pl-capa--perfecto" href="{{ capa }}" x="0" y="0" width="220" height="160" preserveAspectRatio="none"/>{% endif %}
+  <g class="pl-plat{% if estado in ('incompleto', 'crudo') %} pl-plat--pale{% endif %}">
+    {% if png %}{{ imatge(png, 190 if estado == "perfecto" else 220) }}
+    {% else %}{{ plat_final(plato, estado, ing) }}{% endif %}
+  </g>
+  {% if capa and estado != "perfecto" %}<image class="pl-capa pl-capa--{{ estado }}" href="{{ capa }}" x="152" y="0" width="68" height="68"/>
+  {% elif not capa %}{{ defecte(estado) }}{% endif %}
+  {% else %}
+  {% set estri_png = png_estri(plato, estado, ing) | string %}
+  {% if estri_png %}{{ imatge(estri_png, 220, "pl-estri") }}
+  {% else %}{{ estri(ESTRI[plato], estado) }}{% endif %}
+  {% endif %}
+</svg>
+{%- endmacro %}
