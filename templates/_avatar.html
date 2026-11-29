@@ -1,0 +1,27 @@
+{# Avatars (static/img/persones). Si falta el fitxer, el cercle amb la lletra de sempre.
+   fitxer: "alumne_1" … "alumne_8", "professor" o None. #}
+
+{% macro avatar(id, nombre, fitxer=None, classe="") -%}
+{%- set png = img("persones/" ~ fitxer ~ ".png") if img is defined and fitxer else none -%}
+{%- if png -%}
+<img class="av av--img{{ ' ' ~ classe if classe }}" src="{{ png }}" alt="">
+{%- else -%}
+<span class="av{{ ' ' ~ classe if classe }}" style="--h: {{ ((id or 0) * 47) % 360 }}" aria-hidden="true">{{ (nombre or "?")[:1] }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{# Clients de les receptes amb condicions: cara fixa per nom; la resta, per ordre d'arribada. #}
+{% set CARA_CLIENT = {"Anna": "alumne_6", "Pau": "alumne_5"} %}
+{% macro avatar_client(nom, ordre=0) -%}
+{{ avatar(ordre + 1, nom, CARA_CLIENT.get(nom, ("alumne_2", "alumne_3")[ordre % 2]), "av--client") }}
+{%- endmacro %}
+
+{# Selector del formulari (camp "avatar", opcional): sense triar-ne cap, el servidor n'assigna un. #}
+{% macro selector_avatar() -%}
+<fieldset class="camp avatars">
+  <legend>Tria el teu avatar <small class="mut">(opcional)</small></legend>
+  {% for i in range(1, 9) %}
+  <label class="avatars__opcio"><input type="radio" name="avatar" value="alumne_{{ i }}" aria-label="Avatar {{ i }}">{{ avatar(i, i | string, "alumne_" ~ i) }}</label>
+  {% endfor %}
+</fieldset>
+{%- endmacro %}
