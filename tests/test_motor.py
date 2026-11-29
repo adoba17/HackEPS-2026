@@ -8,7 +8,7 @@ from core.motor import (aplanar, cargar_catalogo, cargar_recetas, ejecutar, obte
 
 IDS = ["crepes_n1", "crepes_n2", "crepes_n3", "batuts_2b"]
 CODIGOS = {"ORDEN_SECUENCIA", "PASO_OLVIDADO", "BUCLE_DE_MAS", "BUCLE_DE_MENOS", "DENTRO_FUERA_BUCLE", "DESPISTE"}
-# Conceptes de les lliçons de funcions i condicions (SPEC §5.9).
+# v2.1 (SPEC §5.9): conceptes de les lliçons de funcions i condicions.
 CODIGOS |= {"PARAMETRO_EQUIVOCADO", "FUNCION_NO_REUTILIZADA", "VALOR_FIJO_EN_FUNCION", "CONDICION_INVERTIDA"}
 CAMPOS_RECETA = {"id", "dia", "nivel", "concepto", "titulo", "enunciado", "tipo", "ingredientes_requeridos",
                  "programa", "reglas", "mensajes", "pistas_fallback", "prohibidas", "explicacion_acierto"}
@@ -54,7 +54,7 @@ def test_obtener_receta_inexistente():
 def test_catalogo_se_carga():
     cat = cargar_catalogo()
     assert set(cat) == CODIGOS
-    ids = set(IDS) | {r["id"] for r in todas_las_recetas()}  # inclou les de lecciones.json
+    ids = set(IDS) | {r["id"] for r in todas_las_recetas()}  # v2.1: també les de lecciones.json
     for entrada in cat.values():
         assert set(entrada) == {"nombre", "descripcion_profesor", "idea_pizarra", "receta_refuerzo"}
         assert entrada["receta_refuerzo"] is None or entrada["receta_refuerzo"] in ids

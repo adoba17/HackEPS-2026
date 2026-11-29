@@ -1,4 +1,4 @@
-# Propietari: P2 — comptes d'usuari (SPEC §5.9).
+# Propietari: P2 — comptes d'usuari (v2.1, SPEC §5.9).
 """Comptes amb usuari i contrasenya. El rol es tria en registrar-se, no en entrar.
 
 Un compte d'alumne té una fila a `usuarios` per cada classe on s'ha unit (així les

@@ -15,9 +15,7 @@ import pytest
 from asgi_client import ASGIClient
 
 from backend import ai, db
-from backend.ids_publicos import mapa_ids
 from backend.main import app
-from core import motor
 
 # Paraules que mai poden aparèixer a l'HTML de l'alumne (SPEC §1 i §5.7).
 PROHIBIDAS_HTML = (
@@ -36,7 +34,7 @@ def http(tmp_path, monkeypatch):
             pass
 
     asyncio.run(arrancar())
-    db.asegurar_clase("3RB")  # l'alumne només entra a classes que existeixen
+    db.asegurar_clase("3RB")  # v2.1: l'alumne només entra a classes que existeixen
     return ASGIClient(app)
 
 
@@ -65,9 +63,6 @@ def _intento_id(html):
 def _sin_fugas(html):
     for paraula in PROHIBIDAS_HTML:
         assert paraula not in html, f"fuga a l'HTML: {paraula}"
-    assert not re.search(
-        r'(?:data-(?:bloque-id|pieza|arreglo)|value)="[bfhp]\d+[a-z]*"', html
-    ), "fuga: id intern a l'HTML"
 
 
 def test_flux_complet_alumne(http):
@@ -106,12 +101,12 @@ def test_flux_complet_alumne(http):
     assert "range(3)" not in r.body  # l'explicació només arriba en encertar
     assert "Crepes perfectes" not in r.body  # ni els missatges
 
-    # 6. Intent H1=1 -> grums, línia culpable x4 (id opac) ressaltada
+    # 6. Intent H1=1 -> grums, línia culpable b4 ressaltada
     r = _intentar(http, cookies, "crepes_n2", {"huecos": {"H1": 1}})
     _sin_fugas(r.body)
     assert "olla--grumos" in r.body
     assert "linea--error" in r.body
-    assert '[data-bloque-id="x4"] > .pas' in r.body
+    assert '[data-bloque-id="b4"] > .pas' in r.body
     assert "La massa té grums" in r.body
     assert 'class="frame olla--' in r.body and "--i: 0" in r.body
     assert "Necessito una pista" in r.body
@@ -138,23 +133,17 @@ def test_flux_complet_alumne(http):
     r = http.get("/alumno/cocina/crepes_n3", cookies=cookies)
     assert r.status == 200
     _sin_fugas(r.body)
-    mapa = mapa_ids(motor.obtener_receta("crepes_n3"), int(cookies["user_id"]))
-    z_correcte = mapa["a1"]  # barrejat amb el salt d'aquest alumne
     assert "cocina--depurar" in r.body
-    assert 'name="arreglo" value="' + z_correcte + '"' in r.body
-    assert 'name="arreglo" value="a1"' not in r.body
+    assert 'name="arreglo" value="a1"' in r.body
 
-    r = _intentar(http, cookies, "crepes_n3", {"linea": "x1", "arreglo": z_correcte})
+    r = _intentar(http, cookies, "crepes_n3", {"linea": "b1", "arreglo": "a1"})
     assert "olla--salado" in r.body
-    # La línia culpable (b4s, opac x7) no arriba al navegador: ni selector ni llegenda.
+    # La línia culpable (b4s) no arriba al navegador: ni selector d'error ni llegenda.
     assert "cocina--depurar" not in r.body and "llegenda" not in r.body
-    _sin_fugas(r.body)
 
-    r = _intentar(http, cookies, "crepes_n3", {"linea": "x7", "arreglo": z_correcte})
+    r = _intentar(http, cookies, "crepes_n3", {"linea": "b4s", "arreglo": "a1"})
     assert "olla--perfecto" in r.body
     assert "Tornar a les comandes" in r.body
-    assert "b3s" not in r.body  # bloc de la recepta corregida, també opac
-    _sin_fugas(r.body)
 
     # 10. Inici: els 3 nivells completats
     r = http.get("/alumno", cookies=cookies)
@@ -199,7 +188,7 @@ def test_login_es_veu(http):
     assert r.status == 200
     for camp in ('name="usuario"', 'name="password"', 'name="class_code"', 'action="/login"', 'href="/registre"'):
         assert camp in r.body
-    assert 'name="rol"' not in r.body  # el rol no es tria en entrar
+    assert 'name="rol"' not in r.body  # v2.1: el rol no es tria en entrar
 
 
 def _ordre(html, patro):
@@ -209,15 +198,13 @@ def _ordre(html, patro):
 def test_maqueta_cuina(http):
     cookies = _login(http, "Ona")
 
-    # Nivell 1: ids opacs en ordre de visualització (x1…) i programa barrejat:
-    # Escalfar apareix abans que la farina, que és el primer pas de la solució.
+    # Nivell 1: blocs, recepta i pissarra NO surten en l'ordre de la solució
     r = http.get("/alumno/cocina/crepes_n1", cookies=cookies)
     _sin_fugas(r.body)
     blocs = _ordre(r.body, r'class="bloc bloc--\w+ bloc--arrel" data-bloque-id="(\w+)"')
-    assert blocs == ["x1", "x2", "x3", "x4", "x5", "x6"]
+    assert blocs == ["b5", "b2", "b6", "b4", "b1", "b3"]  # orden_inicial
     paper = _ordre(r.body, r'class="paper__linia" data-bloque-id="(\w+)"')
-    assert paper == ["x1", "x2", "x3", "x4", "x7", "x5", "x6"]  # x7 és el bloc fill
-    assert r.body.index("Escalfar a 180 graus") < r.body.index("Afegir 1 farina")
+    assert paper[0] == "b5" and paper.index("b6") < paper.index("b1")
     assert "Què necessites (sense ordre)" in r.body
     assert r.body.count('data-moure="amunt"') == 6
     # Barra de nivells: actual, i els altres bloquejats

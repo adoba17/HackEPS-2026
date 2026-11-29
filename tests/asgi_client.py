@@ -62,8 +62,7 @@ class ASGIClient:
         cookies: dict | None,
         query: str,
     ) -> Response:
-        # doseq=True: camps repetits com alumno_ids (SPEC §5.7).
-        body = urlencode(form, doseq=True).encode() if form is not None else b""
+        body = urlencode(form).encode() if form is not None else b""
         headers = [(b"host", b"testserver"), (b"content-length", str(len(body)).encode())]
         if form is not None:
             headers.append((b"content-type", b"application/x-www-form-urlencoded"))

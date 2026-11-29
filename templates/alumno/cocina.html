@@ -1,7 +1,7 @@
 {# Propietari: P3 — joc d'una recepta.
    Rep: usuario, receta = receta_publica() (a ordenar, ja barrejada; a encaixar, peces barrejades),
    lineas = aplanar(), comandas (barra de nivells, forma de §5.7), leccion (o null), tutorial (bool).
-   També inclou blocs de funció i crida, emplatar, condició amb «si no» i forats per arrossegar (encaixar). #}
+   v2.1: blocs de funció i crida, emplatar, condició amb «si no», forats per arrossegar (encaixar). #}
 {% extends "base.html" %}
 {% block titulo %}{{ receta.titulo }} · Nivell {{ receta.nivel }} · Cuina de Codi{% endblock %}
 {% block fons %}cuina_alumne{% endblock %}
@@ -26,7 +26,7 @@
 {% macro icona(b) -%}
 {%- if b.accion == "anadir" -%}
 {%- set nom = b.args.ingrediente if b.args else "" -%}
-{%- set png = img("ingredients/" ~ png_ing[nom]) if img is defined and nom in png_ing else none -%}
+{%- set png = img("ingredients/" ~ png_ing[nom] ~ ".png") if img is defined and nom in png_ing else none -%}
 {%- if png -%}<img class="bloc__img" src="{{ png }}" alt="" draggable="false">{%- else -%}{{ emo_ing.get(nom, "🥣") }}{%- endif -%}
 {%- elif b.accion == "repetir" -%}🔁
 {%- elif b.accion == "calentar" -%}🔥
@@ -148,7 +148,7 @@
     <a class="nivells__ajuda" href="?tutorial=1" title="Tornar a veure el tutorial">❓</a>
   </nav>
 
-  {# El concepte de la lliçó amb un exemple fora de la cuina. Obert al primer nivell (abans de començar),
+  {# v2.3: el concepte de la lliçó amb un exemple fora de la cuina. Obert al primer nivell (abans de començar),
      plegat als altres per poder-lo rellegir. El text és de lecciones.json i no parla de la recepta. #}
   {% if leccion and leccion.intro %}
   <details class="concepte"{% if receta.id == leccion.recetas[0] %} open{% endif %}>
@@ -250,7 +250,7 @@
           <button type="submit" class="boto boto--cuinar">👨‍🍳 Cuinar</button>
         </div>
 
-        {# Predicció opcional. Opcions fixes i en el mateix ordre a totes les receptes: no diuen res de la solució. #}
+        {# v2.3: predicció opcional. Opcions fixes i en el mateix ordre a totes les receptes: no diuen res de la solució. #}
         <fieldset class="prediccio">
           <legend class="prediccio__titol">🔮 Què creus que passarà? <span class="prediccio__opcional">(opcional)</span></legend>
           <div class="prediccio__opcions">

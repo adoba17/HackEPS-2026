@@ -1,4 +1,4 @@
-# Propietari: P3 — tutorial i veu del xef (SPEC §5.9).
+# Propietari: P3 — tutorial i veu del xef (v2.1, SPEC §5.9).
 """POST /api/tutorial/{clau} i GET /api/veu?text=...
 
 Veu: proxy cap a ElevenLabs amb ELEVENLABS_API_KEY (només de l'entorn, en temps

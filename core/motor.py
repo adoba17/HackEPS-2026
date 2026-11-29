@@ -1,8 +1,8 @@
 # Propietari: P1 — ejecutar(), cargar_recetas(), cargar_catalogo(), obtener_receta() (SPEC §5.3, §5.6).
-# També propietari de core/contenido/recetas.json, catalogo.json i lecciones.json.
+# També propietari de core/contenido/recetas.json, catalogo.json i (v2.1) lecciones.json.
 """Motor de Cuina de Codi: càrrega de contingut, ajudants de vista i simulador.
 
-Lliçons (SPEC §5.9, lecciones.json): funcions amb paràmetres
+v2.1 (SPEC §5.9): lliçons (lecciones.json), funcions amb paràmetres
 (`funcion` + `llamar`), `emplatar`, condicions (`si` / `sino`), programes que es
 cuinen per a cada client (`clientes`) i el tipus `encaixar` (arrossegar blocs a
 forats). El motor continua sense tocar BD ni xarxa i és determinista.
@@ -50,7 +50,7 @@ def cargar_catalogo() -> dict:
 
 
 def cargar_lecciones() -> dict:
-    """Retorna lecciones.json: {"version", "lecciones": [...], "recetas": [...]}."""
+    """Retorna lecciones.json: {"version", "lecciones": [...], "recetas": [...]} (v2.1)."""
     return _leer_json("lecciones.json")
 
 
@@ -83,7 +83,7 @@ def obtener_receta(receta_id: str) -> dict:
     raise KeyError(receta_id)
 
 
-# --- Lliçons ---------------------------------------------------------------
+# --- Lliçons (v2.1) ---------------------------------------------------------
 
 def obtener_leccion(leccion_id: str) -> dict:
     """Lliçó per id. KeyError si no existeix."""

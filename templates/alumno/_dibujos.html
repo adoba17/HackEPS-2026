@@ -1,4 +1,5 @@
-{# SVG del xef i dibuixos de la pissarra. El plat de cada recepta és a alumno/_plats.html. #}
+{# Propietari: P3 — SVG del xef i dibuixos de la pissarra, adaptats de la maqueta.
+   El plat de cada recepta és a alumno/_plats.html (v2.2). #}
 
 {# Si hi ha el PNG de l'estat d'ànim a static/img/xef, es fa servir; si no, el SVG. #}
 {% set XEF_PNG = {"neutre": "normal", "content": "content", "explica": "explica", "pensa": "pensa", "celebra": "celebra"} %}
@@ -64,7 +65,7 @@
 {%- endmacro %}
 
 {# Passos de la pissarra: ingredients i accions que calen (a ordenar, sense ordre: l'ordre és la solució).
-   bloques: índex id -> bloc. Ho fa servir la cuina. #}
+   bloques: índex id -> bloc. La fan servir la cuina i /dev/galeria. #}
 {% macro passos_pissarra(receta, lineas, bloques, nom_ing) -%}
 {% set pz = namespace(ing=[], acc=[], vistes=[], sal=false) %}
 {% for l in lineas %}

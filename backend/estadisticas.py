@@ -35,7 +35,7 @@ def resumen_platos(class_code: str) -> dict[str, int]:
 
 
 def predicciones_clase(class_code: str) -> dict:
-    """Intents d'avui amb predicció i quants l'han encertada (predicció == resultat)."""
+    """v2.3: intents d'avui amb predicció i quants l'han encertada (predicció == resultat)."""
     with db._conexion(escritura=False) as conn:
         fila = conn.execute(
             """

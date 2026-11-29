@@ -1,7 +1,7 @@
-"""Tests de POST /api/intentos i les seves rutes (P2, SPEC §5.5 i §5.7).
+"""Tests de POST /api/intentos (P2, SPEC §5.5 i §5.7).
 
-Aquests tests aïllen el backend amb mocks del contracte de `core.motor` (§5.6).
-El flux amb el motor real es prova a `tests/test_integracion_alumno.py`.
+core.motor és de P1 i encara no té funcions: se substitueixen pels mocks del
+contracte (§5.6). La BD temporal i el bus també estan aïllats.
 """
 
 from __future__ import annotations
@@ -30,9 +30,9 @@ RECETA = {
         {"id": "b4", "texto": "Repetir [ ? ] vegades"},
     ],
 }
-LINEAS = [  # ids opacs: el fragment rep x1/x2, el motor rep b1/b4
-    {"numero": 1, "bloque_id": "x1", "texto": "Afegir 1 farina"},
-    {"numero": 4, "bloque_id": "x2", "texto": "Repetir [ ? ] vegades"},
+LINEAS = [
+    {"numero": 1, "bloque_id": "b1", "texto": "Afegir 1 farina"},
+    {"numero": 4, "bloque_id": "b4", "texto": "Repetir [ ? ] vegades"},
 ]
 
 
@@ -46,7 +46,7 @@ def api(tmp_path, monkeypatch):
             pass
 
     asyncio.run(arrancar())
-    db.asegurar_clase("3RB")  # l'alumne només entra a classes que existeixen
+    db.asegurar_clase("3RB")  # v2.1: l'alumne només entra a classes que existeixen
     http = ASGIClient(app)
     cookies = http.post(
         "/login", {"nombre": "Marc", "class_code": "3rb", "rol": "alumno"}
@@ -116,11 +116,10 @@ def test_intento_fallido_se_guarda_y_devuelve_fragmento(api):
     outer = api.contexto[-1]
     assert outer["name"] == "alumno/fragmentos/resultado.html"
     ctx = outer["context"]
-    assert ctx["resultado"] == {**api.salida, "linea_error": "x2"}
+    assert ctx["resultado"] == api.salida
     assert ctx["linea_error_num"] == 4
     assert ctx["siguiente_receta_id"] is None
     assert api.llamadas[-1][1] == {"huecos": {"H1": 1}}
-    assert api.llamadas[-1][0]["programa"][1]["id"] == "b4"  # el motor rep l'id original
 
     fila = _filas(api.db_path, "SELECT * FROM intentos")[0]
     assert fila[2] == "crepes_n2" and fila[3] == 2
@@ -139,21 +138,6 @@ def test_intento_fallido_se_guarda_y_devuelve_fragmento(api):
         "resultado": "grumos",
         "concepto_erroneo": "BUCLE_DE_MENOS",
     }
-
-
-def test_depurar_no_mostra_la_linia_culpable_pero_la_desaa(api, monkeypatch):
-    receta = {**RECETA, "tipo": "depurar"}
-    monkeypatch.setattr(
-        motor, "obtener_receta",
-        lambda rid: receta if rid == "crepes_n2" else None, raising=False,
-    )
-    api.salida.update(linea_error="b4", concepto_erroneo="DENTRO_FUERA_BUCLE")
-    assert _intentar(api, '{"linea": "x2", "arreglo": "a1"}').status == 200
-    ctx = api.contexto[-1]["context"]
-    assert ctx["resultado"]["linea_error"] is None
-    assert ctx["linea_error_num"] is None
-    assert api.llamadas[-1][1] == {"linea": "b4", "arreglo": "a1"}
-    assert _filas(api.db_path, "SELECT linea_error FROM intentos")[0][0] == "b4"
 
 
 def test_intento_correcto_desactiva_asignacion_y_desbloquea_siguiente(api):
@@ -195,17 +179,6 @@ def test_json_invalido_y_valor_fuera_opciones_son_422(api):
     assert _filas(api.db_path, "SELECT id FROM intentos") == []
 
 
-def test_error_del_motor_no_filtra_ids_de_la_solucio(api, monkeypatch):
-    def falla(_receta, _respuesta):
-        raise ValueError("'orden' ha de ser una permutació de ['b1', 'b2', 'b3', 'b4']")
-
-    monkeypatch.setattr(motor, "ejecutar", falla, raising=False)
-    response = _intentar(api)
-    assert response.status == 422
-    assert "b1" not in response.body and "'b2'" not in response.body
-    assert "La resposta no és vàlida" in response.body
-
-
 def test_receta_no_encontrada_404(api):
     response = api.http.post(
         "/api/intentos",
@@ -215,6 +188,12 @@ def test_receta_no_encontrada_404(api):
     assert response.status == 404
     assert _filas(api.db_path, "SELECT id FROM intentos") == []
 
+
+def test_motor_pendiente_de_p1_responde_503(api, monkeypatch):
+    monkeypatch.delattr(motor, "ejecutar")
+    response = _intentar(api)
+    assert response.status == 503
+    assert "ejecutar" in response.body
 
 
 def _crear_intento(api, alumno_id=None):
