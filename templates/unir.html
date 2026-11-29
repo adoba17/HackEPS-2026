@@ -1,11 +1,12 @@
 {# Propietari: P3 — unir-se a una classe (alumne amb compte). Variables: cuenta, error, usuario (pot ser null). #}
 {% extends "base.html" %}
+{% block fons %}login{% endblock %}
 {% from "alumno/_dibujos.html" import xef %}
 {% block titulo %}Uneix-te a una classe · Cuina de Codi{% endblock %}
 {% block contenido %}
 <section class="login">
   <div class="login__pissarra pissarra espera__pissarra">
-    <div class="espera__xef">{{ xef() }}</div>
+    <div class="espera__xef">{{ xef("content") }}</div>
     <div>
       <h1 class="pissarra__titol">Hola, {{ cuenta.nombre }}!</h1>
       <p class="pissarra__text">Escriu el codi de classe que projecta el teu professor per entrar a la cuina.</p>

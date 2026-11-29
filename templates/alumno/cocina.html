@@ -4,9 +4,10 @@
    v2.1: blocs de funció i crida, emplatar, condició amb «si no», forats per arrossegar (encaixar). #}
 {% extends "base.html" %}
 {% block titulo %}{{ receta.titulo }} · Nivell {{ receta.nivel }} · Cuina de Codi{% endblock %}
+{% block fons %}cuina_alumne{% endblock %}
 {% block contenido %}
-{% from "alumno/_dibujos.html" import xef, icona_pissarra %}
-{% from "alumno/_plats.html" import escena, NOM_ING as nom_ing %}
+{% from "alumno/_dibujos.html" import xef_cuina, passos_pissarra %}
+{% from "alumno/_plats.html" import escena, NOM_ING as nom_ing, PNG_ING as png_ing %}
 {% from "alumno/_pistes.html" import comptador %}
 {% from "_tutorial.html" import tutorial as tutorial_macro %}
 {% set tipo = receta.tipo %}
@@ -22,7 +23,10 @@
 {% for l in lineas %}{% if l.hueco %}{% set _ = huecos.update({l.bloque_id: l.hueco}) %}{% endif %}{% endfor %}
 
 {% macro icona(b) -%}
-{%- if b.accion == "anadir" -%}{{ emo_ing.get(b.args.ingrediente, "🥣") if b.args else "🥣" }}
+{%- if b.accion == "anadir" -%}
+{%- set nom = b.args.ingrediente if b.args else "" -%}
+{%- set png = img("ingredients/" ~ png_ing[nom] ~ ".png") if img is defined and nom in png_ing else none -%}
+{%- if png -%}<img class="bloc__img" src="{{ png }}" alt="" draggable="false">{%- else -%}{{ emo_ing.get(nom, "🥣") }}{%- endif -%}
 {%- elif b.accion == "repetir" -%}🔁
 {%- elif b.accion == "calentar" -%}🔥
 {%- elif b.accion == "servir" -%}🍽️
@@ -115,23 +119,6 @@
 {% endif %}
 {%- endmacro %}
 
-{# Pissarra: ingredients i accions que calen. A ordenar, sense ordre (l'ordre és la solució). #}
-{% set pz = namespace(ing=[], acc=[], vistes=[], sal=false) %}
-{% for l in lineas %}
-  {% set b = bloques.get(l.bloque_id) %}
-  {% if b and b.accion == "anadir" and b.args.ingrediente is string and not b.args.ingrediente.startswith("@") %}
-    {% set ing = b.args.ingrediente %}
-    {% if ing == "sal" %}{% set pz.sal = true %}
-    {% elif nom_ing.get(ing, ing) not in pz.ing %}{% set pz.ing = pz.ing + [nom_ing.get(ing, ing)] %}{% endif %}
-  {% elif b and b.accion in ("remover", "calentar", "servir", "si") and b.accion not in pz.vistes %}
-    {% set pz.vistes = pz.vistes + [b.accion] %}
-    {% if b.accion == "remover" %}{% set pz.acc = pz.acc + [("bowl", "Batre" if b.texto == "Batre" else "Remenar")] %}
-    {% elif b.accion == "calentar" %}{% set pz.acc = pz.acc + [("pan", "Escalfar")] %}
-    {% elif b.accion == "si" %}{% set pz.acc = pz.acc + [("choice", "Triar segons el client")] %}
-    {% else %}{% set pz.acc = pz.acc + [("glass" if receta.id.startswith("batuts") else "plate", "Servir")] %}{% endif %}
-  {% endif %}
-{% endfor %}
-
 {# Valor triat al forat, visible a la recepta i al Python (CSS :has, sense JS). #}
 {% if tipo == "completar" %}
 <style>
@@ -180,11 +167,7 @@
           <span class="insignia insignia--{{ tipo }}">{{ insignies.get(tipo, tipo) }}</span>
         </div>
         <p class="pissarra__subtitol">{{ "Què necessites (sense ordre)" if tipo == "ordenar" else "La recepta en dibuixos" }}</p>
-        <ul class="pissarra__passos">
-          {% if pz.ing %}<li class="guixada">{{ icona_pissarra("ingr") }}<span>{{ pz.ing | join(", ") }}</span></li>{% endif %}
-          {% if pz.sal %}<li class="guixada">{{ icona_pissarra("salt") }}<span>Sal</span></li>{% endif %}
-          {% for ic, cap in pz.acc %}<li class="guixada">{{ icona_pissarra(ic) }}<span>{{ cap }}</span></li>{% endfor %}
-        </ul>
+        {{ passos_pissarra(receta, lineas, bloques, nom_ing) }}
         {% if receta.clientes %}
         <p class="pissarra__clients">👥 {% for c in receta.clientes %}{{ c.nom }} vol {{ nom_ing.get(c.vol, c.vol) }}{{ " · " if not loop.last }}{% endfor %}</p>
         {% endif %}
@@ -202,7 +185,7 @@
       </div>
 
       <div class="estacio">
-        <div class="estacio__xef">{{ xef() }}</div>
+        <div class="estacio__xef">{{ xef_cuina() }}</div>
         <div id="olla" class="estacio__olla">
           {{ escena(receta.plato or "generic", "vacia", none, "A punt per cuinar") }}
           <p class="estacio__etiqueta">A punt per cuinar</p>

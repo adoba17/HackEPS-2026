@@ -1,13 +1,14 @@
 {# Propietari: P3 — inici de l'alumne. Variables: usuario, comandas (§5.7), especiales, lecciones,
    altres_lecciones, polling, tutorial (bool). #}
 {% extends "base.html" %}
+{% block fons %}cuina_alumne{% endblock %}
 {% from "alumno/_dibujos.html" import xef %}
 {% from "_tutorial.html" import tutorial as tutorial_macro %}
 {% block titulo %}Les meves comandes · Cuina de Codi{% endblock %}
 {% block contenido %}
 <section class="inici">
   <div class="inici__salutacio pissarra">
-    <div class="inici__xef">{{ xef() }}</div>
+    <div class="inici__xef">{{ xef("content") }}</div>
     <div>
       <h1 class="pissarra__titol">Hola, {{ usuario.nombre }}!</h1>
       <p class="pissarra__text">

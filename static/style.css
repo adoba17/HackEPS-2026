@@ -225,7 +225,7 @@ a.nivell:hover { border-color: var(--navy); }
   .cocina__graella, .login { grid-template-columns: 1fr; }
   .columna--programa { grid-column: span 1; }
 }
-.columna--xef { overflow: hidden; }
+.columna--xef { overflow: hidden; align-self: start; }
 
 /* Pissarra */
 .pissarra__cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -235,7 +235,7 @@ a.nivell:hover { border-color: var(--navy); }
 .insignia--ordenar { background: #bfe6cf; }
 .pissarra__passos { list-style: none; display: flex; gap: 4px; margin: 6px 0; }
 .guixada { flex: 1; text-align: center; background: rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 3px 2px; font-size: 14.5px; line-height: 1.1; }
-.guix { width: 100%; height: 46px; display: block; }
+.guix { width: 100%; height: 46px; display: block; object-fit: contain; }
 .pissarra__objectiu { font-size: 17px; line-height: 1.25; text-align: center; border-top: 2px dashed rgba(246, 243, 234, 0.3); padding-top: 6px; }
 
 /* Bombolla del xef (la cua apunta cap al xef, a sota) */
@@ -263,19 +263,35 @@ a.nivell:hover { border-color: var(--navy); }
 .narracio__final--be { background: #e1f5ea; }
 .narracio__final--malament { background: #fff3dc; animation: apareix 0.3s ease-out var(--fi, 0s) forwards, shakeError 0.42s ease-in-out var(--fi, 0s); }
 
-/* Estació: el xef al costat de l'olla, sobre el taulell */
-.estacio { display: flex; align-items: flex-end; gap: 6px; min-height: 200px; }
-.estacio__xef { width: 36%; max-width: 140px; flex: none; position: relative; z-index: 1; }
-.estacio__xef .xef { width: 100%; height: auto; display: block; animation: floatSlow 3s ease-in-out infinite; }
-.estacio__olla { flex: 1; min-width: 0; text-align: center; position: relative; z-index: 1; }
-.estacio__olla .olla { width: 100%; max-height: 170px; height: auto; display: block; }
+/* Estació: el xef i l'estri o el plat de costat, amb la mateixa alçada i la mateixa base.
+   Les etiquetes i la taula de variables pengen a sota del plat sense moure el xef. */
+.estacio {
+  --escena-h: 156px;
+  display: grid; grid-template-columns: minmax(0, calc(var(--escena-h) * 0.75)) minmax(0, 1fr); gap: 6px; align-items: start;
+  margin: 0 -16px; padding: 0 12px; border-bottom: 3px solid #9ab4c2;
+  background: linear-gradient(180deg, transparent calc(var(--escena-h) - 14px), #c9dbe4 calc(var(--escena-h) - 14px), #b8cdd8 var(--escena-h), transparent var(--escena-h));
+}
+.estacio__xef { position: relative; z-index: 1; }
+.estacio__xef .xef { width: 100%; height: var(--escena-h); display: grid; object-fit: contain; object-position: bottom; animation: floatSlow 3s ease-in-out infinite; }
+.estacio__xef img.xef { display: block; }
+.estacio__xef .xef-capa { width: 100%; height: var(--escena-h); min-height: 0; object-fit: contain; object-position: bottom; }
+.estacio__olla { min-width: 0; text-align: center; position: relative; z-index: 1; }
+.estacio__olla .olla { width: 100%; height: var(--escena-h); display: block; }
 .estacio__taulell { display: none; }
-.estacio { background: linear-gradient(180deg, transparent calc(100% - 22px), #c9dbe4 calc(100% - 22px), #b8cdd8 100%); margin: 0 -16px; padding: 0 16px; border-bottom: 3px solid #9ab4c2; }
 .estacio__etiqueta {
   display: inline-block; background: #fff; border: 2px solid #c6dbe4; border-radius: 999px;
   padding: 2px 14px; font-family: var(--font-titol); font-weight: 800; font-size: 14px;
-  box-shadow: 0 2px 0 #c6dbe4; margin-bottom: 26px;
+  box-shadow: 0 2px 0 #c6dbe4; margin: 4px 0 8px;
 }
+@media (max-width: 420px) { .estacio { --escena-h: 124px; } }
+
+/* El que hi ha al plat, en filera sota el dibuix */
+.al-plat { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: 12px; font-weight: 700; }
+.al-plat__llista { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.al-plat__llista li { display: flex; flex-direction: column; align-items: center; min-width: 46px; background: #fff; border: 1px solid #c6dbe4; border-radius: 8px; padding: 2px 4px; line-height: 1.2; }
+.al-plat__llista img { width: 28px; height: 28px; object-fit: contain; }
+.al-plat__emoji { font-size: 20px; line-height: 28px; }
+
 .xef__boca--preocupat { opacity: 0; }
 
 /* Frames: tots a la mateixa cel·la; cadascun és visible de --i a --i+1 (l'últim es queda) */
@@ -456,8 +472,8 @@ svg.plat .pl-vapor--3 { animation-delay: 1s !important; }
 svg.plat .pl-plat--pale { opacity: 0.5; }
 svg.plat .pl-estrelles { transform-origin: center; animation: floatSlow 1.4s ease-in-out infinite; }
 svg.plat text { font-family: var(--font-titol); }
-svg.olla--perfecto, svg.olla--grumos, svg.olla--aguado, svg.olla--salado, svg.olla--crudo, svg.olla--incompleto, svg.olla--equivocado { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
-svg.olla--grumos, svg.olla--salado, svg.olla--crudo, svg.olla--aguado, svg.olla--incompleto, svg.olla--equivocado { animation: shakeError 0.42s ease-in-out; }
+svg.olla--perfecto, svg.olla--grumos, svg.olla--aguado, svg.olla--salado, svg.olla--crudo, svg.olla--incompleto, svg.olla--equivocado, svg.olla--cremat { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+svg.olla--grumos, svg.olla--salado, svg.olla--crudo, svg.olla--aguado, svg.olla--incompleto, svg.olla--equivocado, svg.olla--cremat { animation: shakeError 0.42s ease-in-out; }
 
 /* === Dashboard (P4) === */
 /* Paleta de la maqueta del professor (fusta i paper), només per al rol professor. */
@@ -755,3 +771,26 @@ details.idea summary { cursor: pointer; font-weight: 800; }
 .adaptada__receptes { padding-left: 20px; display: flex; flex-direction: column; gap: 10px; margin: 8px 0; }
 .adaptada__programa { font-family: var(--font-codi); font-size: 12.5px; background: var(--t1, #fceccb); border-radius: 8px; padding: 6px 8px; overflow-x: auto; margin: 4px 0; }
 .adaptada__pistes summary { cursor: pointer; font-weight: 700; font-size: 13px; }
+
+/* === Imatges de static/img (només s'apliquen si el fitxer existeix) === */
+.marca__logo { width: 48px; height: 48px; object-fit: contain; }
+body.amb-fons { background-image: var(--fons); background-size: cover; background-position: center bottom; background-repeat: no-repeat; background-attachment: fixed; }
+body.amb-fons--patro_rajoles { background-size: 256px 256px; background-repeat: repeat; }
+img.xef { object-fit: contain; }
+.xef-capes { display: grid; }
+.xef-capa { grid-area: 1 / 1; width: 100%; height: auto; }
+.xef-capa--cuina, .xef-capa--celebra, .xef-capa--preocupat { opacity: 0; }
+.bloc__img { width: 30px; height: 30px; object-fit: contain; display: block; }
+
+/* Galeria de desenvolupament (/dev/galeria) */
+.galeria { --escena-h: 156px; display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.galeria figure { width: 220px; background: var(--cream); border: 2px solid #c6dbe4; border-radius: 10px; padding: 6px; text-align: center; }
+.galeria .olla { width: 100%; height: var(--escena-h); display: block; }
+.galeria figcaption { font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+.galeria figure.galeria__svg { border-color: var(--red); }
+.galeria-bloc { background: rgba(255, 254, 249, 0.92); border-radius: 12px; padding: 10px 14px; }
+.galeria-pissarra { max-width: 380px; }
+.galeria-guixos { flex-wrap: wrap; }
+.galeria-guixos .guixada { flex: 0 0 150px; }
+/* Els PNG de guix tenen el traç prim i marge: una mica més grans i amb més guix. */
+img.guix { height: 58px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }

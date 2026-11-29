@@ -9,7 +9,7 @@
     {% for p in passos %}
     <section class="tutorial__pas tutorial__pas--{{ loop.index }}">
       <div class="tutorial__cap">
-        <div class="tutorial__xef">{{ xef() }}</div>
+        <div class="tutorial__xef">{{ xef("explica") }}</div>
         <div>
           <p class="tutorial__compte">{{ loop.index }} de {{ loop.length }}</p>
           <h2 class="tutorial__titol"><span aria-hidden="true">{{ p.icona }}</span> {{ p.titol }}</h2>

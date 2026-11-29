@@ -1,6 +1,7 @@
 {# Propietari: P4 — "Les meves classes" (v2.1, Secció 5.8).
    Variables: usuario, clases (db.clases_de_profesor), actual (codi obert o null), error. #}
 {% extends "base.html" %}
+{% block fons %}dashboard_professor{% endblock %}
 {% from "profesor/_comu.html" import caselles_llicons %}
 {% from "_tutorial.html" import tutorial as tutorial_macro %}
 {% block titulo %}Les meves classes · Cuina de Codi{% if tutorial %}

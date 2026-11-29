@@ -2,13 +2,14 @@
    Variables: usuario, clase, estado, companys (noms dels alumnes units), acertadas (nivells superats).
    Surt de la sala per SSE (clase_iniciada, app.js); com a pla B, la pàgina es recarrega cada 8 s. #}
 {% extends "base.html" %}
+{% block fons %}sala_espera{% endblock %}
 {% from "alumno/_dibujos.html" import xef %}
 {% block titulo %}{{ "Sala d'espera" if estado == "preparada" else "Classe acabada" }} · Cuina de Codi{% endblock %}
 {% block cap %}{% if estado == "preparada" %}<meta http-equiv="refresh" content="8">{% endif %}{% endblock %}
 {% block contenido %}
 <section class="espera espera--{{ estado }}">
   <div class="espera__pissarra pissarra">
-    <div class="espera__xef">{{ xef() }}</div>
+    <div class="espera__xef">{{ xef("pensa" if estado == "preparada" else "celebra") }}</div>
     <div>
       {% if estado == "preparada" %}
       <h1 class="pissarra__titol">Ja ets a la cuina, {{ usuario.nombre }}!</h1>

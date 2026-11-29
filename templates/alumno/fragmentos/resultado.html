@@ -6,7 +6,7 @@
    (--pas = 0.6s; 0.3s amb la velocitat 2x). A més de #resultado, actualitza amb
    hx-swap-oob: #olla (l'olla pas a pas), #pista (el xef explica cada pas),
    #comptador (botó de pistes) i #python-real (Python en encertar). #}
-{% from "alumno/_plats.html" import escena, NOM_ING %}
+{% from "alumno/_plats.html" import escena, al_plat, NOM_ING %}
 {% from "alumno/_pistes.html" import comptador %}
 {% set frames = resultado.frames %}
 {% set n = frames | length %}
@@ -42,6 +42,7 @@
   @keyframes error{{ k }} { 0% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } 100% { transform: translateX(0); background-color: var(--red-light); box-shadow: 0 0 0 4px var(--red), 0 0 14px 4px rgba(214, 58, 47, 0.6); } }
   @keyframes mostra{{ k }} { to { opacity: 1; } }
   @keyframes amaga{{ k }} { to { opacity: 0; } }
+  @keyframes cuina{{ k }} { 0%, 100% { opacity: 1; } }
   {% for id, a in anims.items() %}
   .cocina [data-bloque-id="{{ id }}"] > .pas { animation: {{ a }}; }
   {% endfor %}
@@ -53,6 +54,10 @@
   .cocina .xef__boca--content { animation: amaga{{ k }} 0.1s {{ fi }} forwards; }
   .cocina .xef__boca--preocupat { animation: mostra{{ k }} 0.1s {{ fi }} forwards; }
   {% endif %}
+  {# El mateix amb les capes PNG del xef: cuina mentre dura l'animació i després celebra o es preocupa. #}
+  .cocina .xef-capa--normal { animation: amaga{{ k }} 0.1s forwards; }
+  .cocina .xef-capa--cuina { animation: cuina{{ k }} {{ fi }} linear; }
+  .cocina .xef-capa--{{ "celebra" if resultado.ok else "preocupat" }} { animation: mostra{{ k }} 0.1s {{ fi }} forwards; }
 </style>
 
 {# #resultado: el plat final i què fer ara (apareix en acabar l'animació) #}
@@ -106,7 +111,8 @@
   <ol class="frames">
     {% for f in frames %}
     <li class="frame olla--{{ f.olla }}" style="--i: {{ loop.index0 }}">
-      {{ escena(plato, f.olla, f.estado.ing, noms.get(f.olla, f.olla)) }}
+      {{ escena(plato, f.olla, f.estado.ing, noms.get(f.olla, f.olla), f.estado.get("platos")) }}
+      {{ al_plat(f.estado.ing) }}
       <p class="estacio__etiqueta">{% if loop.last %}{{ noms.get(resultado.resultado, resultado.resultado) }}{% else %}Pas {{ loop.index }}{% if f.iteracion %} · volta {{ f.iteracion }}{% endif %}{% endif %}</p>
     </li>
     {% else %}
