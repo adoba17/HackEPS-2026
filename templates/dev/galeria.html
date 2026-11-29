@@ -1,0 +1,48 @@
+{# Galeria de desenvolupament (DEBUG=1). Vora vermella = dibuix SVG (no hi ha PNG que hi correspongui). #}
+{% extends "base.html" %}
+{% block titulo %}Galeria · Cuina de Codi{% endblock %}
+{% block contenido %}
+{% from "alumno/_plats.html" import escena, al_plat, NOM_ING %}
+{% from "alumno/_dibujos.html" import passos_pissarra, GUIX_PNG %}
+<div class="galeria-bloc">
+  <h1>Galeria de dibuixos</h1>
+  <p>Vora vermella: no hi ha PNG propi d'aquell plat. «cremat» no el dona el motor: és només per veure plat_fallit. «surt al motor» marca els estats que es poden obtenir de debò amb aquell plat.</p>
+  <p>{% for r in receptes %}<a href="#{{ r.id }}">{{ r.id }}</a>{{ " · " if not loop.last }}{% endfor %}</p>
+</div>
+<section class="galeria-bloc" id="guixos">
+  <h2>Icones de la pissarra (static/img/pissarra)</h2>
+  <ul class="pissarra pissarra__passos galeria-guixos">
+    {% for nom in guixos %}
+    <li class="guixada"><img class="guix" src="{{ img('pissarra/' ~ nom ~ '.png') }}" alt=""><span>{{ nom }}.png{% if nom not in GUIX_PNG.values() %} · cap pas la fa servir{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% for r in receptes %}
+<section class="galeria-bloc" id="{{ r.id }}">
+  <h2>{{ r.titulo }} · {{ r.id }} · plat «{{ r.plato }}»</h2>
+  <div class="pissarra galeria-pissarra">{{ passos_pissarra(r.receta, r.lineas, r.bloques, NOM_ING) }}</div>
+  <h3>Abans de cuinar i mentre cuina</h3>
+  <div class="galeria">
+    {% for estado, ing, fitxer in r.proces %}
+    <figure class="{{ '' if fitxer else 'galeria__svg' }}">
+      {{ escena(r.plato, estado, ing) }}
+      {{ al_plat(ing) }}
+      <figcaption>{{ estado }} · {{ fitxer or "SVG" }}</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% for p in r.plats %}
+  <h3>{{ p.png or "sense PNG propi (plat_fallit als errors, SVG si és perfecte)" }} · amb {{ p.posats | join(", ") or "res" }}{% if p.emplatat %} · emplatat {{ p.emplatat }}{% endif %}</h3>
+  <div class="galeria">
+    {% for estado in finals %}
+    <figure class="{{ '' if p.png else 'galeria__svg' }}">
+      {{ escena(r.plato, estado, p.ing, none, p.platos) }}
+      {{ al_plat(p.ing) }}
+      <figcaption>{{ estado }}{% if estado in p.estats %} · surt al motor{% endif %}</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</section>
+{% endfor %}
+{% endblock %}
