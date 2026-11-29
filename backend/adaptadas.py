@@ -1,4 +1,4 @@
-# Propietari: P2 — classes adaptades desades a la BD (v2.1, SPEC §5.9).
+# Propietari: P2 — classes adaptades desades a la BD (SPEC §5.9).
 """Proposta → revisió del professor → acceptada (es converteix en comandes especials).
 
 Les receptes viuen a clases_adaptadas.datos i s'exposen al motor amb un

@@ -1,4 +1,4 @@
-"""Tests d'integració v2.1 (SPEC §5.9): comptes, lliçons del dia, lliçons noves de punta a punta,
+"""Tests d'integració (SPEC §5.9): comptes, lliçons del dia, lliçons noves de punta a punta,
 resum de final de classe, classes adaptades (IA amb pla B), tutorial i veu.
 
 BD temporal, motor real, IA desactivada (o substituïda) i bus capturat.
@@ -16,6 +16,7 @@ import pytest
 from asgi_client import ASGIClient
 
 from backend import adaptadas, ai, bus, cuentas, db, routes_extra
+from backend.ids_publicos import mapa_ids, visible
 from backend.main import app
 from core import motor
 
@@ -26,7 +27,7 @@ PROHIBIDES_HTML = ("reglas", "prohibidas", "correcto", "programa_corregido", "li
 @pytest.fixture
 def entorn(tmp_path, monkeypatch):
     monkeypatch.setenv("CUINA_DB_PATH", str(tmp_path / "cuina.db"))
-    monkeypatch.delenv("CUINA_LOGIN_DEMO", raising=False)  # v2.1: només comptes
+    monkeypatch.delenv("CUINA_LOGIN_DEMO", raising=False)  # només comptes
     monkeypatch.setattr(ai, "_cliente", lambda: None)
     ai._CACHE_INFORME.clear()
     eventos = []
@@ -178,7 +179,9 @@ def test_professor_tria_llicons_i_tots_les_fan(entorn):
         r = http.get(f"/alumno/cocina/{receta_id}", cookies=alumne)
         assert r.status == 200, receta_id
         _sense_fugues(r.body)
-        r = _cuinar(http, alumne, receta_id, respuesta)
+        # La resposta es fa amb els ids opacs que aquest alumne veu a la pantalla.
+        mapa = mapa_ids(motor.obtener_receta(receta_id), int(alumne["user_id"]))
+        r = _cuinar(http, alumne, receta_id, visible(respuesta, mapa))
         assert "olla--perfecto" in r.body, receta_id
         seguent = motor.siguiente_receta(receta_id)
         if seguent:
@@ -219,7 +222,7 @@ def test_cuina_dels_tipus_nous(entorn):
     assert "olla--equivocado" in r.body and "Per a Anna:" in r.body and "Plat equivocat" in r.body
     # Arrossegar amb error
     r = _cuinar(http, alumne, "entrepa_n2", {"encaixar": {"H1": "p5", "H2": "p2", "H3": "p3"}})
-    assert "olla--equivocado" in r.body and '[data-bloque-id="p5"] > .pas' in r.body
+    assert "olla--equivocado" in r.body and '[data-bloque-id="y4"] > .pas' in r.body
     # Respostes invàlides
     r = http.post("/api/intentos", {"receta_id": "entrepa_n2", "segundos": "1",
                                     "respuesta_json": json.dumps({"encaixar": {"H1": "p1"}})}, cookies=alumne)

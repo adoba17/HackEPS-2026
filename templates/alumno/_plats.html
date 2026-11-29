@@ -1,0 +1,111 @@
+{# Plat i estat de la cuina. El dibuix és SVG; les imatges de static/img són opcionals.
+   Només es mostra el que l'alumne ha posat (frame.estado.ing): mai la recepta esperada. #}
+
+{% set NOM_ING = {
+  "harina": "farina", "huevo": "ous", "leche": "llet", "fruta": "fruita",
+  "maduixa": "maduixa", "pa": "pa", "tomaquet": "tomàquet", "oli": "oli",
+  "formatge": "formatge", "pasta": "pasta", "sal": "sal", "sucre": "sucre",
+  "massa": "massa"
+} %}
+{% set PNG_ING = {
+  "harina": "farina.png", "huevo": "ous.png", "leche": "llet.png",
+  "fruta": "maduixa.png", "maduixa": "maduixa.png", "pa": "pa.png",
+  "tomaquet": "tomaquet.png", "oli": "oli.png", "formatge": "formatge.png",
+  "pasta": "pasta.png", "sal": "sal.png", "sucre": "sucre.png", "massa": "farina.png"
+} %}
+{% set EMOJI_ING = {
+  "harina": "🌾", "huevo": "🥚", "leche": "🥛", "fruta": "🍓",
+  "maduixa": "🍓", "pa": "🍞", "tomaquet": "🍅", "oli": "🫒",
+  "formatge": "🧀", "pasta": "🍝", "sal": "🧂", "sucre": "🍬", "massa": "🥣"
+} %}
+{% set COLOR_ING = {
+  "harina": "#f5efe0", "huevo": "#f7c948", "leche": "#ffffff", "fruta": "#e2556b",
+  "maduixa": "#e2556b", "pa": "#d6a45f", "tomaquet": "#d63a2f", "oli": "#a3c34a",
+  "formatge": "#f2bb3a", "pasta": "#e8c879", "sal": "#e2e8f0", "sucre": "#f8fafc", "massa": "#efe2c0"
+} %}
+{% set PROCESS = ["vacia", "ingredientes", "mezclando", "cocinando"] %}
+{% set FINALS = ["perfecto", "grumos", "aguado", "salado", "crudo", "incompleto", "equivocado", "cremat"] %}
+{% set PNG_ESTAT = {"aguado": "aigualit", "perfecto": "perfecte", "equivocado": "equivocat"} %}
+
+
+{% macro escena(plato, estado, ing=none, etiqueta="", platos=none) -%}
+{% set estat = estado or "vacia" %}
+{% set ingredients = (ing or {}).items() | list %}
+{% set plat = plato or "generic" %}
+<svg class="olla olla--{{ estat }} plat plat--{{ plat }}" data-plato="{{ plat }}" viewBox="0 0 220 150" role="img" aria-label="{{ etiqueta or estat }}">
+  <ellipse cx="110" cy="133" rx="78" ry="10" fill="#94a9b5" opacity="0.35"/>
+
+  {% if estat in PROCESS %}
+  {# Bol o paella segons l'estat: només els ingredients que ja hi ha al plat. #}
+  <path d="M42 62h136q-10 56-68 56T42 62z" fill="#f8fafc" stroke="#142b42" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="110" cy="62" rx="68" ry="15" fill="#e2e8f0" stroke="#142b42" stroke-width="4"/>
+  {% set posicio = namespace(i=0) %}
+  {% for clau, quantitat in ingredients if quantitat and quantitat > 0 and not clau.startswith("@") %}
+  {% for copia in range(quantitat if quantitat < 7 else 6) %}
+  <circle cx="{{ 72 + ((posicio.i * 3 + loop.index0) % 5) * 23 }}" cy="{{ 60 + ((posicio.i + loop.index0) % 2) * 8 }}" r="7" fill="{{ COLOR_ING.get(clau, "#cbd5e1") }}" stroke="#142b42" stroke-width="1.5"/>
+  {% set posicio.i = posicio.i + 1 %}
+  {% endfor %}
+  {% endfor %}
+  {% if estat == "mezclando" %}
+  <path class="pl-cullera" d="M152 18l-22 64" stroke="#8b5a2b" stroke-width="6" stroke-linecap="round"/>
+  <path class="pl-gir" d="M118 76q-18 14 8 22t12-20" fill="none" stroke="#f8fafc" stroke-width="3"/>
+  {% elif estat == "cocinando" %}
+  <g class="pl-flama" fill="#ef7d32"><path d="M110 122q-14-18 0-34 2 12 12 16-6 10 0 18z"/><path d="M80 124q-10-12 0-24 2 9 8 12-4 7 0 12z"/></g>
+  <g class="pl-vapor" fill="none" stroke="#94a9b5" stroke-width="3" stroke-linecap="round">
+    <path d="M88 42q-8-10 0-20"/><path class="pl-vapor--2" d="M110 38q-8-10 0-20"/><path class="pl-vapor--3" d="M132 42q-8-10 0-20"/>
+  </g>
+  {% endif %}
+  {% else %}
+  {# Estat final: el plat acabat i una marca que descriu el resultat, no la solució. #}
+  <ellipse cx="110" cy="100" rx="72" ry="34" fill="#ffffff" stroke="#142b42" stroke-width="4"/>
+  <ellipse cx="110" cy="98" rx="56" ry="24" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+  {% if estat == "perfecto" %}
+  <ellipse cx="110" cy="96" rx="38" ry="17" fill="#e8c879" stroke="#8b5a2b" stroke-width="2"/>
+  <g class="pl-estrelles" fill="#f5b800"><path d="M110 33l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z"/></g>
+  {% elif estat == "grumos" %}
+  {% for x in [88, 105, 122, 137] %}<circle cx="{{ x }}" cy="{{ 92 + (loop.index0 % 2) * 12 }}" r="6" fill="#a9764a"/>{% endfor %}
+  {% elif estat == "aguado" %}
+  <g fill="none" stroke="#7fb6d6" stroke-width="3" stroke-linecap="round"><path d="M80 94q12-8 24 0t24 0"/><path d="M84 108q12-8 24 0t24 0"/></g>
+  {% elif estat == "salado" %}
+  {% for x in [86, 102, 118, 134] %}<rect x="{{ x }}" y="{{ 90 + (loop.index0 % 2) * 10 }}" width="7" height="7" rx="1" fill="#ffffff" stroke="#94a9b5" stroke-width="1"/>{% endfor %}
+  {% elif estat == "crudo" %}
+  <ellipse class="pl-plat--pale" cx="110" cy="96" rx="38" ry="17" fill="#e8c879"/>
+  {% elif estat == "incompleto" %}
+  <path d="M110 78a38 17 0 0 0 0 34" fill="none" stroke="#94a9b5" stroke-width="8" stroke-linecap="round"/>
+  {% elif estat == "equivocado" %}
+  <path d="M96 86l28 24M124 86l-28 24" stroke="#d63a2f" stroke-width="7" stroke-linecap="round"/>
+  {% elif estat == "cremat" %}
+  <ellipse cx="110" cy="96" rx="38" ry="17" fill="#4a3428"/>
+  <path class="pl-flama" d="M110 66q-12-16 0-30 2 12 10 15-5 9 0 15z" fill="#ef7d32"/>
+  {% endif %}
+  {% set capa = PNG_ESTAT.get(estat, estat) %}
+  {% set imatge_estat = img("estats/" ~ capa ~ ".png") if img is defined else none %}
+  {% if imatge_estat %}<image class="pl-capa pl-capa--{{ estat }}" href="{{ imatge_estat }}" x="0" y="0" width="220" height="150"/>{% endif %}
+  {% if estat != "perfecto" %}
+  {% set imatge_fallida = img("plats/plat_fallit.png") if img is defined else none %}
+  {% if imatge_fallida %}<image class="pl-imatge" href="{{ imatge_fallida }}" x="58" y="52" width="104" height="80"/>{% endif %}
+  {% endif %}
+  {% endif %}
+</svg>
+{%- endmacro %}
+
+
+{% macro al_plat(ing=none) -%}
+{% set presents = [] %}
+{% for clau, quantitat in (ing or {}).items() if quantitat and quantitat > 0 and not clau.startswith("@") %}
+{% set _ = presents.append((NOM_ING.get(clau, clau), clau, quantitat)) %}
+{% endfor %}
+{% if presents %}
+<div class="al-plat">
+  <ul class="al-plat__llista">
+    {% for nom, clau, quantitat in presents|sort %}
+    <li>
+      {% set png = img("ingredients/" ~ PNG_ING[clau]) if img is defined and clau in PNG_ING else none %}
+      {% if png %}<img src="{{ png }}" alt="">{% else %}<span class="al-plat__emoji">{{ EMOJI_ING.get(clau, "🍽️") }}</span>{% endif %}
+      <span>{{ nom }}{% if quantitat > 1 %} ×{{ quantitat }}{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{%- endmacro %}

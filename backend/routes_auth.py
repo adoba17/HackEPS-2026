@@ -1,7 +1,7 @@
 # Propietari: P2 — Rutes d'autenticació i cookies (Secció 5.5, 5.7, 5.8 i 5.9).
 """GET /, POST /login, registre, unir-se a una classe i /logout.
 
-v2.1 (Secció 5.9): s'entra amb un compte (usuari + contrasenya); el rol és el del
+S'entra amb un compte (usuari + contrasenya; Secció 5.9); el rol és el del
 compte i es tria només en registrar-se. L'entrada antiga (nom + rol, sense
 contrasenya) només funciona en mode demo (CUINA_LOGIN_DEMO=1: tests i assajos).
 Les cookies no estan signades (seguretat de demo).
@@ -149,7 +149,7 @@ def login(
     rol: str = Form(""),
     avatar: str = Form(""),
 ):
-    """Entrada amb compte. Mode demo (CUINA_LOGIN_DEMO=1): també amb nom + rol, com a la v2."""
+    """Entrada amb compte. Mode demo (CUINA_LOGIN_DEMO=1): també amb nom + rol."""
     clase_net = db.normalizar_class_code(class_code)
     datos = {"usuario": usuario, "class_code": class_code}
     if rol and modo_demo() and not usuario:

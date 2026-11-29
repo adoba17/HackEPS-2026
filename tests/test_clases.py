@@ -1,4 +1,4 @@
-"""Tests del sistema de classes (v2.1, SPEC §5.8): crear, sala d'espera, iniciar, acabar.
+"""Tests del sistema de classes (SPEC §5.8): crear, sala d'espera, iniciar, acabar.
 
 BD temporal, cap mock de rutes ni de plantilles. Els events SSE es capturen
 substituint bus.publicar.

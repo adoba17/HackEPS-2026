@@ -1,7 +1,7 @@
 {# Propietari: P3 — fragment de POST /api/intentos (destinació #resultado).
    Variables: intento_id, resultado (sortida de ejecutar), linea_error_num, siguiente_receta_id,
-   plato (v2.2: el plat de la recepta, per dibuixar cada frame), prediccion (v2.3: valor de PREDICCIONES o None),
-   resum_leccion (v2.3: {frase, exemple} de la lliçó, només si ok; o None).
+   plato (el plat de la recepta, per dibuixar cada frame), prediccion (valor de PREDICCIONES o None),
+   resum_leccion ({frase, exemple} de la lliçó, només si ok; o None).
    L'animació és només CSS amb els frames del servidor: el frame i apareix a i * --pas
    (--pas = 0.6s; 0.3s amb la velocitat 2x). A més de #resultado, actualitza amb
    hx-swap-oob: #olla (l'olla pas a pas), #pista (el xef explica cada pas),
@@ -82,7 +82,7 @@
       {% endfor %}
     </ul>
     {% endif %}
-    {# v2.3: la predicció de l'alumne (opcional) comparada amb el que ha passat. La frase fa pensar, no diu com arreglar-ho. #}
+    {# La predicció de l'alumne (opcional) comparada amb el que ha passat. La frase fa pensar, no diu com arreglar-ho. #}
     {% if prediccion %}
     {% set predit = {"perfecto": "que sortiria bé", "grumos": "amb grums", "aguado": "aigualit", "salado": "salat", "crudo": "cru"} %}
     {% set encert = prediccion == resultado.resultado %}

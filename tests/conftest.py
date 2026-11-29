@@ -1,6 +1,6 @@
 """Configuració comuna dels tests.
 
-- CUINA_LOGIN_DEMO=1: els tests anteriors a v2.1 entren amb nom + rol (mode demo).
+- CUINA_LOGIN_DEMO=1: els tests que no proven comptes entren amb nom + rol (mode demo).
   Els tests de comptes (test_cuentas.py) ho desactiven.
 - Mai es fa servir cap clau real d'IA ni de veu durant els tests.
 """

@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 Operador = Literal["<", "<=", ">", ">=", "==", "!="]
 Accion = Literal[
     "anadir", "remover", "calentar", "repetir", "servir",
-    # v2.1 (lliçons noves): funcions amb paràmetres, condicions i forats per arrossegar.
+    # Lliçons: funcions amb paràmetres, condicions i forats per arrossegar.
     "funcion", "llamar", "emplatar", "si", "hueco",
 ]
 

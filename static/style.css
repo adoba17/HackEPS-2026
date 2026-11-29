@@ -1,5 +1,5 @@
 /* Propietari: P3 (base) · P4 afegeix les seves seccions al final */
-/* Disseny adaptat de docs/Cuina_de_Codi_v3_Pro.html. Fonts del sistema (sense CDNs). */
+/* Fulla d'estils pròpia: interfície de la cuina i tauler del professor, sense CDNs. */
 
 :root {
   --bg-tile-1: #e4f1f6;
@@ -337,7 +337,7 @@ button.pistes__cercle:hover { transform: translateY(-2px); }
 .resultat__concepte { font-weight: 700; line-height: 1.4; }
 .resultat__ajuda { font-size: 14px; color: #5b6f7c; font-weight: 600; }
 
-/* v2.3: targeta del concepte de la lliçó (abans de començar) i resum fora de la cuina (en encertar) */
+/* Targeta del concepte de la lliçó (abans de començar) i resum fora de la cuina (en encertar) */
 .concepte { background: #fff; border: 3px solid var(--navy); border-radius: 16px; padding: 10px 14px; box-shadow: 0 4px 0 #c2d9e3; }
 .concepte__titol { font-family: var(--font-titol); font-weight: 800; font-size: 17px; cursor: pointer; }
 .concepte[open] .concepte__titol { margin-bottom: 6px; }
@@ -347,7 +347,7 @@ button.pistes__cercle:hover { transform: translateY(-2px); }
 .concepte-fora { margin: 6px 0; }
 .concepte-fora__frase { font-weight: 700; line-height: 1.4; }
 
-/* v2.3: predicció opcional abans de cuinar i què ha passat amb ella */
+/* Predicció opcional abans de cuinar i què ha passat amb ella */
 .prediccio { border: 2px dashed #c6dbe4; border-radius: 12px; padding: 8px 10px; margin: 0 0 10px; }
 .prediccio__titol { font-family: var(--font-titol); font-weight: 800; font-size: 15px; padding: 0 4px; }
 .prediccio__opcional { font-family: inherit; font-weight: 600; font-size: 12px; color: #5b6f7c; }
@@ -461,7 +461,7 @@ button.pistes__cercle:hover { transform: translateY(-2px); }
 /* El pas actiu brilla (les animacions concretes les genera resultado.html) */
 .pas { transition: background-color 0.15s; }
 
-/* ---------- Plat de cada recepta (alumno/_plats.html, v2.2) ---------- */
+/* ---------- Plat de cada recepta (alumno/_plats.html) ---------- */
 /* Les capes ja surten triades des de la plantilla: aquí només hi ha animacions. */
 svg.plat .pl-cullera { transform-origin: 110px 78px; animation: stirSpoon 0.55s ease-in-out infinite; }
 svg.plat .pl-gir { transform-origin: 110px 104px; animation: stirSpoon 0.4s linear infinite; }
@@ -625,7 +625,7 @@ details.idea summary { cursor: pointer; font-weight: 800; }
 .gestio__cos p { font-size: 13px; margin-top: 4px; }
 .btn--perill { background: var(--redp); color: #fff; }
 
-/* === Classes v2.1 (P3/P4) === */
+/* === Classes === */
 .camp__ajuda { font-weight: 600; font-size: 12.5px; color: #5b6f7c; }
 .camp__ajuda--professor, .login__form:has(input[name="rol"][value="profesor"]:checked) .camp__ajuda--alumne { display: none; }
 .login__form:has(input[name="rol"][value="profesor"]:checked) .camp__ajuda--professor { display: block; }
@@ -670,7 +670,7 @@ details.idea summary { cursor: pointer; font-weight: 800; }
 .classe__info small { display: block; }
 .classe__codi { font: 500 20px var(--font-codi); background: var(--bar, #4a2814); color: var(--gold); border-radius: 8px; padding: 4px 10px; letter-spacing: 3px; }
 
-/* === v2.1: lliçons noves, arrossegar, tutorial, comptes, resum (P3/P4) === */
+/* === Lliçons, blocs arrossegables, tutorial, comptes i resum === */
 :root { --c-rec: #a82860; --c-cond: #197a4b; }
 
 /* Blocs nous: funció/crida (rosa), condició (verd), forat per arrossegar */
@@ -782,16 +782,6 @@ img.xef { object-fit: contain; }
 .xef-capa--cuina, .xef-capa--celebra, .xef-capa--preocupat { opacity: 0; }
 .bloc__img { width: 30px; height: 30px; object-fit: contain; display: block; }
 
-/* Galeria de desenvolupament (/dev/galeria) */
-.galeria { --escena-h: 156px; display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
-.galeria figure { width: 220px; background: var(--cream); border: 2px solid #c6dbe4; border-radius: 10px; padding: 6px; text-align: center; }
-.galeria .olla { width: 100%; height: var(--escena-h); display: block; }
-.galeria figcaption { font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
-.galeria figure.galeria__svg { border-color: var(--red); }
-.galeria-bloc { background: rgba(255, 254, 249, 0.92); border-radius: 12px; padding: 10px 14px; }
-.galeria-pissarra { max-width: 380px; }
-.galeria-guixos { flex-wrap: wrap; }
-.galeria-guixos .guixada { flex: 0 0 150px; }
 /* Els PNG de guix tenen el traç prim i marge: una mica més grans i amb més guix. */
 img.guix { height: 58px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
 

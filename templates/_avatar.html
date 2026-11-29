@@ -1,0 +1,35 @@
+{# Avatars dels usuaris i dels clients de les comandes.
+   Si hi ha el PNG a static/img/persones es mostra; si no, un cercle amb la lletra. #}
+
+{% set CLIENTS_AVATARS = {"Anna": "alumne_6", "Pau": "alumne_5"} %}
+{% set CLIENTS_ORDRE = ["alumne_2", "alumne_3"] %}
+
+{% macro avatar(identifier, nombre, avatar="", clase="") -%}
+{% set imatge = none %}
+{% if img is defined and avatar %}
+{% set imatge = img("persones/" ~ avatar ~ ".png") %}
+{% endif %}
+{% if imatge %}
+<img class="av av--img {{ clase }}" src="{{ imatge }}" alt="">
+{% else %}
+<span class="av {{ clase }}" style="--h: {{ ((identifier|string|length * 47 + 11) % 360) }}" title="{{ nombre }}">{{ (nombre|string|trim|first or "?")|upper }}</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro avatar_client(nom, ordre=0) -%}
+{% set total = CLIENTS_ORDRE|length %}
+{% set clau = CLIENTS_AVATARS.get(nom, CLIENTS_ORDRE[ordre % total]) %}
+{{ avatar("client-" ~ ordre, nom, clau, "av--petit") }}
+{%- endmacro %}
+
+{% macro selector_avatar() -%}
+<fieldset class="avatars">
+  <legend>Tria la teva cara</legend>
+  {% for i in range(1, 9) %}
+  <label class="avatars__opcio" title="Avatar {{ i }}">
+    <input type="radio" name="avatar" value="alumne_{{ i }}"{% if loop.first %} checked{% endif %}>
+    {{ avatar("alumne-" ~ i, "Alumne " ~ i, "alumne_" ~ i) }}
+  </label>
+  {% endfor %}
+</fieldset>
+{%- endmacro %}

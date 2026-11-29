@@ -1,4 +1,4 @@
-# Propietari: P2 — IA de final de classe i classes adaptades (v2.1, SPEC §5.9 i §6D/§6E).
+# Propietari: P2 — IA de final de classe i classes adaptades (SPEC §5.9 i §6D/§6E).
 """Resum de final de classe (general i per alumne) i proposta de classe adaptada.
 
 Regla de sempre: l'SQL compta, la IA interpreta i el professor decideix. Totes les

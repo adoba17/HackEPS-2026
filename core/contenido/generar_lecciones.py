@@ -1,4 +1,4 @@
-"""Genera core/contenido/lecciones.json (v2.2).
+"""Genera core/contenido/lecciones.json.
 
 Ús (des de l'arrel del repo): python core/contenido/generar_lecciones.py core/contenido/lecciones.json
 El JSON és la font que llegeix el motor; aquest script només ajuda a mantenir-lo.
@@ -358,7 +358,7 @@ pasta_n2 = {
 }
 
 # intro: targeta abans de començar (concepte + exemple fora de la cuina). No pot contenir els números
-# de les opcions ni els ingredients o noms de les receptes de la lliçó (ho comprova tests/test_concepte_leccio.py).
+# de les opcions ni els ingredients o noms de les receptes de la lliçó: seria la solució (§1).
 # resum: en encertar, una frase amb el mateix concepte fora de la cuina i el seu exemple.
 LECCIONES = [
     {"id": "seq_entrepa", "titulo": "Seqüència: l'entrepà", "concepto": "seqüència", "icona": "🥪",

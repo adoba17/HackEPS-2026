@@ -21,8 +21,8 @@ DEFAULT_DB_PATH = BASE_DIR / "cuina.db"
 # RLock per si un helper crida un altre helper dins del mateix fil.
 _DB_LOCK = threading.RLock()
 
-RESULTADOS = ("perfecto", "grumos", "aguado", "salado", "crudo", "incompleto", "equivocado")  # v2.1: equivocado
-# v2.3: el que l'alumne pot predir abans de cuinar (sempre les mateixes, per a totes les receptes).
+RESULTADOS = ("perfecto", "grumos", "aguado", "salado", "crudo", "incompleto", "equivocado")
+# El que l'alumne pot predir abans de cuinar (sempre les mateixes, per a totes les receptes).
 PREDICCIONES = ("perfecto", "grumos", "aguado", "salado", "crudo")
 ORIGENES_PISTA = ("ia", "fallback")
 ORIGENES_ASIGNACION = ("ia_aceptada", "profesor")
@@ -98,7 +98,7 @@ def crear_tablas() -> None:
           pistas_usadas INTEGER NOT NULL DEFAULT 0,
           segundos INTEGER,
           creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          prediccion TEXT                      -- v2.3: què creia l'alumne que passaria (PREDICCIONES) o NULL
+          prediccion TEXT                      -- què creia l'alumne que passaria (PREDICCIONES) o NULL
         )
         """,
         """
@@ -121,7 +121,7 @@ def crear_tablas() -> None:
           creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
         """,
-        # v2.1 (Secció 5.8): classes que crea i inicia el professor.
+        # Classes que crea i inicia el professor (Secció 5.8).
         """
         CREATE TABLE IF NOT EXISTS clases (
           id INTEGER PRIMARY KEY,
@@ -133,7 +133,7 @@ def crear_tablas() -> None:
           creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
         """,
-        # v2.1 (Secció 5.9): lliçons del dia de cada classe.
+        # Lliçons del dia de cada classe (Secció 5.9).
         """
         CREATE TABLE IF NOT EXISTS clase_lecciones (
           clase_codigo TEXT NOT NULL,
@@ -142,7 +142,7 @@ def crear_tablas() -> None:
           PRIMARY KEY (clase_codigo, leccion_id)
         )
         """,
-        # v2.1: comptes d'usuari (usuari + contrasenya); el rol es tria en registrar-se.
+        # Comptes d'usuari (usuari + contrasenya); el rol es tria en registrar-se.
         """
         CREATE TABLE IF NOT EXISTS cuentas (
           id INTEGER PRIMARY KEY,
@@ -161,7 +161,7 @@ def crear_tablas() -> None:
           usuario_id INTEGER NOT NULL UNIQUE REFERENCES usuarios(id)
         )
         """,
-        # v2.1: resum de final de classe (IA o pla B).
+        # Resum de final de classe (IA o pla B).
         """
         CREATE TABLE IF NOT EXISTS resumenes_clase (
           id INTEGER PRIMARY KEY,
@@ -171,7 +171,7 @@ def crear_tablas() -> None:
           creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
         """,
-        # v2.1: classe adaptada per a un alumne (proposta per la IA, revisada pel professor).
+        # Classe adaptada per a un alumne (proposta per la IA, revisada pel professor).
         """
         CREATE TABLE IF NOT EXISTS clases_adaptadas (
           id INTEGER PRIMARY KEY,
@@ -193,7 +193,7 @@ def crear_tablas() -> None:
 
 
 def _migrar_prediccion(conn: sqlite3.Connection) -> None:
-    """v2.3: afegeix intentos.prediccion a una cuina.db antiga (idempotent)."""
+    """Afegeix intentos.prediccion a una cuina.db antiga (idempotent)."""
     columnas = {fila[1] for fila in conn.execute("PRAGMA table_info(intentos)")}
     if "prediccion" not in columnas:
         conn.execute("ALTER TABLE intentos ADD COLUMN prediccion TEXT")
@@ -486,7 +486,7 @@ def borrar_datos_clase(class_code: str) -> dict:
     return {"intentos": intentos, "pistas": pistas, "asignaciones": asignaciones}
 
 
-# --- Classes (v2.1, Secció 5.8) -------------------------------------------------
+# --- Classes (Secció 5.8) --------------------------------------------------------
 
 ESTADOS_CLASE = ("preparada", "activa", "cerrada")
 _ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # sense 0/O ni 1/I
@@ -499,7 +499,7 @@ def _fila_clase(fila) -> dict | None:
 def obtener_o_crear_profesor(nombre: str) -> dict:
     """Professor identificat només pel nom (seguretat de demo).
 
-    Si n'hi ha diversos amb el mateix nom (BD anteriors a v2.1, un per classe),
+    Si n'hi ha diversos amb el mateix nom (BD antigues, un per classe),
     es fa servir el més antic. Un professor nou comença sense classe oberta ('').
     """
     nombre_net = str(nombre or "").strip()
@@ -632,7 +632,7 @@ def abrir_clase_profesor(profesor_id: int, codigo: str) -> None:
         )
 
 
-# --- Lliçons de cada classe (v2.1, Secció 5.9) --------------------------------
+# --- Lliçons de cada classe (Secció 5.9) ----------------------------------------
 
 LECCIONES_POR_DEFECTO = ("bucles_crepes",)
 

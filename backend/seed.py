@@ -50,7 +50,7 @@ def seed_clase(class_code: str = "3RB") -> dict:
     if _ya_hay_intentos(clase):
         return {"ok": True, "creado": False, "alumnos": 12, "intentos": 0}
 
-    # v2.1 (Secció 5.8): la classe de demo existeix i està activa. Si ja és d'un
+    # La classe de demo existeix i està activa (Secció 5.8). Si ja és d'un
     # professor, se li deixa; si no, és del professor "Professor" del seed.
     existent = db.obtener_clase(clase)
     if existent is None or existent["profesor_id"] is None:
@@ -106,7 +106,7 @@ def seed_clase(class_code: str = "3RB") -> dict:
 
 
 def _comptes_demo(clase: str) -> None:
-    """v2.1: comptes de demostració (contrasenya «cuina») per als usuaris del seed."""
+    """Comptes de demostració (contrasenya «cuina») per als usuaris del seed."""
     from backend import cuentas
 
     with db._conexion(escritura=False) as conn:

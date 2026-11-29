@@ -1,4 +1,4 @@
-"""Tests del motor per a les lliçons v2.1 (SPEC §5.9): seqüència, funcions, condicions i encaixar."""
+"""Tests del motor per a les lliçons (SPEC §5.9): seqüència, funcions, condicions i encaixar."""
 
 from __future__ import annotations
 

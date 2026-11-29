@@ -36,7 +36,7 @@ PLATS = {
 # --- Ajudants de vista (filtres Jinja): codis -> text humà en català --------
 
 def _recetas() -> dict[str, dict]:
-    return {r["id"]: r for r in motor.todas_las_recetas()}  # v2.1: també les de lecciones.json
+    return {r["id"]: r for r in motor.todas_las_recetas()}  # inclou les de lecciones.json
 
 
 def _nom_concepte(codigo: str | None) -> str:
@@ -211,14 +211,14 @@ def _niveles_clase(clase: str) -> list[str]:
 
 def _contexto_clase(clase: str) -> dict:
     return {
-        "clase": db.obtener_clase(clase),  # v2.1: estat (sala d'espera si és 'preparada')
+        "clase": db.obtener_clase(clase),  # estat (sala d'espera si és 'preparada')
         "resumen": estadisticas.resumen_platos(clase),
         "conceptos": estadisticas.conceptos_por_alumnos(clase),
         "atascados": estadisticas.atascados(clase),
         # Extres de P4 per a les targetes i els avisos (mateixes fonts de §5.6).
         "avanzados": estadisticas.avanzados(clase),
         "alumnos": _tarjetas(clase),
-        "predicciones": estadisticas.predicciones_clase(clase),  # v2.3
+        "predicciones": estadisticas.predicciones_clase(clase),
         "avatares": db.avatares_clase(clase),
     }
 
@@ -405,7 +405,7 @@ def carregar_demo(request: Request):
     return _panel_clase(request, clase, mensaje)
 
 
-# --- Classes del professor (v2.1, Secció 5.8) ------------------------------------
+# --- Classes del professor (Secció 5.8) ------------------------------------------
 
 ACCIONS_ESTAT = {"activa": "clase_iniciada", "cerrada": "clase_cerrada"}
 
@@ -495,7 +495,7 @@ def _a_dashboard(codigo: str, request: Request | None = None) -> Response:
     return response
 
 
-# --- v2.1 (Secció 5.9): lliçons del dia, comptes, resum i classes adaptades ---------
+# --- Lliçons del dia, comptes, resum i classes adaptades (Secció 5.9) --------------
 
 def _tutorial(request: Request, clau: str) -> bool:
     if request.query_params.get("tutorial") == "1":

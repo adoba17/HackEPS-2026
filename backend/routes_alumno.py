@@ -7,7 +7,6 @@ mai regles, solucions ni textos de pistes.
 
 from __future__ import annotations
 
-import hashlib
 import os
 from pathlib import Path
 
@@ -17,6 +16,7 @@ from fastapi.templating import Jinja2Templates
 
 import core.motor as motor
 from backend import adaptadas, cuentas, db, estadisticas
+from backend.ids_publicos import mapa_ids, visible
 from backend.routes_auth import cuenta_desde_cookies, usuario_desde_cookies
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -72,7 +72,7 @@ def _a_inicio() -> RedirectResponse:
 
 
 def _estado_clase(usuario: dict) -> str:
-    """Estat de la classe de l'alumne (v2.1). Classes antigues sense fila: 'activa'."""
+    """Estat de la classe de l'alumne. Classes antigues sense fila: 'activa'."""
     clase = db.obtener_clase(usuario["class_code"])
     return clase["estado"] if clase else "activa"
 
@@ -202,6 +202,7 @@ def cocina(receta_id: str, request: Request):
         return RedirectResponse("/alumno", status_code=303)
 
     publica = motor.receta_publica(receta)
+    mapa = mapa_ids(receta, usuario["id"])
     if receta["tipo"] == "ordenar" and receta.get("orden_inicial"):
         # A ordenar, l'ordre del programa és la solució: la plantilla només el
         # rep barrejat (orden_inicial), tant als blocs com a les línies.
@@ -209,9 +210,12 @@ def cocina(receta_id: str, request: Request):
         publica["programa"] = [por_id[i] for i in receta["orden_inicial"] if i in por_id]
     if publica.get("piezas"):
         # A encaixar, els blocs per arrossegar es barregen (sempre igual per a cada recepta).
-        publica["piezas"] = sorted(
-            publica["piezas"], key=lambda p: hashlib.md5(f"{receta_id}:{p['id']}".encode()).hexdigest()
-        )
+        publica["piezas"] = sorted(publica["piezas"], key=lambda p: mapa[p["id"]])
+    if publica.get("depurar", {}).get("arreglos"):
+        # A depurar, les opcions tampoc surten en l'ordre del contingut (§1).
+        arreglos = publica["depurar"]["arreglos"]
+        publica["depurar"]["arreglos"] = sorted(arreglos, key=lambda a: mapa[a["id"]])
+    publica = visible(publica, mapa)
 
     leccion = motor.leccion_de_receta(receta_id)
     if leccion is not None:
@@ -230,7 +234,7 @@ def cocina(receta_id: str, request: Request):
             # Mateixa forma que a inicio.html (§5.7), per a la barra de nivells:
             # els nivells de la lliçó d'aquesta recepta i les comandes especials.
             "comandas": barra + _especiales(usuario),
-            # v2.3: el resum del concepte només arriba en encertar (resultado.html), mai a la cuina.
+            # El resum del concepte només arriba en encertar (resultado.html), mai a la cuina.
             "leccion": {k: v for k, v in leccion.items() if k != "resum"} if leccion else None,
             "tutorial": _tutorial(request, "alumno_cocina"),
         },

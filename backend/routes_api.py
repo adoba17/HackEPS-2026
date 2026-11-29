@@ -1,10 +1,5 @@
-# Propietari: P2 — rutes de routes_api (SPEC §5.5, §5.7).
-"""Endpoints JSON/SSE i fragment HTML per als intents de l'alumne.
+"""Endpoints JSON/SSE i fragment HTML per als intents de l'alumne."""
 
-`core.motor` encara és responsabilitat de P1: les funcions es busquen en cridar
-l'endpoint (no a l'import) i, si encara no existeixen, es respon 503 amb un
-missatge explícit. Així el muntatge de rutes no bloqueja l'equip.
-"""
 
 from __future__ import annotations
 
@@ -13,6 +8,7 @@ from pathlib import Path
 
 import core.motor as motor
 from backend import ai, bus, db, estadisticas, seed
+from backend.ids_publicos import mapa_ids, originales, visible
 from backend.routes_auth import usuario_desde_cookies
 from fastapi import APIRouter, Form, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
@@ -24,40 +20,27 @@ router = APIRouter()
 
 def _siguiente(receta_id: str) -> str | None:
     """Progressió (Secció 3 i 5.9): el nivell següent dins la mateixa lliçó."""
-    funcion = getattr(motor, "siguiente_receta", None)
-    return funcion(receta_id) if callable(funcion) else None
+    return motor.siguiente_receta(receta_id)
 
 
 def _resum_leccion(receta_id: str) -> dict | None:
-    """v2.3: el resum del concepte de la lliçó (lecciones.json, camp resum), o None."""
-    funcion = getattr(motor, "leccion_de_receta", None)
-    leccion = funcion(receta_id) if callable(funcion) else None
+    """Resum del concepte de la lliçó (lecciones.json, camp resum), o None."""
+    leccion = motor.leccion_de_receta(receta_id)
     return (leccion or {}).get("resum")
 
 
 def _plato(receta: dict) -> str:
-    funcion = getattr(motor, "plato_de", None)
-    return funcion(receta) if callable(funcion) else "generic"
+    return motor.plato_de(receta)
 
 
 def _receta(receta_id: str) -> dict:
     try:
-        receta = _funcion_motor("obtener_receta")(receta_id)
+        receta = motor.obtener_receta(receta_id)
     except KeyError:
         receta = None
     if receta is None:
         raise HTTPException(status_code=404, detail="Recepta no trobada.")
     return receta
-
-
-def _funcion_motor(nombre: str):
-    funcion = getattr(motor, nombre, None)
-    if not callable(funcion):
-        raise HTTPException(
-            status_code=503,
-            detail=f"core.motor.{nombre} encara no està disponible (P1)",
-        )
-    return funcion
 
 
 def _alumno(request: Request) -> dict:
@@ -82,7 +65,7 @@ def _numero_linea(receta: dict, bloque_id: str | None) -> int | None:
     """Tradueix l'id de bloc a número de línia amb l'ajudant de P1 (§5.7)."""
     if not bloque_id:
         return None
-    lineas = _funcion_motor("aplanar")(receta["programa"])
+    lineas = motor.aplanar(receta["programa"])
     return next(
         (linea["numero"] for linea in lineas if linea.get("bloque_id") == bloque_id),
         None,
@@ -105,17 +88,27 @@ def crear_intento(
         raise HTTPException(status_code=422, detail="prediccion no vàlida.")
 
     receta = _receta(receta_id)
+    # El navegador ve ids opacs en l'ordre de visualització (§1): es tradueixen
+    # als ids del contingut abans de simular i de desar, perquè el motor, la BD
+    # i l'informe del professor continuïn fent servir els ids originals.
+    mapa = mapa_ids(receta, alumno["id"])
+    respuesta_original = originales(respuesta, mapa)
+    receta_visible = visible(receta, mapa)
 
     try:
-        resultado = _funcion_motor("ejecutar")(receta, respuesta)
+        resultado = motor.ejecutar(receta, respuesta_original)
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        # Algunes validacions del motor enumeren ids canònics en ordre de la
+        # solució: el missatge no pot arribar al navegador de l'alumne (§1).
+        raise HTTPException(
+            status_code=422, detail="La resposta no és vàlida per a aquesta recepta."
+        ) from exc
 
     intento_id = db.guardar_intento(
         alumno_id=alumno["id"],
         receta_id=receta_id,
         nivel=int(receta.get("nivel", 1)),
-        respuesta_json=respuesta_json,
+        respuesta_json=json.dumps(respuesta_original, ensure_ascii=False),
         correcto=bool(resultado.get("ok")),
         resultado=resultado["resultado"],
         concepto_erroneo=resultado.get("concepto_erroneo"),
@@ -140,21 +133,25 @@ def crear_intento(
         },
     )
 
+    linea_error = resultado.get("linea_error")
     if receta.get("tipo") == "depurar":
         # La línia culpable és la resposta del repte: es desa, però no arriba al navegador.
+        linea_error = None
         resultado = {**resultado, "linea_error": None}
+    linea_error_num = _numero_linea(receta_visible, visible(linea_error, mapa))
+    resultado_visible = visible(resultado, mapa)
 
     return templates.TemplateResponse(
         request=request,
         name="alumno/fragmentos/resultado.html",
         context={
             "intento_id": intento_id,
-            "resultado": resultado,
-            "linea_error_num": _numero_linea(receta, resultado.get("linea_error")),
-            # v2.2 (§5.7): cada recepta dibuixa el seu propi plat.
+            "resultado": resultado_visible,
+            "linea_error_num": linea_error_num,
+            # Cada recepta dibuixa el seu propi plat (§5.7).
             "plato": _plato(receta),
-            "prediccion": prediccion,  # v2.3: es compara amb resultado en acabar l'animació
-            # v2.3: el concepte fora de la cuina només s'envia en encertar.
+            "prediccion": prediccion,  # es compara amb el resultat en acabar l'animació
+            # El concepte fora de la cuina només s'envia en encertar.
             "resum_leccion": _resum_leccion(receta_id) if resultado.get("ok") else None,
             "siguiente_receta_id": (
                 _siguiente(receta_id) if resultado.get("ok") else None

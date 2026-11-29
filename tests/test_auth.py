@@ -28,7 +28,7 @@ def client(tmp_path, monkeypatch):
             pass
 
     asyncio.run(arrancar())
-    db.asegurar_clase("3RB")  # v2.1: l'alumne només entra a classes que existeixen
+    db.asegurar_clase("3RB")  # l'alumne només entra a classes que existeixen
     return ASGIClient(app), db_path
 
 
@@ -114,6 +114,6 @@ def test_rol_invalid_no_crea_usuari(client):
     response = http.post(
         "/login", {"nombre": "Marc", "class_code": "3RB", "rol": "direktor"}
     )
-    assert response.status in (200, 400)  # plantilla de P3 o fallback temporal
+    assert response.status == 400  # torna el formulari amb l'error, sense crear l'usuari
     assert response.header("location") is None
     assert _filas(db_path, "SELECT id FROM usuarios") == []

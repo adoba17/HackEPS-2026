@@ -1,4 +1,4 @@
-# Propietari: P2 — plantilles de receptes per a classes adaptades (v2.1, SPEC §5.9).
+# Propietari: P2 — plantilles de receptes per a classes adaptades (SPEC §5.9).
 """Constructors de receptes a partir de paràmetres acotats.
 
 La IA (o el pla B) només tria paràmetres d'aquestes plantilles; aquí es munta la
