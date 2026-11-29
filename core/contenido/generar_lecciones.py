@@ -51,7 +51,7 @@ ENT_MENSAJES = {
 }
 
 entrepa_n1 = {
-    "id": "entrepa_n1", "dia": 1, "nivel": 1, "concepto": "seqüència", "titulo": "Entrepà", "tipo": "ordenar",
+    "id": "entrepa_n1", "plato": "entrepa", "dia": 1, "nivel": 1, "concepto": "seqüència", "titulo": "Entrepà", "tipo": "ordenar",
     "enunciado": "Els passos per fer un entrepà de pa amb tomàquet i formatge s'han barrejat. Posa'ls en l'ordre que té sentit.",
     "ingredientes_requeridos": {"pa": 2, "tomaquet": 1, "oli": 1, "formatge": 1},
     "programa": ENT_PROGRAMA,
@@ -79,7 +79,7 @@ entrepa_n1 = {
 }
 
 entrepa_n2 = {
-    "id": "entrepa_n2", "dia": 1, "nivel": 2, "concepto": "seqüència", "titulo": "Entrepà", "tipo": "encaixar",
+    "id": "entrepa_n2", "plato": "entrepa", "dia": 1, "nivel": 2, "concepto": "seqüència", "titulo": "Entrepà", "tipo": "encaixar",
     "enunciado": "A la recepta li falten passos! Arrossega els blocs que hi toquen als forats. Compte: n'hi ha que no són d'aquesta recepta.",
     "ingredientes_requeridos": {"pa": 2, "tomaquet": 1, "formatge": 1},
     "programa": [
@@ -145,7 +145,7 @@ ESM_PY = ('def fer_crepe(farcit, per):\n    posar(massa)\n    coure(180)\n    af
           '    emplatar("crepe", farcit, per)\n\n')
 
 esmorzar_n1 = {
-    "id": "esmorzar_n1", "dia": 3, "nivel": 1, "concepto": "funcions", "titulo": "Esmorzar", "tipo": "completar",
+    "id": "esmorzar_n1", "plato": "crepes", "dia": 3, "nivel": 1, "concepto": "funcions", "titulo": "Esmorzar", "tipo": "completar",
     "enunciado": "La Laia vol una crepe de maduixa i en Pau, una de xocolata. Ja tens la recepta fer_crepe: tria què li passes a cada crida.",
     "ingredientes_requeridos": {"massa": 2},
     "programa": [
@@ -184,7 +184,7 @@ esmorzar_n1 = {
 }
 
 esmorzar_n2 = {
-    "id": "esmorzar_n2", "dia": 3, "nivel": 2, "concepto": "funcions", "titulo": "Esmorzar", "tipo": "encaixar",
+    "id": "esmorzar_n2", "plato": "crepes", "dia": 3, "nivel": 2, "concepto": "funcions", "titulo": "Esmorzar", "tipo": "encaixar",
     "enunciado": "Venen tres amics: l'Aina vol maduixa, en Biel xocolata i la Carla sucre. Arrossega als forats les crides que fan l'esmorzar de cadascú.",
     "ingredientes_requeridos": {"massa": 3},
     "programa": [
@@ -223,7 +223,7 @@ esmorzar_n2 = {
 }
 
 esmorzar_n3 = {
-    "id": "esmorzar_n3", "dia": 3, "nivel": 3, "concepto": "funcions", "titulo": "Esmorzar", "tipo": "depurar",
+    "id": "esmorzar_n3", "plato": "crepes", "dia": 3, "nivel": 3, "concepto": "funcions", "titulo": "Esmorzar", "tipo": "depurar",
     "enunciado": "En Pau ha demanat xocolata, però la seva crepe també surt de maduixa! Troba la línia de la recepta que falla i tria com arreglar-la.",
     "ingredientes_requeridos": {"massa": 2},
     "programa": [
@@ -303,7 +303,7 @@ PASTA_MENSAJES = {
 }
 
 pasta_n1 = {
-    "id": "pasta_n1", "dia": 4, "nivel": 1, "concepto": "condicions", "titulo": "Pasta", "tipo": "completar",
+    "id": "pasta_n1", "plato": "pasta", "dia": 4, "nivel": 1, "concepto": "condicions", "titulo": "Pasta", "tipo": "completar",
     "enunciado": "L'Anna vol la pasta amb formatge i en Pau amb tomàquet. El mateix programa cuina per als dos: completa la condició perquè cadascú rebi el seu plat.",
     "ingredientes_requeridos": {"pasta": 1},
     "clientes": CLIENTES,
@@ -328,7 +328,7 @@ pasta_n1 = {
 }
 
 pasta_n2 = {
-    "id": "pasta_n2", "dia": 4, "nivel": 2, "concepto": "condicions", "titulo": "Pasta", "tipo": "depurar",
+    "id": "pasta_n2", "plato": "pasta", "dia": 4, "nivel": 2, "concepto": "condicions", "titulo": "Pasta", "tipo": "depurar",
     "enunciado": "L'Anna ha rebut pasta amb tomàquet i en Pau amb formatge: tot al revés! Troba la línia que falla i tria com arreglar-la.",
     "ingredientes_requeridos": {"pasta": 1},
     "clientes": CLIENTES,
@@ -357,19 +357,62 @@ pasta_n2 = {
     },
 }
 
+# intro: targeta abans de començar (concepte + exemple fora de la cuina). No pot contenir els números
+# de les opcions ni els ingredients o noms de les receptes de la lliçó (ho comprova tests/test_concepte_leccio.py).
+# resum: en encertar, una frase amb el mateix concepte fora de la cuina i el seu exemple.
 LECCIONES = [
     {"id": "seq_entrepa", "titulo": "Seqüència: l'entrepà", "concepto": "seqüència", "icona": "🥪",
      "descripcion": "L'ordre dels passos importa. Inclou un repte d'arrossegar blocs als forats.",
-     "recetas": ["entrepa_n1", "entrepa_n2"]},
+     "recetas": ["entrepa_n1", "entrepa_n2"],
+     "intro": {
+         "titol": "Què és una seqüència?",
+         "text": "Un programa és una llista d'instruccions que l'ordinador fa d'una en una, de dalt a baix. Si canvies l'ordre de les línies, canvia el que passa.",
+         "exemple": 'print("Bon dia")\nprint("Com estàs?")\nprint("Adéu")',
+         "explicacio": "Primer surt «Bon dia», després «Com estàs?» i al final «Adéu»: sempre en l'ordre en què estan escrites.",
+     },
+     "resum": {
+         "frase": "Una seqüència és l'ordre dels passos: el programa fa una línia rere l'altra, i per això el missatge de benvinguda ha d'anar abans que el de comiat.",
+         "exemple": 'print("Benvinguts a classe!")\nprint("Avui aprenem Python")\nprint("Fins demà!")',
+     }},
     {"id": "bucles_crepes", "titulo": "Bucles: les crepes", "concepto": "bucles", "icona": "🥞",
      "descripcion": "Repetir passos sense escriure'ls cada vegada, i què va dins i fora del bucle.",
-     "recetas": ["crepes_n1", "crepes_n2", "crepes_n3"]},
+     "recetas": ["crepes_n1", "crepes_n2", "crepes_n3"],
+     "intro": {
+         "titol": "Què és un bucle?",
+         "text": "Un bucle repeteix uns passos diverses vegades sense haver-los d'escriure cada cop. El que està a dins (amb sagnat) es repeteix; el que està a fora es fa una sola vegada.",
+         "exemple": 'for i in range(5):\n    print("Salta!")\nprint("Prou!")',
+         "explicacio": "«Salta!» surt cinc vegades perquè és dins del bucle; «Prou!» surt un sol cop perquè és fora.",
+     },
+     "resum": {
+         "frase": "Un bucle repeteix el que té a dins: amb dues línies pots escriure la taula del 5 sencera.",
+         "exemple": 'for i in range(1, 11):\n    print(5, "x", i, "=", 5 * i)',
+     }},
     {"id": "funcions_esmorzar", "titulo": "Funcions amb paràmetres: l'esmorzar", "concepto": "funcions", "icona": "🍓",
      "descripcion": "Reutilitzar una recepta ja feta (fer_crepe) passant-li el farcit i per a qui és.",
-     "recetas": ["esmorzar_n1", "esmorzar_n2", "esmorzar_n3"]},
+     "recetas": ["esmorzar_n1", "esmorzar_n2", "esmorzar_n3"],
+     "intro": {
+         "titol": "Què és una funció amb paràmetres?",
+         "text": "Una funció és una recepta amb nom que pots fer servir tantes vegades com vulguis. Els paràmetres són els buits que omples cada vegada que la crides: la mateixa funció, amb dades diferents.",
+         "exemple": 'def saludar(nom):\n    print("Hola,", nom)\n\nsaludar("Marta")\nsaludar("Joan")',
+         "explicacio": "La funció s'escriu una vegada i es crida dues: cada crida omple el paràmetre nom amb un valor diferent.",
+     },
+     "resum": {
+         "frase": "Una funció amb paràmetres es defineix un cop i es crida amb dades diferents, com una fórmula que calcula l'àrea de qualsevol rectangle.",
+         "exemple": 'def area(base, altura):\n    return base * altura\n\nprint(area(3, 4))\nprint(area(5, 2))',
+     }},
     {"id": "condicions_pasta", "titulo": "Condicions: pasta a la carta", "concepto": "condicions", "icona": "🍝",
      "descripcion": "El mateix programa cuina per a clients diferents: si vol formatge, si no, tomàquet.",
-     "recetas": ["pasta_n1", "pasta_n2"]},
+     "recetas": ["pasta_n1", "pasta_n2"],
+     "intro": {
+         "titol": "Què és una condició?",
+         "text": "Una condició és una pregunta que el programa es fa: si la resposta és sí, segueix un camí; si no, en segueix un altre. Així el mateix programa es comporta diferent segons les dades.",
+         "exemple": 'if plou:\n    print("Agafa el paraigua")\nelse:\n    print("Agafa les ulleres de sol")',
+         "explicacio": "Només s'executa una de les dues línies de print, segons si plou o no.",
+     },
+     "resum": {
+         "frase": "Una condició tria el camí segons les dades: el mateix programa diu «Aprovat» o «Suspès» segons la nota.",
+         "exemple": 'nota = 7\nif nota >= 5:\n    print("Aprovat")\nelse:\n    print("Suspès")',
+     }},
 ]
 
 datos = {"version": 1, "lecciones": LECCIONES,

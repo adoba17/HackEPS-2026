@@ -225,7 +225,7 @@ a.nivell:hover { border-color: var(--navy); }
   .cocina__graella, .login { grid-template-columns: 1fr; }
   .columna--programa { grid-column: span 1; }
 }
-.columna--xef { overflow: hidden; }
+.columna--xef { overflow: hidden; align-self: start; }
 
 /* Pissarra */
 .pissarra__cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -235,7 +235,7 @@ a.nivell:hover { border-color: var(--navy); }
 .insignia--ordenar { background: #bfe6cf; }
 .pissarra__passos { list-style: none; display: flex; gap: 4px; margin: 6px 0; }
 .guixada { flex: 1; text-align: center; background: rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 3px 2px; font-size: 14.5px; line-height: 1.1; }
-.guix { width: 100%; height: 46px; display: block; }
+.guix { width: 100%; height: 46px; display: block; object-fit: contain; }
 .pissarra__objectiu { font-size: 17px; line-height: 1.25; text-align: center; border-top: 2px dashed rgba(246, 243, 234, 0.3); padding-top: 6px; }
 
 /* Bombolla del xef (la cua apunta cap al xef, a sota) */
@@ -263,25 +263,50 @@ a.nivell:hover { border-color: var(--navy); }
 .narracio__final--be { background: #e1f5ea; }
 .narracio__final--malament { background: #fff3dc; animation: apareix 0.3s ease-out var(--fi, 0s) forwards, shakeError 0.42s ease-in-out var(--fi, 0s); }
 
-/* Estació: el xef al costat de l'olla, sobre el taulell */
-.estacio { display: flex; align-items: flex-end; gap: 6px; min-height: 200px; }
-.estacio__xef { width: 36%; max-width: 140px; flex: none; position: relative; z-index: 1; }
-.estacio__xef .xef { width: 100%; height: auto; display: block; animation: floatSlow 3s ease-in-out infinite; }
-.estacio__olla { flex: 1; min-width: 0; text-align: center; position: relative; z-index: 1; }
-.estacio__olla .olla { width: 100%; max-height: 170px; height: auto; display: block; }
+/* Estació: el xef i l'estri o el plat de costat, amb la mateixa alçada i la mateixa base.
+   Les etiquetes i la taula de variables pengen a sota del plat sense moure el xef. */
+.estacio {
+  --escena-h: 156px;
+  display: grid; grid-template-columns: minmax(0, calc(var(--escena-h) * 0.75)) minmax(0, 1fr); gap: 6px; align-items: start;
+  margin: 0 -16px; padding: 0 12px; border-bottom: 3px solid #9ab4c2;
+  background: linear-gradient(180deg, transparent calc(var(--escena-h) - 14px), #c9dbe4 calc(var(--escena-h) - 14px), #b8cdd8 var(--escena-h), transparent var(--escena-h));
+}
+.estacio__xef { position: relative; z-index: 1; }
+.estacio__xef .xef { width: 100%; height: var(--escena-h); display: grid; object-fit: contain; object-position: bottom; animation: floatSlow 3s ease-in-out infinite; }
+.estacio__xef img.xef { display: block; }
+.estacio__xef .xef-capa { width: 100%; height: var(--escena-h); min-height: 0; object-fit: contain; object-position: bottom; }
+.estacio__olla { min-width: 0; text-align: center; position: relative; z-index: 1; }
+.estacio__olla .olla { width: 100%; height: var(--escena-h); display: block; }
 .estacio__taulell { display: none; }
-.estacio { background: linear-gradient(180deg, transparent calc(100% - 22px), #c9dbe4 calc(100% - 22px), #b8cdd8 100%); margin: 0 -16px; padding: 0 16px; border-bottom: 3px solid #9ab4c2; }
 .estacio__etiqueta {
   display: inline-block; background: #fff; border: 2px solid #c6dbe4; border-radius: 999px;
   padding: 2px 14px; font-family: var(--font-titol); font-weight: 800; font-size: 14px;
-  box-shadow: 0 2px 0 #c6dbe4; margin-bottom: 26px;
+  box-shadow: 0 2px 0 #c6dbe4; margin: 4px 0 8px;
 }
+@media (max-width: 420px) { .estacio { --escena-h: 124px; } }
+
+/* El que hi ha al plat, en filera sota el dibuix */
+.al-plat { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: 12px; font-weight: 700; }
+.al-plat__llista { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.al-plat__llista li { display: flex; flex-direction: column; align-items: center; min-width: 46px; background: #fff; border: 1px solid #c6dbe4; border-radius: 8px; padding: 2px 4px; line-height: 1.2; }
+.al-plat__llista img { width: 28px; height: 28px; object-fit: contain; }
+.al-plat__emoji { font-size: 20px; line-height: 28px; }
+
 .xef__boca--preocupat { opacity: 0; }
 
 /* Frames: tots a la mateixa cel·la; cadascun és visible de --i a --i+1 (l'últim es queda) */
 .frames { list-style: none; display: grid; }
 .frame { grid-area: 1 / 1; opacity: 0; visibility: hidden; animation: parpelleja var(--pas) linear calc(var(--i) * var(--pas)); }
 .frame:last-child { animation: apareix 0.12s ease-out calc(var(--i) * var(--pas)) forwards; }
+
+/* Taula de variables: segueix els frames de l'olla; la fila que canvia en aquell pas, ressaltada */
+.variables { margin: 0 auto 10px; max-width: 220px; text-align: left; }
+.variables__taula { width: 100%; border-collapse: collapse; background: #fff; border: 2px solid #c6dbe4; border-radius: 10px; font-size: 13px; }
+.variables__titol { font-family: var(--font-titol); font-weight: 800; font-size: 13px; text-align: left; padding-bottom: 2px; }
+.variables__fila th, .variables__fila td { padding: 2px 8px; border-top: 1px solid #e3edf2; }
+.variables__fila th { font-family: ui-monospace, Consolas, monospace; font-weight: 700; }
+.variables__fila td { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.variables__fila--canvi { background: #ffe082; box-shadow: inset 4px 0 0 var(--gold); }
 
 /* Confeti en encertar */
 .confeti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
@@ -311,6 +336,31 @@ button.pistes__cercle:hover { transform: translateY(-2px); }
 .resultat__plat { font-family: var(--font-titol); font-weight: 800; font-size: 20px; }
 .resultat__concepte { font-weight: 700; line-height: 1.4; }
 .resultat__ajuda { font-size: 14px; color: #5b6f7c; font-weight: 600; }
+
+/* v2.3: targeta del concepte de la lliçó (abans de començar) i resum fora de la cuina (en encertar) */
+.concepte { background: #fff; border: 3px solid var(--navy); border-radius: 16px; padding: 10px 14px; box-shadow: 0 4px 0 #c2d9e3; }
+.concepte__titol { font-family: var(--font-titol); font-weight: 800; font-size: 17px; cursor: pointer; }
+.concepte[open] .concepte__titol { margin-bottom: 6px; }
+.concepte__text, .concepte__explicacio { font-weight: 600; line-height: 1.45; max-width: 70ch; }
+.concepte__explicacio { font-size: 14px; color: #5b6f7c; }
+.concepte__codi, .concepte-fora__codi { background: var(--navy); color: #fff; border-radius: 10px; padding: 8px 12px; margin: 6px 0; font: 600 14px/1.5 ui-monospace, Consolas, monospace; overflow-x: auto; }
+.concepte-fora { margin: 6px 0; }
+.concepte-fora__frase { font-weight: 700; line-height: 1.4; }
+
+/* v2.3: predicció opcional abans de cuinar i què ha passat amb ella */
+.prediccio { border: 2px dashed #c6dbe4; border-radius: 12px; padding: 8px 10px; margin: 0 0 10px; }
+.prediccio__titol { font-family: var(--font-titol); font-weight: 800; font-size: 15px; padding: 0 4px; }
+.prediccio__opcional { font-family: inherit; font-weight: 600; font-size: 12px; color: #5b6f7c; }
+.prediccio__opcions { display: flex; flex-wrap: wrap; gap: 6px; }
+.prediccio__opcio { position: relative; }
+.prediccio__opcio input { position: absolute; opacity: 0; pointer-events: none; }
+.prediccio__opcio span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 999px; border: 2px solid #c6dbe4; background: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
+.prediccio__opcio input:checked + span { background: var(--gold); border-color: var(--navy); box-shadow: 0 2px 0 var(--navy); }
+.prediccio__opcio input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
+.prediccio-resultat { border-radius: 12px; padding: 8px 12px; margin: 6px 0; font-weight: 600; line-height: 1.4; }
+.prediccio-resultat--be { background: #e3f4ea; border: 2px solid var(--green); }
+.prediccio-resultat--malament { background: #fff4d6; border: 2px solid var(--gold); }
+.prediccio-resultat__xef { margin-top: 4px; font-size: 14px; }
 .llegenda { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
 .llegenda__mostra { display: inline-block; flex: none; width: 22px; height: 16px; border-radius: 4px; }
 .linea--error { background: var(--red-light); box-shadow: 0 0 0 3px var(--red); }
@@ -411,38 +461,19 @@ button.pistes__cercle:hover { transform: translateY(-2px); }
 /* El pas actiu brilla (les animacions concretes les genera resultado.html) */
 .pas { transition: background-color 0.15s; }
 
-/* ---------- Olla SVG: capes per estat (olla--<estat>, Secció 5.3) ---------- */
-svg.olla .capa { display: none; }
-svg.olla .bol__liquid { fill: #e3edf2; }
-svg.olla .crep { fill: #e8ab45; }
-
-svg.olla--vacia .capa--bol,
-svg.olla--ingredientes .capa--bol, svg.olla--ingredientes .capa--ingredientes,
-svg.olla--mezclando .capa--bol, svg.olla--mezclando .capa--cullera,
-svg.olla--cocinando .capa--paella { display: inline; }
-svg.olla--ingredientes .bol__liquid { fill: #e9d8a6; }
-svg.olla--mezclando .bol__liquid { fill: #f3d27a; }
-svg.olla--mezclando .capa--cullera { transform-origin: 110px 78px; animation: stirSpoon 0.55s ease-in-out infinite; }
-svg.olla--cocinando .flama { transform-box: fill-box; transform-origin: 50% 100%; animation: flameFlicker 0.45s ease-in-out infinite; }
-svg.olla--cocinando .vapor { animation: steamRise 1.6s ease-out infinite; }
-svg.olla--cocinando .vapor--2 { animation-delay: 0.5s; }
-svg.olla--cocinando .vapor--3 { animation-delay: 1s; }
-
-/* Plats finals */
-svg.olla--perfecto .capa--plat, svg.olla--grumos .capa--plat, svg.olla--aguado .capa--plat,
-svg.olla--salado .capa--plat, svg.olla--crudo .capa--plat, svg.olla--incompleto .capa--plat,
-svg.olla--equivocado .capa--plat, svg.olla--equivocado .capa--pila, svg.olla--equivocado .capa--creu { display: inline; }
-svg.olla--perfecto .capa--pila, svg.olla--perfecto .capa--estrelles,
-svg.olla--grumos .capa--pila, svg.olla--grumos .capa--grums,
-svg.olla--salado .capa--pila, svg.olla--salado .capa--sal,
-svg.olla--aguado .capa--aigua,
-svg.olla--crudo .capa--cru,
-svg.olla--incompleto .capa--interrogant { display: inline; }
-svg.olla--salado .crep { fill: #d98a5f; }
-svg.olla--perfecto, svg.olla--grumos, svg.olla--aguado, svg.olla--salado, svg.olla--crudo, svg.olla--incompleto { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
-svg.olla--perfecto .capa--estrelles { transform-origin: center; animation: floatSlow 1.4s ease-in-out infinite; }
-svg.olla--grumos, svg.olla--salado, svg.olla--crudo, svg.olla--aguado, svg.olla--incompleto, svg.olla--equivocado { animation: shakeError 0.42s ease-in-out; }
-svg.olla--incompleto .capa--interrogant { font-family: var(--font-titol); }
+/* ---------- Plat de cada recepta (alumno/_plats.html, v2.2) ---------- */
+/* Les capes ja surten triades des de la plantilla: aquí només hi ha animacions. */
+svg.plat .pl-cullera { transform-origin: 110px 78px; animation: stirSpoon 0.55s ease-in-out infinite; }
+svg.plat .pl-gir { transform-origin: 110px 104px; animation: stirSpoon 0.4s linear infinite; }
+svg.plat .pl-flama { transform-box: fill-box; transform-origin: 50% 100%; animation: flameFlicker 0.45s ease-in-out infinite; }
+svg.plat .pl-vapor path { animation: steamRise 1.6s ease-out infinite; }
+svg.plat .pl-vapor--2 { animation-delay: 0.5s !important; }
+svg.plat .pl-vapor--3 { animation-delay: 1s !important; }
+svg.plat .pl-plat--pale { opacity: 0.5; }
+svg.plat .pl-estrelles { transform-origin: center; animation: floatSlow 1.4s ease-in-out infinite; }
+svg.plat text { font-family: var(--font-titol); }
+svg.olla--perfecto, svg.olla--grumos, svg.olla--aguado, svg.olla--salado, svg.olla--crudo, svg.olla--incompleto, svg.olla--equivocado, svg.olla--cremat { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+svg.olla--grumos, svg.olla--salado, svg.olla--crudo, svg.olla--aguado, svg.olla--incompleto, svg.olla--equivocado, svg.olla--cremat { animation: shakeError 0.42s ease-in-out; }
 
 /* === Dashboard (P4) === */
 /* Paleta de la maqueta del professor (fusta i paper), només per al rol professor. */
@@ -502,7 +533,7 @@ details.idea summary { cursor: pointer; font-weight: 800; }
 .al p { margin: 3px 0; font-size: 14px; }
 @keyframes in { from { transform: translateX(-14px); opacity: 0; } }
 
-.kp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.kp { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
 .kp div { background: var(--t1); border-radius: 8px; padding: 8px 10px; }
 .kp b { display: block; font: 800 24px var(--font-titol); }
 .kp span { font-size: 12px; color: var(--mut); }
@@ -624,7 +655,7 @@ details.idea summary { cursor: pointer; font-weight: 800; }
 @media (max-width: 800px) { .sala { grid-template-columns: 1fr; } }
 .sala__codi { font: 500 52px/1 var(--font-codi); background: var(--bar, #4a2814); color: var(--gold); border-radius: 10px; padding: 14px 18px; text-align: center; letter-spacing: 8px; margin-top: 8px; }
 .sala__noms { display: flex; flex-wrap: wrap; gap: 6px; min-height: 60px; margin: 6px 0 14px; }
-.sala__nom { display: inline-flex; gap: 6px; align-items: center; background: var(--t1, #fceccb); border-radius: 99px; padding: 2px 10px 2px 3px; font-weight: 700; animation: in 0.4s; }
+.sala__nom { display: inline-flex; gap: 6px; align-items: center; background: var(--t1, #fceccb); border-radius: 99px; padding: 2px 10px 2px 3px; font-weight: 700; }
 .avis-tancada { background: var(--t2, #f4d9a0); border-radius: 8px; padding: 8px 12px; font-weight: 700; margin-bottom: 12px; }
 
 .classes { display: grid; grid-template-columns: minmax(260px, 0.8fr) 1.2fr; gap: 14px; align-items: start; }
@@ -740,3 +771,64 @@ details.idea summary { cursor: pointer; font-weight: 800; }
 .adaptada__receptes { padding-left: 20px; display: flex; flex-direction: column; gap: 10px; margin: 8px 0; }
 .adaptada__programa { font-family: var(--font-codi); font-size: 12.5px; background: var(--t1, #fceccb); border-radius: 8px; padding: 6px 8px; overflow-x: auto; margin: 4px 0; }
 .adaptada__pistes summary { cursor: pointer; font-weight: 700; font-size: 13px; }
+
+/* === Imatges de static/img (només s'apliquen si el fitxer existeix) === */
+.marca__logo { width: 48px; height: 48px; object-fit: contain; }
+body.amb-fons { background-image: var(--fons); background-size: cover; background-position: center bottom; background-repeat: no-repeat; background-attachment: fixed; }
+body.amb-fons--patro_rajoles { background-size: 256px 256px; background-repeat: repeat; }
+img.xef { object-fit: contain; }
+.xef-capes { display: grid; }
+.xef-capa { grid-area: 1 / 1; width: 100%; height: auto; }
+.xef-capa--cuina, .xef-capa--celebra, .xef-capa--preocupat { opacity: 0; }
+.bloc__img { width: 30px; height: 30px; object-fit: contain; display: block; }
+
+/* Galeria de desenvolupament (/dev/galeria) */
+.galeria { --escena-h: 156px; display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.galeria figure { width: 220px; background: var(--cream); border: 2px solid #c6dbe4; border-radius: 10px; padding: 6px; text-align: center; }
+.galeria .olla { width: 100%; height: var(--escena-h); display: block; }
+.galeria figcaption { font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+.galeria figure.galeria__svg { border-color: var(--red); }
+.galeria-bloc { background: rgba(255, 254, 249, 0.92); border-radius: 12px; padding: 10px 14px; }
+.galeria-pissarra { max-width: 380px; }
+.galeria-guixos { flex-wrap: wrap; }
+.galeria-guixos .guixada { flex: 0 0 150px; }
+/* Els PNG de guix tenen el traç prim i marge: una mica més grans i amb més guix. */
+img.guix { height: 58px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+
+/* === Avatars (static/img/persones) === */
+.av--img { background: #fff; object-fit: cover; border: 2px solid var(--gold); }
+.av--petit { width: 22px; height: 22px; font-size: 11px; }
+.av--gran { width: 44px; height: 44px; }
+.xip--usuari { padding-left: 4px; }
+.xip--usuari .av { width: 28px; height: 28px; }
+.al__qui { display: flex; align-items: center; gap: 6px; }
+.al__cares, .bar__nom { display: inline-flex; align-items: center; gap: 4px; }
+.al__cares { display: flex; flex-wrap: wrap; }
+.bar__noms { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+.espera__companys .xip { padding-left: 4px; }
+.entrada { animation: entrada 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes entrada { from { transform: translateY(18px) scale(0.3); opacity: 0; } }
+
+/* Selector d'avatar: les cares són els ràdios */
+.avatars { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.avatars legend { width: 100%; margin-bottom: 4px; }
+.avatars__opcio { position: relative; cursor: pointer; border-radius: 50%; }
+.avatars__opcio input { position: absolute; opacity: 0; }
+.avatars__opcio .av { width: 56px; height: 56px; display: grid; border: 3px solid #c6dbe4; }
+.avatars__opcio input:checked + .av { border-color: var(--navy); box-shadow: 0 0 0 4px var(--gold); transform: scale(1.06); }
+.avatars__opcio input:focus-visible + .av { outline: 3px solid var(--c-act); outline-offset: 3px; }
+.avatars-plegat summary { cursor: pointer; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.login__form:has(input[name="rol"][value="profesor"]:checked) .avatars { display: none; }
+
+/* Clients de les condicions */
+.client { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; }
+.pissarra__clients { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
+.client--frame { justify-content: center; margin: 4px 0 0; width: 100%; font-size: 13px; }
+.clients { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.clients__un { flex: 1 1 130px; display: flex; flex-direction: column; align-items: center; background: #fff; border: 2px solid #c6dbe4; border-radius: 12px; padding: 6px; }
+.clients__un .olla { width: 100%; height: 90px; display: block; }
+.clients__estat { font-size: 13px; font-weight: 800; }
+/* El PNG porta molt marge: s'amplia la cara (on no hi ha object-view-box, es veu sencera). */
+.av--img { object-view-box: inset(12%); }
+/* El títol del dashboard va sobre una targeta perquè es llegeixi damunt del fons. */
+body.amb-fons .dash__cap { background: var(--cream); border-radius: 12px; padding: 10px 14px; }

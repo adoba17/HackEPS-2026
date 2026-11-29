@@ -1,20 +1,26 @@
 {# Propietari: P3 #}
+{% from "_avatar.html" import avatar %}
 <!doctype html>
 <html lang="ca">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Cuina de Codi{% endblock %}</title>
+  {% set favicon = img("marca/favicon.png") if img is defined else none %}
+  {% if favicon %}<link rel="icon" type="image/png" href="{{ favicon }}">{% endif %}
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/htmx.min.js" defer></script>
   <script src="/static/app.js" defer></script>
   {% block cap %}{% endblock %}
 </head>
-<body{% if usuario %} data-user-id="{{ usuario.id }}" data-role="{{ usuario.role }}" data-class-code="{{ usuario.class_code }}"{% endif %}>
+{% set nom_fons %}{% block fons %}patro_rajoles{% endblock %}{% endset %}
+{% set fons = img("fons/" ~ (nom_fons | trim) ~ ".jpg") if img is defined else none %}
+<body{% if fons %} class="amb-fons amb-fons--{{ nom_fons | trim }}" style="--fons: url('{{ fons }}')"{% endif %}{% if usuario %} data-user-id="{{ usuario.id }}" data-role="{{ usuario.role }}" data-class-code="{{ usuario.class_code }}"{% endif %}>
   <div class="app">
     <header class="barra">
       <a class="marca" href="/">
-        <span class="marca__insignia" aria-hidden="true">🍳</span>
+        {% set logo = img("marca/logo_horitzontal_icona.png") if img is defined else none %}
+        {% if logo %}<img class="marca__logo" src="{{ logo }}" alt="">{% else %}<span class="marca__insignia" aria-hidden="true">🍳</span>{% endif %}
         <span>
           <span class="marca__titol">Cuina de Codi</span>
           <span class="marca__sub">Aprèn a programar cuinant</span>
@@ -22,7 +28,7 @@
       </a>
       {% if usuario %}
       <div class="barra__usuari">
-        <span class="xip">👤 {{ usuario.nombre }}</span>
+        <span class="xip xip--usuari">{{ avatar(usuario.id, usuario.nombre, "professor" if usuario.role == "profesor" else usuario.avatar) }} {{ usuario.nombre }}</span>
         <span class="xip xip--classe">Classe {{ usuario.class_code }}</span>
         <a class="xip xip--sortir" href="/logout">🚪 Sortir</a>
       </div>

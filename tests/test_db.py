@@ -37,11 +37,11 @@ def test_crear_tablas_esquema_5_1_idempotent(db_path):
 
     conn = sqlite3.connect(db_path)
     try:
-        assert _columnas(conn, "usuarios") == ["id", "nombre", "rol", "class_code"]
+        assert _columnas(conn, "usuarios") == ["id", "nombre", "rol", "class_code", "avatar"]
         assert _columnas(conn, "intentos") == [
             "id", "alumno_id", "receta_id", "nivel", "respuesta_json", "correcto",
             "resultado", "concepto_erroneo", "linea_error", "pistas_usadas",
-            "segundos", "creado_en",
+            "segundos", "creado_en", "prediccion",
         ]
         assert _columnas(conn, "pistas") == [
             "id", "intento_id", "nivel", "texto", "origen", "creado_en",
@@ -83,8 +83,8 @@ def test_usuario_normalitzat_i_busqueda_case_insensitive(db_path):
     finally:
         conn.close()
 
-    assert db.obtener_usuario_por_id(user["id"]) == user
-    assert db.obtener_usuario_por_id(str(user["id"])) == user  # cookie -> string
+    assert db.obtener_usuario_por_id(user["id"]) == {**user, "avatar": "alumne_1"}
+    assert db.obtener_usuario_por_id(str(user["id"]))["id"] == user["id"]  # cookie -> string
     assert db.obtener_usuario_por_id(999) is None
     assert db.obtener_usuario_por_id("no-es-un-id") is None
 

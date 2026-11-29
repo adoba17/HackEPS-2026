@@ -138,9 +138,17 @@ def usuario_en_clase(cuenta: dict, class_code: str) -> dict:
             (cuenta["id"], clase),
         ).fetchone()
         if fila is None:
+            # Un compte conserva l'avatar de la classe anterior; si és nou, en rep un.
+            anterior = conn.execute(
+                """
+                SELECT u.avatar FROM usuarios u JOIN cuentas_usuarios cu ON cu.usuario_id = u.id
+                WHERE cu.cuenta_id = ? AND u.avatar IS NOT NULL ORDER BY u.id DESC LIMIT 1
+                """,
+                (cuenta["id"],),
+            ).fetchone()
             usuario_id = conn.execute(
-                "INSERT INTO usuarios (nombre, rol, class_code) VALUES (?, 'alumno', ?)",
-                (cuenta["nombre"], clase),
+                "INSERT INTO usuarios (nombre, rol, class_code, avatar) VALUES (?, 'alumno', ?, ?)",
+                (cuenta["nombre"], clase, anterior["avatar"] if anterior else db._avatar_libre(conn, clase)),
             ).lastrowid
             _vincular(conn, cuenta["id"], usuario_id)
         else:

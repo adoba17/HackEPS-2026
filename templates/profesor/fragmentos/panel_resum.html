@@ -1,7 +1,8 @@
 {# Propietari: P4 — pestanya "Resum i classes adaptades" (v2.1, Secció 5.9).
    Variables: clase, resum (dict o null), origen ("ia"/"fallback"), creado_en, lecciones {id: lliçó},
    adaptadas (llista), alumnos_clase {id: nom}, encallats (ids), obert (id d'adaptada a obrir), pestanya. #}
-{% from "profesor/_comu.html" import pestanyes, avatar %}
+{% from "profesor/_comu.html" import pestanyes %}
+{% from "_avatar.html" import avatar %}
 {% if pestanya %}{{ pestanyes("resum", oob=True) }}{% endif %}
 {% set tipus = {"ordenar": "Ordenar", "completar": "Completar", "depurar": "Depurar", "encaixar": "Arrossegar"} %}
 {% set estats_ad = {"propuesta": "⏳ Pendent de revisar", "aceptada": "✅ Acceptada", "descartada": "🗑️ Descartada"} %}
@@ -76,7 +77,7 @@
       {% for a in resum.alumnos %}
       <article class="resum-alumne{% if a.encallat %} resum-alumne--encallat{% elif a.avancat %} resum-alumne--avancat{% endif %}">
         <header class="resum-alumne__cap">
-          {{ avatar(a.id, a.nombre) }}<b>{{ a.nombre }}</b>
+          {{ avatar(a.id, a.nombre, avatares.get(a.id)) }}<b>{{ a.nombre }}</b>
           {% if a.encallat %}<span class="chip chip--vermell">encallat/da</span>{% elif a.avancat %}<span class="chip chip--verd">va molt bé</span>{% endif %}
         </header>
         <p>{{ a.resum }}</p>

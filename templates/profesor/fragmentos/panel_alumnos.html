@@ -2,7 +2,8 @@
    Variables (§5.7): alumnos = alumnes_tabla(), historiales = {alumno_id: historial_alumno(id)}.
    Extres de P4: obert (alumne a obrir), pestanya.
    No es refresca sola perquè no es tanquin els historials oberts: hi ha el botó Actualitzar. #}
-{% from "profesor/_comu.html" import pestanyes, avatar %}
+{% from "profesor/_comu.html" import pestanyes %}
+{% from "_avatar.html" import avatar %}
 {% if pestanya %}{{ pestanyes("alumnos", oob=True) }}{% endif %}
 
 <div id="panel" class="panel panel--alumnos">
@@ -21,7 +22,7 @@
       {% set hist = historiales.get(a.id, []) %}
       <details class="fila-alumne" id="alumne-{{ a.id }}"{% if obert == a.id %} open{% endif %}>
         <summary class="taula__fila" role="row">
-          <span class="taula__nom" role="cell">{{ avatar(a.id, a.nombre) }}<b>{{ a.nombre }}</b></span>
+          <span class="taula__nom" role="cell">{{ avatar(a.id, a.nombre, avatares.get(a.id)) }}<b>{{ a.nombre }}</b></span>
           <span role="cell">{{ a.intentos }}</span>
           <span role="cell">{{ a.aciertos }}</span>
           <span role="cell">{{ a.pistas }}</span>

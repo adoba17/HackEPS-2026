@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from backend import imagenes, routes_alumno, routes_api, routes_auth, routes_dev, routes_extra, routes_profesor
 from backend.db import crear_tablas
 from backend.routes_alumno import router as router_alumno
 from backend.routes_api import router as router_api
@@ -38,12 +39,17 @@ app = FastAPI(title="Cuina de Codi", lifespan=lifespan)
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
+# `img()` a les plantilles de tots els routers que en renderitzen.
+imagenes.registrar(*(m.templates for m in (routes_alumno, routes_api, routes_auth, routes_dev, routes_extra, routes_profesor)
+                     if hasattr(m, "templates")))
+
 # Routers disponibles ara. Quan P3/P4 entreguin els seus, afegir aquí:
 #   from backend.routes_alumno import router as router_alumno
 #   from backend.routes_profesor import router as router_profesor
 #   app.include_router(router_alumno)
 #   app.include_router(router_profesor)
 app.include_router(router_auth)
+app.include_router(routes_dev.router)  # /dev/galeria, només amb DEBUG=1
 app.include_router(router_api)
 app.include_router(router_alumno)  # P3
 app.include_router(router_profesor)  # P4

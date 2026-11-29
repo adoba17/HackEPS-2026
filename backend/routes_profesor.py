@@ -218,6 +218,8 @@ def _contexto_clase(clase: str) -> dict:
         # Extres de P4 per a les targetes i els avisos (mateixes fonts de §5.6).
         "avanzados": estadisticas.avanzados(clase),
         "alumnos": _tarjetas(clase),
+        "predicciones": estadisticas.predicciones_clase(clase),  # v2.3
+        "avatares": db.avatares_clase(clase),
     }
 
 
@@ -226,6 +228,7 @@ def _contexto_alumnos(clase: str) -> dict:
     return {
         "alumnos": alumnos,
         "historiales": {a["id"]: estadisticas.historial_alumno(a["id"]) for a in alumnos},
+        "avatares": db.avatares_clase(clase),
     }
 
 
@@ -564,6 +567,7 @@ def _contexto_resum(clase: str, obert: int | None = None) -> dict:
         "adaptadas": adaptadas.de_clase(clase),
         "alumnos_clase": {a["id"]: a["nombre"] for a in estadisticas.alumnos_tabla(clase)},
         "encallats": {a["alumno_id"] for a in estadisticas.atascados(clase)},
+        "avatares": db.avatares_clase(clase),
         "obert": obert,
     }
 

@@ -34,6 +34,27 @@ def resumen_platos(class_code: str) -> dict[str, int]:
     return resumen
 
 
+def predicciones_clase(class_code: str) -> dict:
+    """v2.3: intents d'avui amb predicció i quants l'han encertada (predicció == resultat)."""
+    with db._conexion(escritura=False) as conn:
+        fila = conn.execute(
+            """
+            SELECT COUNT(*) AS total,
+                   COALESCE(SUM(i.prediccion = i.resultado), 0) AS encerts
+            FROM intentos i JOIN usuarios u ON u.id = i.alumno_id
+            WHERE u.class_code = ? AND date(i.creado_en) = date('now')
+              AND i.prediccion IS NOT NULL
+            """,
+            (_clase(class_code),),
+        ).fetchone()
+    total, encerts = int(fila["total"]), int(fila["encerts"])
+    return {
+        "total": total,
+        "encerts": encerts,
+        "percentatge": round(encerts * 100 / total) if total else None,
+    }
+
+
 def conceptos_por_alumnos(class_code: str) -> list[dict]:
     """Conceptes erronis agrupats, amb noms humans i màx. 3 exemples."""
     catalogo = cargar_catalogo()

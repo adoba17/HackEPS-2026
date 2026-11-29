@@ -1,7 +1,8 @@
 {# Propietari: P4 — pestanya "La classe ara".
-   Variables (§5.7): resumen, conceptos, atascados. Extres de P4: avanzados, alumnos (targetes), pestanya, polling.
+   Variables (§5.7): resumen, conceptos, atascados, predicciones (v2.3). Extres de P4: avanzados, alumnos (targetes), pestanya, polling.
    Es refresca amb l'event refrescar-panel (SSE) i, amb POLLING=1, cada 5 s. #}
-{% from "profesor/_comu.html" import pestanyes, obrir_alumne, avatar %}
+{% from "profesor/_comu.html" import pestanyes, obrir_alumne %}
+{% from "_avatar.html" import avatar %}
 {% if pestanya %}{{ pestanyes("clase", oob=True) }}{% endif %}
 {% set emo = {"perfecto": "🥞", "grumos": "🫧", "aguado": "💧", "salado": "🧂", "crudo": "🥶", "incompleto": "❓", "equivocado": "🙅"} %}
 {% set total = alumnos | length %}
@@ -24,7 +25,7 @@
     <div class="sala__qui">
       <h2>Sala d'espera · {{ alumnos | length }} {{ "alumne connectat" if alumnos | length == 1 else "alumnes connectats" }}</h2>
       <div class="sala__noms">
-        {% for s in alumnos %}<span class="sala__nom">{{ avatar(s.id, s.nombre) }}{{ s.nombre }}</span>
+        {% for s in alumnos %}<span class="sala__nom entrada" data-entrada="{{ s.id }}">{{ avatar(s.id, s.nombre, avatares.get(s.id), "av--gran") }}{{ s.nombre }}</span>
         {% else %}<p class="mut">Encara no s'ha unit ningú. Quan entrin, apareixeran aquí en directe.</p>{% endfor %}
       </div>
       <form method="post" action="/profesor/clases/{{ clase.codigo }}/estado" hx-post="/profesor/clases/{{ clase.codigo }}/estado">
@@ -44,7 +45,7 @@
       <div class="feed">
         {% for a in atascados %}
         <div class="al al--crit">
-          <b>🚨 {{ a.nombre }} està encallat/da</b>
+          <b class="al__qui">{{ avatar(a.alumno_id, a.nombre, avatares.get(a.alumno_id)) }}<span>🚨 {{ a.nombre }} està encallat/da</span></b>
           <p>Porta {{ a.fallos_seguidos }} fallades seguides a {{ a.receta_id | recepta }}.</p>
           <div class="row">
             {{ obrir_alumne(a.alumno_id) }}
@@ -58,13 +59,14 @@
         {% for c in conceptos if c.n_alumnos >= 3 %}
         <div class="al al--{{ 'crit' if total and c.n_alumnos * 2 > total else 'warn' }}">
           <b>⚠️ {{ c.n_alumnos }} alumnes fallen en: {{ c.nombre }}</b>
+          <p class="al__cares">{% for s in c.alumnos %}<span title="{{ s.nombre }}">{{ avatar(s.id, s.nombre, avatares.get(s.id)) }}</span>{% endfor %}</p>
           <p>{{ c.concepto | explicacio }}</p>
           <details class="idea"><summary>💡 Idea per a la pissarra</summary><p>{{ c.concepto | idea }}</p></details>
         </div>
         {% endfor %}
         {% for a in avanzados %}
         <div class="al al--ok">
-          <b>✅ {{ a.nombre }} va molt bé</b>
+          <b class="al__qui">{{ avatar(a.alumno_id, a.nombre, avatares.get(a.alumno_id)) }}<span>✅ {{ a.nombre }} va molt bé</span></b>
           <p>Els dos últims plats perfectes i sense pistes: pot ajudar un company o provar un repte.</p>
           <div class="row">{{ obrir_alumne(a.alumno_id) }}</div>
         </div>
@@ -80,6 +82,12 @@
         <div><b>{{ alumnos | selectattr("estat", "equalto", "acabat") | list | length }}</b><span>han acabat Crepes</span></div>
         <div><b class="kp__vermell">{{ atascados | length }}</b><span>encallats</span></div>
         <div><b>{{ ((n_encerts / n_intents) * 100) | round | int if n_intents else 0 }}%</b><span>d'encert</span></div>
+        {% if predicciones %}
+        <div class="kp__prediccio" title="Intents d'avui en què l'alumne ha predit el resultat abans de cuinar">
+          <b>{{ predicciones.percentatge ~ "%" if predicciones.total else "—" }}</b>
+          <span>prediccions encertades{% if predicciones.total %} ({{ predicciones.encerts }} de {{ predicciones.total }}){% endif %}</span>
+        </div>
+        {% endif %}
       </div>
 
       <h2>Plats d'avui</h2>
@@ -96,7 +104,7 @@
         <button type="button" class="st st--{{ s.estat }}"
                 hx-get="/profesor/fragmento/alumnos?alumno_id={{ s.id }}" hx-target="#panel" hx-swap="outerHTML"
                 aria-label="Obrir l'historial de {{ s.nombre }}">
-          <span class="r">{{ avatar(s.id, s.nombre) }}<b>{{ s.nombre }}</b></span>
+          <span class="r">{{ avatar(s.id, s.nombre, avatares.get(s.id)) }}<b>{{ s.nombre }}</b></span>
           <span class="chip">{{ etiquetes.get(s.estat, s.estat) }}</span>
           <span class="seg" aria-hidden="true">{% for n in s.niveles %}<i class="{{ 'd' if n.fet else ('c' if n.actual else '') }}"></i>{% endfor %}</span>
           <small>{% set act = s.niveles | selectattr("actual") | first %}{{ act.receta_id | recepta if act else "Crepes completes" }} · ❌ {{ s.intentos - s.aciertos }} · 💡 {{ s.pistas }}</small>
@@ -116,7 +124,7 @@
       <div class="bar">
         <b>{{ c.nombre }}</b> <small>{{ c.n_alumnos }} de {{ total }} alumnes</small>
         <div class="tr"><div class="fl" style="width: {{ (c.n_alumnos / total * 100) | round(1) if total else 0 }}%"></div></div>
-        <small class="bar__noms">{{ c.alumnos | map(attribute="nombre") | join(", ") }}</small>
+        <small class="bar__noms">{% for s in c.alumnos %}<span class="bar__nom">{{ avatar(s.id, s.nombre, avatares.get(s.id), "av--petit") }}{{ s.nombre }}</span>{% endfor %}</small>
         {% if c.ejemplos %}
         <details class="exemples">
           <summary>Veure {{ c.ejemplos | length }} {{ "exemple real" if c.ejemplos | length == 1 else "exemples reals" }}</summary>
@@ -124,6 +132,7 @@
             {% for e in c.ejemplos %}
             <li>
               {% set eid = ids.get(e.alumno) %}
+              {{ avatar(eid, e.alumno, avatares.get(eid), "av--petit") }}
               {% if eid %}{{ obrir_alumne(eid, e.alumno, "link") }}{% else %}<b>{{ e.alumno }}</b>{% endif %}
               · {{ e.receta_id | recepta }} · plat {{ e.resultado | plat | lower }}
               <span class="exemple__resposta">{{ describir_respuesta(e.receta_id, e.respuesta) }}</span>

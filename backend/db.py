@@ -22,8 +22,11 @@ DEFAULT_DB_PATH = BASE_DIR / "cuina.db"
 _DB_LOCK = threading.RLock()
 
 RESULTADOS = ("perfecto", "grumos", "aguado", "salado", "crudo", "incompleto", "equivocado")  # v2.1: equivocado
+# v2.3: el que l'alumne pot predir abans de cuinar (sempre les mateixes, per a totes les receptes).
+PREDICCIONES = ("perfecto", "grumos", "aguado", "salado", "crudo")
 ORIGENES_PISTA = ("ia", "fallback")
 ORIGENES_ASIGNACION = ("ia_aceptada", "profesor")
+AVATARES = tuple(f"alumne_{i}" for i in range(1, 9))  # static/img/persones
 
 
 def get_db_path() -> Path:
@@ -77,7 +80,8 @@ def crear_tablas() -> None:
           id INTEGER PRIMARY KEY,
           nombre TEXT NOT NULL,
           rol TEXT NOT NULL CHECK (rol IN ('alumno','profesor')),
-          class_code TEXT NOT NULL
+          class_code TEXT NOT NULL,
+          avatar TEXT                          -- alumnes: AVATARES; professor: NULL
         )
         """,
         """
@@ -93,7 +97,8 @@ def crear_tablas() -> None:
           linea_error TEXT,                    -- id de bloc o NULL
           pistas_usadas INTEGER NOT NULL DEFAULT 0,
           segundos INTEGER,
-          creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+          creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          prediccion TEXT                      -- v2.3: què creia l'alumne que passaria (PREDICCIONES) o NULL
         )
         """,
         """
@@ -183,6 +188,50 @@ def crear_tablas() -> None:
     with _conexion() as conn:
         for sql in sentencias:
             conn.execute(sql)
+        _migrar_prediccion(conn)
+        _migrar_avatar(conn)
+
+
+def _migrar_prediccion(conn: sqlite3.Connection) -> None:
+    """v2.3: afegeix intentos.prediccion a una cuina.db antiga (idempotent)."""
+    columnas = {fila[1] for fila in conn.execute("PRAGMA table_info(intentos)")}
+    if "prediccion" not in columnas:
+        conn.execute("ALTER TABLE intentos ADD COLUMN prediccion TEXT")
+
+
+def _migrar_avatar(conn: sqlite3.Connection) -> None:
+    """Afegeix usuarios.avatar a una cuina.db antiga i en dona un als alumnes que ja hi són."""
+    columnas = {fila[1] for fila in conn.execute("PRAGMA table_info(usuarios)")}
+    if "avatar" not in columnas:
+        conn.execute("ALTER TABLE usuarios ADD COLUMN avatar TEXT")
+        conn.execute("UPDATE usuarios SET avatar = 'alumne_' || ((id - 1) % 8 + 1) WHERE rol = 'alumno'")
+
+
+def _avatar_libre(conn: sqlite3.Connection, clase: str) -> str:
+    """L'avatar menys repetit de la classe (a igualtat, el primer)."""
+    usos = dict(conn.execute(
+        "SELECT avatar, COUNT(*) FROM usuarios WHERE class_code = ? AND rol = 'alumno' GROUP BY avatar",
+        (clase,),
+    ).fetchall())
+    return min(AVATARES, key=lambda a: usos.get(a, 0))
+
+
+def fijar_avatar(usuario_id: int, avatar: str | None) -> None:
+    """Desa l'avatar que ha triat l'alumne; un valor buit o desconegut no canvia res."""
+    if avatar not in AVATARES:
+        return
+    with _conexion() as conn:
+        conn.execute("UPDATE usuarios SET avatar = ? WHERE id = ? AND rol = 'alumno'", (avatar, int(usuario_id)))
+
+
+def avatares_clase(class_code: str) -> dict[int, str]:
+    """{alumno_id: avatar} dels alumnes d'una classe (per al dashboard)."""
+    with _conexion(escritura=False) as conn:
+        filas = conn.execute(
+            "SELECT id, avatar FROM usuarios WHERE class_code = ? AND rol = 'alumno'",
+            (normalizar_class_code(class_code),),
+        ).fetchall()
+    return {f["id"]: f["avatar"] for f in filas}
 
 
 def normalizar_class_code(class_code: str) -> str:
@@ -221,10 +270,11 @@ def obtener_o_crear_usuario(nombre: str, rol: str, class_code: str) -> dict:
         if fila is None:
             cursor = conn.execute(
                 """
-                INSERT INTO usuarios (nombre, rol, class_code)
-                VALUES (?, ?, ?)
+                INSERT INTO usuarios (nombre, rol, class_code, avatar)
+                VALUES (?, ?, ?, ?)
                 """,
-                (nombre_net, rol_net, clase_net),
+                (nombre_net, rol_net, clase_net,
+                 _avatar_libre(conn, clase_net) if rol_net == "alumno" else None),
             )
             vals = (int(cursor.lastrowid), nombre_net, rol_net, clase_net)
         else:
@@ -248,7 +298,7 @@ def obtener_usuario_por_id(user_id: int | str) -> dict | None:
 
     with _conexion(escritura=False) as conn:
         fila = conn.execute(
-            "SELECT id, nombre, rol, class_code FROM usuarios WHERE id = ?",
+            "SELECT id, nombre, rol, class_code, avatar FROM usuarios WHERE id = ?",
             (uid,),
         ).fetchone()
 
@@ -259,6 +309,7 @@ def obtener_usuario_por_id(user_id: int | str) -> dict | None:
         "nombre": fila["nombre"],
         "role": fila["rol"],
         "class_code": fila["class_code"],
+        "avatar": fila["avatar"],
     }
 
 
@@ -273,18 +324,21 @@ def guardar_intento(
     linea_error: str | None = None,
     pistas_usadas: int = 0,
     segundos: int | None = None,
+    prediccion: str | None = None,
 ) -> int:
     """Desa un intent segons 5.1 i retorna el seu id (creado_en és DEFAULT)."""
     if resultado not in RESULTADOS:
         raise ValueError(f"resultado no vàlid: {resultado}")
+    if prediccion is not None and prediccion not in PREDICCIONES:
+        raise ValueError(f"prediccion no vàlida: {prediccion}")
 
     with _conexion() as conn:
         cursor = conn.execute(
             """
             INSERT INTO intentos
               (alumno_id, receta_id, nivel, respuesta_json, correcto, resultado,
-               concepto_erroneo, linea_error, pistas_usadas, segundos)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               concepto_erroneo, linea_error, pistas_usadas, segundos, prediccion)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 alumno_id,
@@ -297,6 +351,7 @@ def guardar_intento(
                 linea_error,
                 int(pistas_usadas),
                 segundos,
+                prediccion,
             ),
         )
         return int(cursor.lastrowid)

@@ -182,8 +182,9 @@ HackEPS-2026/
 CREATE TABLE usuarios (
   id INTEGER PRIMARY KEY, nombre TEXT NOT NULL,
   rol TEXT NOT NULL CHECK (rol IN ('alumno','profesor')),
-  class_code TEXT NOT NULL
-);
+  class_code TEXT NOT NULL,
+  avatar TEXT                          -- alumnes: 'alumne_1'…'alumne_8' (db.AVATARES); professor: NULL
+);                                     -- una cuina.db antiga l'obté amb ALTER TABLE a crear_tablas()
 CREATE TABLE intentos (
   id INTEGER PRIMARY KEY, alumno_id INTEGER NOT NULL REFERENCES usuarios(id),
   receta_id TEXT NOT NULL, nivel INTEGER NOT NULL,
@@ -194,8 +195,9 @@ CREATE TABLE intentos (
   linea_error TEXT,                    -- id de bloc o NULL
   pistas_usadas INTEGER NOT NULL DEFAULT 0,
   segundos INTEGER,
-  creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
+  creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  prediccion TEXT                      -- v2.3: perfecto, grumos, aguado, salado, crudo (db.PREDICCIONES) o NULL
+);                                     -- una cuina.db antiga l'obté amb ALTER TABLE a crear_tablas()
 CREATE TABLE pistas (
   id INTEGER PRIMARY KEY, intento_id INTEGER NOT NULL REFERENCES intentos(id),
   nivel INTEGER NOT NULL, texto TEXT NOT NULL, origen TEXT NOT NULL,   -- 'ia' o 'fallback'
@@ -244,6 +246,7 @@ Fitxer: `{"version": 1, "recetas": [ ... ], "proximos_dias": [ ... ]}`.
 | `pistas_fallback` | list[str] | 3 pistes escrites a mà (nivells 1, 2, 3) |
 | `prohibidas` | list[str] | Frases que una pista **no pot contenir** (filtre de la Secció 6) |
 | `explicacion_acierto` | obj | `{"concepto": str, "python": str}` mostrat en encertar |
+| `plato` | str | v2.2: el plat que es dibuixa. Un de `motor.PLATOS`: `crepes`, `batut`, `entrepa`, `torrades`, `pasta`, `sopa`, `pa`, `galetes`, `pizza`, `amanida`, `gelat`. Sense camp (o desconegut): `generic` (mai un altre plat). |
 
 **Bloque:** `{"id": "b1", "accion": "anadir", "args": {...}, "texto": "Afegir 1 farina", "hijos": [...]}`
 
@@ -514,6 +517,7 @@ def ejecutar(receta: dict, respuesta: dict) -> dict: ...
 - `frames`: un per cada acció de fulla executada (`repetir` no genera frame propi; les accions de dins porten `iteracion` 1..N, i les de fora `null`). L'últim frame té `olla` igual al `resultado` final (`perfecto`, `grumos`, `aguado`, `salado`, `crudo`, `incompleto`).
 - `olla` (estat visual per a l'SVG): `vacia`, `ingredientes` (hi ha ingredients, `vueltas == 0`), `mezclando` (`vueltas > 0` i `temperatura == 0`), `cocinando` (`temperatura > 0`), i els resultats finals.
 - Si una regla `paso` atura l'execució, l'últim frame és el de l'acció **anterior** i `linea_error` és el bloc que ha provocat l'aturada; `olla` = `resultado`.
+- A les receptes `depurar`, `linea_error` es desa a la BD però `POST /api/intentos` passa `null` a la plantilla: seria la resposta del repte.
 - `linea_error`: id de bloc a ressaltar en vermell a la interfície. L'UI el converteix en número de línia aplanant el programa (`b1=1, b2=2, b3=3, b4=4, b4a=5...`).
 - `explicacion_acierto`: només si `ok` és `true`; és el camp `explicacion_acierto` de la recepta.
 - El motor **no** toca BD ni xarxa i és determinista.
@@ -527,6 +531,7 @@ Camps `application/x-www-form-urlencoded`:
 | `receta_id` | `crepes_n2` |
 | `respuesta_json` | JSON de la resposta (taula 5.3) com a text |
 | `segundos` | enter (temps que l'alumne ha trigat) |
+| `prediccion` (v2.3, opcional) | `perfecto`, `grumos`, `aguado`, `salado`, `crudo` o buit (no ha predit). Un altre valor dona 422 |
 
 L'`alumno_id` surt de la cookie. La resposta és un **fragment HTML** (`alumno/fragmentos/resultado.html`) que inclou: les `frames` perquè el navegador les animi pas a pas (≈ 600 ms per pas, amb CSS), el `mensaje`, el botó "Necessito una pista" amb l'`intento_id`, i, si ha encertat, `explicacion_acierto` i el botó "Següent nivell".
 
@@ -562,6 +567,7 @@ Seguretat mínima de demo: cookies sense signar. `/profesor*` exigeix `role=prof
 
 ```python
 resumen_platos(class_code) -> {"perfecto": 12, "grumos": 5, "aguado": 3, "salado": 2, "crudo": 1, "incompleto": 0}   # intents d'avui
+predicciones_clase(class_code) -> {"total": 3, "encerts": 2, "percentatge": 67}   # v2.3: intents d'avui amb predicció; encert = prediccion == resultado; percentatge None si total 0
 conceptos_por_alumnos(class_code) -> [{"concepto": "BUCLE_DE_MAS", "nombre": "...", "n_alumnos": 7,
     "alumnos": [{"id": 3, "nombre": "Marc"}],
     "ejemplos": [{"alumno": "Marc", "receta_id": "crepes_n2", "respuesta": {"huecos": {"H1": 4}}, "resultado": "aguado"}]}]  # màx. 3 exemples
@@ -590,19 +596,21 @@ Amb Jinja2 + HTMX, el contracte entre "backend" i "frontend" són **les variable
 | `role` | `alumno` o `profesor` |
 | `class_code` | p. ex. `3RB` (sempre en majúscules) |
 
+L'avatar **no** va en cap cookie: és a `usuarios.avatar` i arriba a les plantilles dins `usuario`. S'assigna en crear l'alumne (el menys repetit de la classe; un compte conserva el de la classe anterior) i l'alumne el pot triar amb el camp opcional `avatar` (`alumne_1`…`alumne_8`; buit o desconegut no canvia res) a `POST /login`, `POST /registre` i `POST /unir`.
+
 #### Formularis (`name` exacte dels camps)
 
 | Formulari | Mètode i ruta | Camps |
 | :--- | :--- | :--- |
 | Login | `POST /login` | `nombre`, `class_code`, `rol` (`alumno`/`profesor`) |
-| Cuinar | `POST /api/intentos` | `receta_id`, `respuesta_json`, `segundos` (Secció 5.4) |
+| Cuinar | `POST /api/intentos` | `receta_id`, `respuesta_json`, `segundos`, `prediccion` (ràdios `name="prediccion"`, opcional; Secció 5.4) |
 | Pista | `POST /api/intentos/{intento_id}/pista` | cap |
 | Generar informe | `POST /api/profesor/informe` | cap (la classe surt de la cookie) |
 | Assignar reforç | `POST /api/profesor/asignaciones` | `alumno_ids` (repetit, un per alumne marcat), `receta_id`, `origen` (`ia_aceptada`/`profesor`) |
 
 #### Ajudants de vista (P1, a `core/motor.py`)
 
-- `receta_publica(receta) -> dict`: còpia de la recepta **sense** `reglas`, `prohibidas`, `pistas_fallback`, `explicacion_acierto` ni `mensajes`; a `huecos` cada opció només té `valor`; a `depurar` només queda `arreglos` amb `id` i `texto` (sense `correcto`, `concepto_erroneo`, `linea_erronea` ni `programa_corregido`). **És l'única versió de la recepta que arriba a una plantilla d'alumne.**
+- `receta_publica(receta) -> dict`: còpia de la recepta **sense** `reglas`, `prohibidas`, `pistas_fallback`, `explicacion_acierto`, `mensajes` ni (v2.2) `ingredientes_requeridos` (a `encaixar` diria quines peces sobren); a `huecos` cada opció només té `valor`; a `depurar` només queda `arreglos` amb `id` i `texto` (sense `correcto`, `concepto_erroneo`, `linea_erronea` ni `programa_corregido`). **És l'única versió de la recepta que arriba a una plantilla d'alumne.**
 - `aplanar(programa) -> list[Linea]`: el programa en línies per pintar-lo i per traduir `bloque_id` a número de línia.
 
 ```json
@@ -617,16 +625,18 @@ Amb Jinja2 + HTMX, el contracte entre "backend" i "frontend" són **les variable
 
 | Plantilla | La pinta | Variables (nom exacte i forma) |
 | :--- | :--- | :--- |
-| `base.html` | tothom | `usuario` (opcional): `{"id", "nombre", "role", "class_code"}`. Al `<body>`: `data-user-id`, `data-role`, `data-class-code`. |
+| `base.html` | tothom | `usuario` (opcional): `{"id", "nombre", "role", "class_code", "avatar"}` (el professor es pinta amb `professor.png`). Al `<body>`: `data-user-id`, `data-role`, `data-class-code`. |
 | `login.html` | `GET /` sense cookie | `error`: str o `null` |
 | `alumno/inicio.html` | `GET /alumno` | `usuario`; `comandas`: `[{"receta_id", "titulo", "nivel", "tipo", "estado": "bloqueada"\|"disponible"\|"completada", "especial": bool}]` (`especial` = assignació activa del professor); `proximos_dias` (de `recetas.json`) |
 | `alumno/cocina.html` | `GET /alumno/cocina/{receta_id}` | `usuario`; `receta` = `receta_publica(...)`; `lineas` = `aplanar(...)` (per a `ordenar`, en l'ordre de `orden_inicial`) |
-| `alumno/fragmentos/resultado.html` | `POST /api/intentos` | `intento_id`; `resultado` = sortida de `ejecutar` (Secció 5.3); `linea_error_num`: int o `null`; `siguiente_receta_id`: str o `null` (només si `ok`) |
+| `alumno/fragmentos/resultado.html` | `POST /api/intentos` | `intento_id`; `resultado` = sortida de `ejecutar` (Secció 5.3); `linea_error_num`: int o `null`; `siguiente_receta_id`: str o `null` (només si `ok`); `plato` (v2.2): `motor.plato_de(receta)`; `prediccion` (v2.3): valor enviat o `null`; `resum_leccion` (v2.3): `leccion.resum` si `ok` i la recepta és d'una lliçó, si no `null` |
 | `alumno/fragmentos/burbuja_pista.html` | `POST /api/intentos/{id}/pista` | `intento_id`; `texto`; `nivel_pista` (1–3); `quedan` (pistes que encara pot demanar, 0–2) |
 | `profesor/dashboard.html` | `GET /profesor` | `usuario`; `tab` = `"clase"` |
-| `profesor/fragmentos/panel_clase.html` | `GET /profesor/fragmento/clase` | `resumen` = `resumen_platos()`; `conceptos` = `conceptos_por_alumnos()`; `atascados` = `atascados()` |
+| `profesor/fragmentos/panel_clase.html` | `GET /profesor/fragmento/clase` | `resumen` = `resumen_platos()`; `conceptos` = `conceptos_por_alumnos()`; `atascados` = `atascados()`; `predicciones` (v2.3) = `predicciones_clase()` |
 | `profesor/fragmentos/panel_alumnos.html` | `GET /profesor/fragmento/alumnos` | `alumnos` = `alumnos_tabla()`; `historiales`: `{alumno_id: historial_alumno(id)}` |
 | `profesor/fragmentos/panel_informe.html` | `GET /profesor/fragmento/informe` i `POST /api/profesor/informe` | `informe`: dict de la Secció 6C o `null` (encara no generat); `origen`: `"ia"`/`"fallback"`; `alumnos_clase`: `[{"id", "nombre"}]`; `recetas_refuerzo`: `[{"id", "titulo"}]`; `mensaje_ok`: str o `null` (després d'assignar) |
+
+Avatars (`templates/_avatar.html`: `avatar`, `avatar_client`, `selector_avatar`; sense fitxer a `static/img/persones/`, el cercle `.av` amb la lletra): `alumno/espera.html` rep `companys`: `[{"id", "nombre", "avatar"}]`; els fragments `panel_clase`, `panel_alumnos` i `panel_resum` reben `avatares`: `{alumno_id: avatar}` (`db.avatares_clase`). Clients de les condicions: `Anna` = `alumne_6`, `Pau` = `alumne_5` (altres noms, per ordre: `alumne_2`, `alumne_3`); surten a `.pissarra__clients`, a cada frame (`.client--frame`) i a `ul.clients` del resultat (el plat de cada client). L'animació d'entrada és `.entrada[data-entrada]` (`app.js` la treu a qui ja s'havia vist).
 
 Els noms de concepte es mostren sempre amb el `nombre` de `catalogo.json`, mai amb el codi.
 
@@ -656,9 +666,14 @@ Exemple: `<div id="panel" hx-get="/profesor/fragmento/clase" hx-trigger="refresc
 
 #### Classes CSS compartides
 
-- Olla: `olla olla--<estat>`, on `<estat>` és un dels valors de `olla` de la Secció 5.3 (`vacia`, `ingredientes`, `mezclando`, `cocinando`, `perfecto`, `grumos`, `aguado`, `salado`, `crudo`, `incompleto`).
+- Olla: `olla olla--<estat>`, on `<estat>` és un dels valors de `olla` de la Secció 5.3 (`vacia`, `ingredientes`, `mezclando`, `cocinando`, `perfecto`, `grumos`, `aguado`, `salado`, `crudo`, `incompleto`, `equivocado`).
+- Plat (v2.2): el mateix SVG porta `plat plat--<plato>` i `data-plato="<plato>"` (macro `escena` de `templates/alumno/_plats.html`). En els estats de procés es dibuixa l'estri del plat i només els ingredients que l'alumne ha posat (de `frame.estado.ing`); en els estats finals, el plat acabat i la marca de l'estat. A la cuina, abans de cuinar, només hi ha l'estri buit: el plat acabat no surt mai a l'HTML de `cocina.html`.
+- Imatges opcionals (`static/img`): les plantilles criden el global `img("carpeta/nom.png")` (`backend/imagenes.py`, registrat a `main.py`), que torna la URL o `None`; sense fitxer es manté el dibuix SVG, l'emoji o el fons CSS. Xef: `img.xef.xef--<humor>` i, a la cuina, `span.xef-capes` amb `xef-capa--normal|cuina|celebra|preocupat` (les anima `resultado.html`). Estris: en els passos de procés, `image.pl-estri` d'`estris/`. Plat acabat (qualsevol estat final): `<image>` de `plats/` només si l'alumne ha posat tot el que s'hi veu (`png_plat`, taula a `docs/taula_imatges.md`); si no, en un error `plats/plat_fallit.png` (també sempre per a l'estat visual `cremat`, que el motor no dona) i en `perfecto` el SVG (`png_final`). El que hi ha al plat es llista a sota (`div.al-plat`, ordre alfabètic). `GET /dev/galeria` (només amb `DEBUG=1`, si no 404) ho mostra tot. L'efecte de l'estat (a la cantonada; en `perfecto`, darrere el plat i al voltant) és `image.pl-capa.pl-capa--<estat>` de `estats/`. Pissarra: `img.guix` de `pissarra/` (macros `passos_pissarra` i `icona_pissarra` de `_dibujos.html`); sense PNG, el SVG. Blocs d'afegir: `img.bloc__img`. Logo: `img.marca__logo`. Fons: bloc `fons` de cada plantilla (nom del `.jpg`) i `body.amb-fons`. Els PNG de `plats/` i `estats/` no surten mai a l'HTML abans de cuinar.
 - Línies: `linea`, `linea--activa` (pas que s'està executant), `linea--error` (`linea_error`), `linea--hueco`.
+- Concepte de la lliçó (v2.3): `concepte`, `concepte__titol`, `concepte__text`, `concepte__codi`, `concepte__explicacio` (a `cocina.html`); `concepte-fora`, `concepte-fora__frase`, `concepte-fora__codi` (a `resultado.html`, en encertar).
+- Predicció (v2.3): a `cocina.html`, `fieldset.prediccio` amb `prediccio__opcio` (opcions fixes i en el mateix ordre a totes les receptes, «No ho sé» per defecte). A `resultado.html`, dins `#resultado` (apareix en acabar l'animació), `prediccio-resultat prediccio-resultat--be|malament` i, si falla, `prediccio-resultat__xef` amb una frase que fa pensar sense dir com arreglar-ho.
 - Animació sense JS: `resultado.html` pinta cada frame com a `<li class="frame olla--{{ f.olla }}" style="--i: {{ loop.index0 }}">` i el CSS el mostra amb `animation-delay: calc(var(--i) * 0.6s)`.
+- Taula de variables: dins `#olla`, sota els frames de l'olla, `<ol class="frames variables">` amb un `<li class="frame" style="--i: …">` per frame (mateixa animació). Cada `<li>` porta una `table.variables__taula` amb files `variables__fila` per a `voltes`, `temperatura` i cada ingredient amb quantitat > 0 a `frame.estado.ing` (nom visible de `NOM_ING` de `_plats.html`, en ordre alfabètic). La fila que ha canviat respecte del frame anterior porta `variables__fila--canvi`. Els ingredients a 0 no surten mai, perquè revelarien els que la recepta espera.
 - Dashboard: P4 posa els seus estils al final de `style.css`, dins d'un bloc comentat `/* === Dashboard (P4) === */`.
 
 ### 5.8 Classes (v2.1)
@@ -672,7 +687,7 @@ Exemple: `<div id="panel" hx-get="/profesor/fragmento/clase" hx-trigger="refresc
 
 ### 5.9 Lliçons, comptes, resum i classes adaptades (v2.2)
 
-**Lliçons (`core/contenido/lecciones.json`, generat amb `core/contenido/generar_lecciones.py`).** `{"version", "lecciones": [{"id", "titulo", "concepto", "icona", "descripcion", "recetas": [ids]}], "recetas": [...]}`. `recetas.json` no canvia (4 receptes). Lliçons: `seq_entrepa` (entrepa_n1 ordenar, entrepa_n2 **encaixar**), `bucles_crepes` (crepes_n1..n3), `funcions_esmorzar` (esmorzar_n1 completar, n2 encaixar, n3 depurar), `condicions_pasta` (pasta_n1 completar, n2 depurar). Dins una lliçó, cada nivell es desbloqueja en encertar l'anterior.
+**Lliçons (`core/contenido/lecciones.json`, generat amb `core/contenido/generar_lecciones.py`).** `{"version", "lecciones": [{"id", "titulo", "concepto", "icona", "descripcion", "recetas": [ids], "intro", "resum"}], "recetas": [...]}`. v2.3: `intro = {"titol", "text", "exemple", "explicacio"}` és la targeta del concepte amb un exemple de Python fora de la cuina (`details.concepte` a `cocina.html`, oberta al primer nivell de la lliçó i plegada als altres); no pot contenir números de les opcions ni ingredients, farcits o noms de clients de les receptes de la lliçó (`tests/test_concepte_leccio.py`). `resum = {"frase", "exemple"}` és el mateix concepte fora de la cuina, que `resultado.html` mostra només en encertar (`resum_leccion`). `recetas.json` no canvia (4 receptes). Lliçons: `seq_entrepa` (entrepa_n1 ordenar, entrepa_n2 **encaixar**), `bucles_crepes` (crepes_n1..n3), `funcions_esmorzar` (esmorzar_n1 completar, n2 encaixar, n3 depurar), `condicions_pasta` (pasta_n1 completar, n2 depurar). Dins una lliçó, cada nivell es desbloqueja en encertar l'anterior.
 
 **Motor (ampliació compatible: les 4 receptes antigues donen exactament la mateixa sortida).**
 - Accions noves: `funcion` (`args: {nombre, parametros}`, `hijos` = cos; defineix, no genera frame), `llamar` (`args: {funcion, <param>: valor}`; executa el cos substituint `@param` als args i `{param}` als textos), `emplatar` (`args: {plat, amb?, per?}` → `platos["per:plat_amb"] += 1`), `si` (`args: {condicion: {campo, op, valor}}`, `hijos` = llavors, `sino` = si no), `hueco` (`args: {hueco: "H1"}`, forat de `encaixar`).

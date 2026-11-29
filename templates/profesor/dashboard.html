@@ -1,6 +1,7 @@
 {# Propietari: P4 — dashboard del professor.
    Variables: usuario, tab ("clase"), polling, clase (v2.1), lecciones_clase (ids), lecciones (totes), tutorial. #}
 {% extends "base.html" %}
+{% block fons %}dashboard_professor{% endblock %}
 {% from "profesor/_comu.html" import pestanyes, caselles_llicons %}
 {% from "_tutorial.html" import tutorial as tutorial_macro %}
 {% block titulo %}Professor · {{ clase.nombre }} · Cuina de Codi{% endblock %}
